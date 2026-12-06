@@ -10,20 +10,22 @@
 //!   into classified blocks), and AST build (blocks become top-level
 //!   nodes and are queued for expansion).
 //! - **Recursive expansion** ([`parse::expand`], stage 5): queue-driven
-//!   loop — pop a node, dispatch a parser by its type marker, replace
-//!   the node with the parser's subtree, and enqueue any newly generated
-//!   unexpanded nodes; repeat until the queue is empty.
+//!   loop — pop a node, call the expander recorded on it, which produces
+//!   the node's subtree and returns newly generated to-be-expanded nodes
+//!   plus collected errors; repeat until the queue is empty.
+//! - **Post-processing** ([`parse::postprocess`], stage 6): finalize the
+//!   expanded tree before rendering.
 //!
 //! **Rendering** (AST -> output), see [`html`]:
 //!
-//! - **HTML translation** (stage 6): translate the fully expanded tree
+//! - **HTML translation** (stage 7): translate the fully expanded tree
 //!   to HTML.
 
 pub mod ast;
 pub mod html;
 pub mod parse;
 
-pub use ast::{AstNode, BlockKind, Tree};
+pub use ast::{AstNode, BlockKind, Expander, ExpanderCtx, ParseError, Requirement, Tree};
 
 /// Run the full pipeline: raw source text -> HTML.
 pub fn render(source: &str) -> String {
