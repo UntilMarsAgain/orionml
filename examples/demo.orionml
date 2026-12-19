@@ -78,7 +78,7 @@ fn main() {
 
 ::image src=/img/demo.png alt=示例图片 width=480 caption=块级图片示例:
 
-::image src=/img/icon.svg alt=图标 mode=inline
+::image src=/img/icon.svg alt=图标 mode=inline:
 
 ::video src=/media/demo.mp4 width=640 mode=center:
   视频图注示例
@@ -97,8 +97,10 @@ fn main() {
 ::html:
   <div class="demo-html-box">
     <markdown>
-这是 **受控 HTML** 中的 `<markdown>` 插槽，仍然支持 ::note:
-  插槽内提示框
+    这是 **受控 HTML** 中的 &lt;markdown&gt; 插槽，仍然支持嵌套块：
+
+    ::note title=插槽提示框:
+      插槽内提示框
     </markdown>
   </div>
 
@@ -212,7 +214,7 @@ fn main() {
 
 ## 导航框
 
-::navbox title=OrionML 导航 state=collapsed group-bg=#eef4ff title-bg=#dce8ff header-bg=#e7eefb:
+::navbox title=OrionML 导航 state=collapsed:
   [above]
     示例导航框顶部说明
   [header]
