@@ -1,0 +1,3 @@
+[workspace]
+members = ["orionml", "orionml-cli"]
+resolver = "2"

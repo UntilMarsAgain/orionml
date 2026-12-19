@@ -1,0 +1,11 @@
+[package]
+name = "orionml-cli"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "orionml"
+path = "src/main.rs"
+
+[dependencies]
+orionml = { path = "../orionml" }
