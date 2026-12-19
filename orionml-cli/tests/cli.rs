@@ -247,3 +247,42 @@ fn nested_demo_uses_cli_global_definitions() {
         "{html}"
     );
 }
+
+#[test]
+fn template_dir_loads_custom_pages_and_can_override_standard_templates() {
+    let dir = env::temp_dir().join(format!("orionml-template-dir-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("create template dir");
+    fs::write(
+        dir.join("card.orionml"),
+        "::element tag=div class=card:\n  **{{?title}}**: {{body}}\n",
+    )
+    .expect("write card page");
+    fs::write(dir.join("note.orionml"), "CUSTOM_NOTE {{body}}\n").expect("write note page");
+
+    let mut child = bin()
+        .args(["--template-dir", dir.to_str().unwrap()])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn orionml");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(b"::card title=Hi:\n  body text\n\n::note:\n  original\n")
+        .expect("write stdin");
+    let output = child.wait_with_output().expect("wait for orionml");
+    let _ = fs::remove_dir_all(&dir);
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let html = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    assert!(html.contains("class=\"card\""), "{html}");
+    assert!(html.contains("<strong>Hi</strong>: body text"), "{html}");
+    assert!(html.contains("CUSTOM_NOTE"), "{html}");
+    assert!(!html.contains("mdpp-callout"), "{html}");
+}

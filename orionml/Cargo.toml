@@ -8,6 +8,7 @@ ammonia = { version = "4.2", default-features = false }
 entities = "1.0.1"
 html-escape = "0.3"
 html5ever = "0.40"
+include_dir = "0.7.4"
 indextree = "4.9.2"
 markup5ever_rcdom = "0.40.1"
 unicode-general-category = "0.6"

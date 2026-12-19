@@ -60,10 +60,12 @@ OrionML is a Rust library and command-line renderer for a Markdown-like document
 
 Documentation and wiki components built on the meta-templates:
 
+- Written as OrionML template pages in `orionml/stdlib/*.orionml` and embedded at compile time with `include_dir` (no runtime filesystem access).
 - Callouts: `callout`, `note`, `tip`, `warning`, `danger`, `error` (static or collapsible).
 - Layout: `aside`, `banner`, `hatnote`, `quote`, `title`, `small`, `signature`, `indent`, `fold`, `flatlist`.
 - Collections and navigation: `columns`, `fields`, `tabs`, `theme`, `navbox`.
-- Standard browser assets: `orionml.css` (base, component and light/dark theme styles) and `orionml.js` (tabs and navbox interaction), embedded by `--full`.
+- Each template page carries its own `::css` block; repeated calls register the same style once through the render collector.
+- Standard browser assets: `orionml.css` (base, theme and content/media styles) and `orionml.js` (tabs and navbox interaction), embedded by `--full`.
 
 ### Built-in content and resource blocks
 
@@ -73,8 +75,16 @@ Documentation and wiki components built on the meta-templates:
 - `::image`, `::video`, `::audio`: validated media sources, sizing limits, captions and inline images.
 - `::css` and `::js`: page-level style and script collection with placeholder substitution, content sanitization, script-end escaping and deduplication.
 - `::html`: whitelist-sanitized raw HTML with `<markdown>` slots (nested rendering limit 8), plus opt-in `js` mode that extracts scripts into page resources.
+- `::disclose`: shared native `<details>`/plain disclosure primitive used by standard templates.
 - `::ignore-heading`: wraps headings and excludes them from the document outline.
-- Resource collection: `Rendered` carries `html`, `assets`, `styles`, `scripts`, `outline`, `features` and `problems`; variants can emit deferred CSS/JS placeholders.
+- Resource collection: `Rendered` carries `html`, `assets`, `styles`, `scripts`, `outline`, `features` and `problems`; styles, scripts and assets are deduplicated, and variants can emit deferred CSS/JS placeholders.
+
+### Template pages
+
+- `TemplateSource` / `TemplatePage` / `TemplatePages` API with normalized page keys (`template:` prefix and case-insensitive names).
+- `MemoryTemplates` for host pages and tests; `Parser::set_templates` replaces the page source, while `Parser::layer_templates` / `Parser::with_templates` layers host pages in front of the embedded standard library.
+- Native blocks and meta-templates always take priority over template pages; `src=` on `::css` / `::js` / `::html` reads template page source.
+- Template pages support early `{{name}}` / `{{?name}}` / `{{body}}` substitution with multiline reindentation and late `{{@name}}` / `{{?@name}}` lexical references, plus block/inline shape alignment and recursion limits.
 
 ### Built-in meta-templates
 
@@ -102,6 +112,7 @@ Documentation and wiki components built on the meta-templates:
   - `-f`, `--full`: complete HTML document with embedded default stylesheet/script plus collected page styles and scripts.
   - `-o`, `--output <FILE>`: write to a file (`-` means standard output).
   - `--link-prefix <PATH>`: resolve `[[target]]` links to `PATH + target`.
+  - `--template-dir <DIR>`: load custom `*.orionml` template pages from `DIR` (repeatable; layered over the embedded standard library).
   - `-D`, `--define <NAME=VALUE>`: define root global variables for `{{NAME}}`.
   - `-h`, `--help`; `-V`, `--version`; `--` for end of options.
 - Reads standard input or one or more files; multiple files are concatenated before parsing.
@@ -111,8 +122,9 @@ Documentation and wiki components built on the meta-templates:
 
 ```text
 orionml/       Library crate: parser, syntax tree, expansion, renderer
+orionml/stdlib/ Embedded standard template pages (`*.orionml`, loaded via include_dir)
 orionml-cli/   Binary crate: `orionml` command-line front end and default CSS
-examples/      Example OrionML document
+examples/      Example OrionML documents and custom template pages
 ```
 
 ## Building and installing
@@ -144,6 +156,9 @@ orionml --link-prefix /notes/ document.orionml
 
 # Define a root global placeholder
 orionml -D version=1.2.3 document.orionml
+
+# Load custom template pages and render the template-page example
+orionml --full --template-dir examples/templates examples/template-demo.orionml -o examples/template-demo.html
 ```
 
 The supported definition forms are:

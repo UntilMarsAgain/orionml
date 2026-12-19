@@ -502,7 +502,11 @@ fn variant_scopes_emit_deferred_css_and_js_placeholders() {
         "  [乙]\n",
         "    乙文\n",
     )));
-    assert!(rendered.styles.is_empty(), "{:?}", rendered.styles);
+    assert!(
+        rendered.styles.iter().all(|css| !css.contains(".tab-a")),
+        "{:?}",
+        rendered.styles
+    );
     assert!(rendered.scripts.is_empty(), "{:?}", rendered.scripts);
     assert!(
         rendered.html.contains("data-mdpp-asset=\"css\""),

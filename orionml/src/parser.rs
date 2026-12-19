@@ -9,6 +9,7 @@ use crate::expand::registry::{BlockExpander, ExpanderRegistry, RegisteredExpande
 use crate::expand::DEFAULT_MAX_DEPTH;
 use crate::syntax::scope::{ExpansionEnv, Scope, Value};
 use crate::syntax::tree::Tree;
+use crate::template::pages::TemplatePages;
 
 /// A configured OrionML parser.
 #[derive(Clone)]
@@ -75,6 +76,27 @@ impl Parser {
         expander: crate::expand::registry::FragmentExpander,
     ) -> Option<RegisteredExpander> {
         self.registry.register_fragments(name, expander)
+    }
+
+    /// Replaces the template page source with `templates`.
+    pub fn set_templates(&mut self, templates: TemplatePages) {
+        self.registry.set_template_source(templates);
+    }
+
+    /// Layers `templates` in front of the current template page source.
+    pub fn layer_templates(&mut self, templates: TemplatePages) {
+        self.registry.layer_template_source(templates);
+    }
+
+    /// Builder-style variant of [`Parser::layer_templates`].
+    pub fn with_templates(mut self, templates: TemplatePages) -> Self {
+        self.layer_templates(templates);
+        self
+    }
+
+    /// Looks up a template page by name (normalizing the key).
+    pub fn template_page(&self, name: &str) -> Option<crate::template::pages::TemplatePage> {
+        self.registry.template_page(name)
     }
 
     /// Runs the pipeline from source text up to (but not including) HTML

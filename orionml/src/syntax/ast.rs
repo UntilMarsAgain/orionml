@@ -163,6 +163,15 @@ pub enum Node {
         content: String,
     },
 
+    /// A wrapper around a template page expansion whose output shape is
+    /// aligned after the entire template subtree has expanded.
+    TemplateBoundary {
+        /// Expected shape at the call site.
+        expected: ExpansionShape,
+        /// Original call source, used if inline alignment fails.
+        source: String,
+    },
+
     /// An ATX heading (`#` .. `######`); its children are inline nodes.
     Heading {
         /// Heading level, from 1 through 6.

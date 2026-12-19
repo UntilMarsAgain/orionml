@@ -5,6 +5,7 @@ use crate::syntax::ast::{Fragment, Node};
 use crate::syntax::inline::parse_inline_with_scope;
 
 use super::args::{self, call_parts};
+use crate::syntax::scope::resolve_placeholders_literal;
 
 pub(super) fn expand_text(ctx: &ExpandContext) -> Vec<Fragment> {
     let Some((header, body, _expected)) = call_parts(ctx) else {
@@ -20,11 +21,10 @@ pub(super) fn expand_text(ctx: &ExpandContext) -> Vec<Fragment> {
     if text.is_empty() {
         return args::error_fragments("content is empty: `::text` needs some text");
     }
+    let content = resolve_placeholders_literal(text, &ctx.env.scope);
     vec![Fragment::new(
         Node::InlineContent,
-        vec![Fragment::leaf(Node::Text {
-            content: text.to_string(),
-        })],
+        vec![Fragment::leaf(Node::Text { content })],
     )]
 }
 

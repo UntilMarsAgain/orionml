@@ -1,0 +1,2 @@
+::callout tone=note mark=ℹ default=说明 name=note title={{?@title}} color={{?@color}} class={{?@class}} collapsible={{?@collapsible}}:
+  {{body}}

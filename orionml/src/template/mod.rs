@@ -11,7 +11,9 @@
 //!
 //! The core meta-templates are:
 //! `element`, `style`, `text`, `inline`, `if`, `each`, `rows`, `problem`,
-//! `guard` and `variants`.
+//! `guard` and `variants`. Built-in content primitives live in `blocks`, while
+//! the standard component templates are OrionML template pages embedded from
+//! the crate's `stdlib/` directory.
 
 mod args;
 mod blocks;
@@ -20,10 +22,11 @@ mod control;
 mod each;
 mod guard;
 mod inline;
+mod page;
+pub mod pages;
 mod problem;
 mod rows;
 mod sections;
-mod stdlib;
 mod style;
 mod variants;
 mod wrapper;
@@ -31,6 +34,7 @@ mod wrapper;
 use crate::expand::registry::ExpanderRegistry;
 
 pub(crate) use guard::collapse_guards;
+pub(crate) use page::expand_unregistered;
 
 /// Registers the built-in meta-blocks in `registry`.
 ///
@@ -49,7 +53,6 @@ pub(crate) fn register_meta_blocks(registry: &mut ExpanderRegistry) {
     registry.register_fragments("guard", guard::expand_guard);
     registry.register_fragments("variants", variants::expand_variants);
     blocks::register(registry);
-    stdlib::register(registry);
 }
 
 #[cfg(test)]

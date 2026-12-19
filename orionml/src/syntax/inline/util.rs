@@ -37,10 +37,21 @@ pub(super) fn scan_code_span(rest: &str, n: usize) -> Option<(String, usize)> {
 }
 
 /// Parses an internal wiki link `[[target|display]]` at the start of `rest`.
-pub(super) fn scan_wikilink(rest: &str) -> Option<(Fragment, usize)> {
+pub(super) fn scan_wikilink(
+    rest: &str,
+    scope: Option<&crate::syntax::scope::Scope>,
+) -> Option<(Fragment, usize)> {
     let body = rest.strip_prefix("[[")?;
     let end = body.find("]]")?;
     let inner = &body[..end];
+    let resolved;
+    let inner = match scope {
+        Some(scope) => {
+            resolved = crate::syntax::scope::resolve_placeholders_literal(inner, scope);
+            resolved.as_str()
+        }
+        None => inner,
+    };
     let (target, display) = match inner.split_once('|') {
         Some((target, display)) => (target, display),
         None => (inner, inner),

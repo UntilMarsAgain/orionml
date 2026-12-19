@@ -1,0 +1,11 @@
+::css:
+  .mdpp-signature {
+    margin: 2em 0 1em;
+    text-align: right;
+    color: var(--orionml-dim, #5c636b);
+    
+    white-space: pre-line;
+  }
+
+::element class="mdpp-signature {{?@class}}":
+  {{body}}

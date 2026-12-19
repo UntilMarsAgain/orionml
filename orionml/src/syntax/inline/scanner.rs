@@ -177,7 +177,9 @@ impl<'a> Scanner<'a> {
     fn scan_bracket(&mut self, rest: &str) {
         // `[[…]]` has priority over an ordinary `[` link.
         if rest.starts_with("[[") {
-            if let Some((fragment, used)) = scan_wikilink(rest) {
+            if let Some((fragment, used)) =
+                scan_wikilink(rest, self.placeholders.then_some(self.scope))
+            {
                 self.push_fragment(fragment);
                 self.pos += used;
                 return;

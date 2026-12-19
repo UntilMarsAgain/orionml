@@ -1,0 +1,20 @@
+::css:
+  .demo-card {
+    margin: 1em 0;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--orionml-border, #d8dce1);
+    border-radius: var(--orionml-radius, 6px);
+    background: var(--orionml-surface, #f6f7f9);
+  }
+
+  .demo-card__title {
+    margin: 0 0 0.4em;
+    font-weight: 650;
+  }
+
+::style tag=div class="demo-card {{?class}}":
+  ::if condition-exist={{@title}}:
+    [then]
+      ::element tag=p class=demo-card__title inline=on:
+        **{{?title}}**
+  {{body}}

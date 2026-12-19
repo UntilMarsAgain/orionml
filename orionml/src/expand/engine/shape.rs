@@ -92,7 +92,9 @@ fn classify(fragments: &[Fragment]) -> ActualShape {
     if fragments.len() == 1
         && matches!(
             fragments[0].node,
-            Node::InlineContent | Node::Element { inline: true, .. }
+            Node::InlineContent
+                | Node::Element { inline: true, .. }
+                | Node::TemplateBoundary { .. }
         )
     {
         return ActualShape::Flexible;

@@ -295,7 +295,7 @@ fn callout_family_and_fold_render_expected_shapes() {
         "{standalone_fold}"
     );
     assert!(
-        standalone_fold.contains("<summary class=\"mdpp-fold__summary\">更多</summary>"),
+        standalone_fold.contains("<summary class=\"mdpp-fold--custom\">更多</summary>"),
         "{standalone_fold}"
     );
 }
@@ -312,7 +312,14 @@ fn layout_standard_templates_render() {
     let banner = render("::banner text=\"**标题**\" color=#0055a4:\n");
     assert!(banner.contains("mdpp-banner--tinted"), "{banner}");
     assert!(banner.contains("<strong>标题</strong>"), "{banner}");
-    assert!(!banner.contains("border-radius: 0;"), "{banner}");
+    assert!(
+        !banner
+            .split("</style>")
+            .last()
+            .unwrap_or(&banner)
+            .contains("border-radius: 0;"),
+        "{banner}"
+    );
 
     let hatnote = render("::hatnote icon=★ title=另见 color=#0055a4:\n  body\n");
     assert!(hatnote.contains("mdpp-hatnote__icon"), "{hatnote}");
@@ -354,8 +361,8 @@ fn collection_standard_templates_render() {
 
     let fields = render("::fields:\n  作者 | 某人\n  版本 | 0.1.0\n");
     assert!(fields.contains("<table class=\"mdpp-fields\">"), "{fields}");
-    assert!(fields.contains("<th>作者</th>"), "{fields}");
-    assert!(fields.contains("<td>某人</td>"), "{fields}");
+    assert!(fields.contains("<th>\n作者\n</th>"), "{fields}");
+    assert!(fields.contains("<td>\n某人\n</td>"), "{fields}");
 
     let tabs = render("::tabs default=1:\n  [甲]\n    one\n  [乙]\n    two\n");
     assert!(tabs.contains("mdpp-tabs"), "{tabs}");
@@ -378,4 +385,146 @@ fn collection_standard_templates_render() {
 
     let bad = render("::navbox:\n  [above]\n    only above\n");
     assert!(bad.contains("mdpp-template--problem"), "{bad}");
+}
+
+use crate::render::render as render_report;
+use crate::template::pages::{MemoryTemplates, TemplatePage};
+
+#[test]
+fn embedded_standard_templates_are_orionml_pages_and_can_be_overridden() {
+    let parser = Parser::new();
+    assert!(matches!(
+        parser.template_page("template:note"),
+        Some(TemplatePage::Ready(_))
+    ));
+
+    let mut pages = MemoryTemplates::new();
+    pages.insert("note", "OVERRIDE_NOTE");
+    let parser = Parser::new().with_templates(pages.into_pages());
+    let html = render_html(&parser.parse("::note:\n  body\n"));
+    assert!(html.contains("OVERRIDE_NOTE"), "{html}");
+    assert!(!html.contains("mdpp-callout"), "{html}");
+
+    // Native blocks stay ahead of template pages with the same name.
+    let mut pages = MemoryTemplates::new();
+    pages.insert("element", "NOT_USED");
+    let mut parser = Parser::new();
+    parser.set_templates(pages.into_pages());
+    let html = render_html(&parser.parse("::element tag=div:\n  native\n"));
+    assert!(html.contains("<div>"), "{html}");
+    assert!(!html.contains("NOT_USED"), "{html}");
+}
+
+#[test]
+fn template_pages_support_parameters_body_types_and_late_refs() {
+    let mut pages = MemoryTemplates::new();
+    pages.insert(
+        "card",
+        "::style class=\"card {{?class}}\" color={{?color}}:\n  **{{?title}}**\n\n  {{body}}\n",
+    );
+    pages.insert(
+        "badge",
+        "::element tag=span inline=on class=badge:\n  {{body}}\n",
+    );
+    pages.insert("blocky", "::element tag=div:\n  block\n");
+    pages.insert("required", "title={{title}}\n");
+    let parser = Parser::new().with_templates(pages.into_pages());
+
+    let html = render_html(&parser.parse("::card title=Hi color=#0055a4:\n  Body **x**\n"));
+    assert!(html.contains("class=\"card\""), "{html}");
+    assert!(html.contains("background: #0055a4;"), "{html}");
+    assert!(html.contains("<strong>Hi</strong>"), "{html}");
+    assert!(html.contains("Body <strong>x</strong>"), "{html}");
+
+    let inline = render_html(&parser.parse("before ::badge[]{hi **there**} after\n"));
+    assert!(
+        inline.contains("before <span class=\"badge\">hi <strong>there</strong></span> after"),
+        "{inline}"
+    );
+    let block_inline = render_html(&parser.parse("::badge type=inline:\n  hi\n"));
+    assert!(
+        block_inline.contains("<span class=\"badge\">hi</span>"),
+        "{block_inline}"
+    );
+
+    let bad = render_html(&parser.parse("before ::blocky[]{x} after\n"));
+    assert!(bad.contains("mdpp-inline-error"), "{bad}");
+    assert!(
+        bad.contains("inline call returned block-level output"),
+        "{bad}"
+    );
+
+    let missing = render_html(&parser.parse("::required:\n"));
+    assert!(missing.contains("mdpp-template--problem"), "{missing}");
+    assert!(missing.contains("title"), "{missing}");
+    let invalid_type = render_html(&parser.parse("::badge type=wat:\n  hi\n"));
+    assert!(
+        invalid_type.contains("mdpp-template--problem"),
+        "{invalid_type}"
+    );
+    let inline_type = render_html(&parser.parse("::badge[type=block]{hi}\n"));
+    assert!(inline_type.contains("mdpp-inline-error"), "{inline_type}");
+}
+
+#[test]
+fn template_pages_preserve_inserted_parameter_text_and_reindent_body() {
+    let mut pages = MemoryTemplates::new();
+    pages.insert("echo", "::element tag=div:\n  {{?value}}\n");
+    pages.insert("wrap", "::element tag=section:\n  {{body}}\n");
+    let parser = Parser::new().with_templates(pages.into_pages());
+
+    let html = render_html(&parser.parse("::echo value=\"literal \\{{missing}}\":\n"));
+    assert!(html.contains("{{missing}}"), "{html}");
+    assert!(!html.contains("mdpp-template--problem"), "{html}");
+
+    let wrapped = render_html(&parser.parse("::wrap:\n  first\n\n  second\n    continued\n"));
+    assert!(wrapped.contains("<p>first</p>"), "{wrapped}");
+    assert!(wrapped.contains("<p>second\ncontinued</p>"), "{wrapped}");
+}
+
+#[test]
+fn template_page_src_and_unreadable_diagnostics_work() {
+    let mut pages = MemoryTemplates::new();
+    pages.insert("cardstyle", ".from-page { color: teal; }\n");
+    pages.insert_unreadable("locked", "needs a password");
+    let parser = Parser::new().with_templates(pages.into_pages());
+
+    let rendered = render_report(&parser.parse("::css src=template:cardstyle:\n"));
+    assert_eq!(rendered.styles, vec![".from-page { color: teal; }"]);
+    let missing = render_html(&parser.parse("::css src=nope:\n"));
+    assert!(missing.contains("mdpp-template--problem"), "{missing}");
+    assert!(missing.contains("nope"), "{missing}");
+    let unreadable = render_html(&parser.parse("::locked:\n"));
+    assert!(unreadable.contains("needs a password"), "{unreadable}");
+}
+
+#[test]
+fn standard_template_css_is_collected_once_in_first_use_order() {
+    let rendered = render_report(&parse(
+        "::fold title=more:\n  folded\n\n::note:\n  one\n\n::note:\n  two\n\n::tip:\n  tip\n",
+    ));
+    let fold = rendered
+        .styles
+        .iter()
+        .filter(|css| css.contains(".mdpp-fold"))
+        .count();
+    let callout = rendered
+        .styles
+        .iter()
+        .filter(|css| css.contains(".mdpp-callout"))
+        .count();
+    assert_eq!(fold, 1, "{:?}", rendered.styles);
+    assert_eq!(callout, 1, "{:?}", rendered.styles);
+    let fold_pos = rendered
+        .styles
+        .iter()
+        .position(|css| css.contains(".mdpp-fold"))
+        .unwrap();
+    let callout_pos = rendered
+        .styles
+        .iter()
+        .position(|css| css.contains(".mdpp-callout"))
+        .unwrap();
+    assert!(fold_pos < callout_pos, "{:?}", rendered.styles);
+    assert_eq!(rendered.html.matches("mdpp-callout--note").count(), 2);
 }

@@ -11,6 +11,7 @@
 use std::collections::HashMap;
 
 use crate::syntax::ast::{Fragment, Node};
+use crate::template::pages::{self, TemplatePage, TemplatePages};
 
 use super::ExpandContext;
 
@@ -48,6 +49,7 @@ impl RegisteredExpander {
 #[derive(Clone)]
 pub struct ExpanderRegistry {
     expanders: HashMap<String, RegisteredExpander>,
+    templates: TemplatePages,
 }
 
 impl ExpanderRegistry {
@@ -55,6 +57,7 @@ impl ExpanderRegistry {
     pub fn new() -> Self {
         let mut registry = Self {
             expanders: HashMap::new(),
+            templates: pages::stdlib_pages(),
         };
         crate::template::register_meta_blocks(&mut registry);
         registry
@@ -84,6 +87,27 @@ impl ExpanderRegistry {
     ) -> Option<RegisteredExpander> {
         self.expanders
             .insert(name.into(), RegisteredExpander::Fragment(expander))
+    }
+
+    /// Replaces the template page source used after registry lookup.
+    pub fn set_template_source(&mut self, templates: TemplatePages) {
+        self.templates = templates;
+    }
+
+    /// Layers a template page source in front of the current one.
+    pub fn layer_template_source(&mut self, templates: TemplatePages) {
+        self.templates = pages::layer(templates, self.templates.clone());
+    }
+
+    /// Looks up a normalized template page by raw call name.
+    pub fn template_page(&self, name: &str) -> Option<TemplatePage> {
+        let key = pages::page_key(name)?;
+        self.templates.page(&key)
+    }
+
+    /// Looks up an already normalized page key directly.
+    pub(crate) fn template_page_by_key(&self, key: &str) -> Option<TemplatePage> {
+        self.templates.page(key)
     }
 
     /// Looks up the expander registered for the template `name`.

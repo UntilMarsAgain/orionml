@@ -1,0 +1,86 @@
+::css:
+  
+
+  .mdpp-callout {
+    margin: var(--mdpp-gap, 1em) 0;
+    padding: 0.7rem 1rem;
+    border-left: 4px solid currentColor;
+    border-radius: var(--orionml-radius, 8px);
+    background: var(--orionml-surface, #f6f7f9);
+  }
+
+  .mdpp-callout > :first-child {
+    margin-top: 0;
+  }
+
+  .mdpp-callout > :last-child {
+    margin-bottom: 0;
+  }
+
+  .mdpp-callout__title {
+    display: flex;
+    gap: 0.5em;
+    align-items: baseline;
+    margin: 0 0 0.4em;
+    font-weight: 600;
+  }
+
+  .mdpp-callout__mark {
+    font-weight: 400;
+  }
+
+  
+  .mdpp-callout__details > summary.mdpp-callout__title {
+    cursor: pointer;
+    list-style: none;
+    
+    margin-bottom: 0;
+  }
+
+  .mdpp-callout__details > summary.mdpp-callout__title::-webkit-details-marker {
+    display: none;
+  }
+
+  .mdpp-callout__details > summary.mdpp-callout__title::marker {
+    content: "";
+  }
+
+  .mdpp-callout__details > summary.mdpp-callout__title::after {
+    content: " ▾";
+    margin-left: auto;
+    font-size: 0.8em;
+    font-weight: 400;
+    opacity: 0.6;
+  }
+
+  .mdpp-callout__details[open] > summary.mdpp-callout__title::after {
+    content: " ▴";
+  }
+
+  .mdpp-callout__details > :not(summary) {
+    margin-top: 0.4em;
+  }
+
+  .mdpp-callout__details > :not(summary):last-child {
+    margin-bottom: 0;
+  }
+
+  .mdpp-callout--note { background: var(--orionml-note-bg, #eaf1fb); color: var(--orionml-note-fg, #24487f); }
+  .mdpp-callout--tip { background: var(--orionml-tip-bg, #e9f6ee); color: var(--orionml-tip-fg, #1f6b40); }
+  .mdpp-callout--warning { background: var(--orionml-warning-bg, #fdf3df); color: var(--orionml-warning-fg, #7a5606); }
+  .mdpp-callout--danger { background: var(--orionml-danger-bg, #fbe9e8); color: var(--orionml-danger-fg, #8f211c); }
+  .mdpp-callout--error { background: var(--orionml-error-bg, #f3e7f7); color: var(--orionml-error-fg, #6d2a86); }
+
+  @media print {
+    .mdpp-callout {
+      page-break-inside: avoid;
+    }
+  }
+
+::if condition-exist={{@body}}:
+  [then]
+    ::style class="mdpp-callout mdpp-callout--{{?@tone}} {{?@class}}" color={{?@color}}:
+      ::disclose class=mdpp-callout__details button-class=mdpp-callout__title prefix={{?@mark}} prefix-class=mdpp-callout__mark title={{?@title}} default-title={{?@default}} collapsible={{@collapsible}} default=plain name={{?@name}} empty-why="内容是空的：正文至少写一行，或用 title= 给个标题再补上正文":
+        {{body}}
+  [else]
+    ::problem name={{?@name}} why="内容是空的：正文至少写一行，或用 title= 给个标题再补上正文":

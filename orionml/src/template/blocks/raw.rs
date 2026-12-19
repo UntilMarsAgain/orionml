@@ -5,6 +5,7 @@ use crate::expand::ExpandContext;
 use crate::sanitize::sanitize_css;
 use crate::syntax::ast::{Fragment, Node};
 use crate::syntax::call::CallHeader;
+use crate::template::pages::{self, TemplatePage};
 
 use super::super::args::{self, call_parts};
 
@@ -215,11 +216,20 @@ pub(super) fn expand_demo(ctx: &ExpandContext) -> Vec<Fragment> {
     vec![Fragment::leaf(Node::Demo { content: body })]
 }
 
-fn reject_src(ctx: &ExpandContext, header: &CallHeader) -> Result<(), String> {
-    if raw_named(ctx, header, "src")?.is_some() {
-        return Err("`src=` requires template pages, which are not implemented yet".to_string());
+fn source_of(ctx: &ExpandContext, header: &CallHeader, body: &str) -> Result<String, String> {
+    let Some(src) = raw_named(ctx, header, "src")? else {
+        return Ok(body.to_string());
+    };
+    let Some(key) = pages::page_key(&src) else {
+        return Err("`src=` needs a template page name".to_string());
+    };
+    match ctx.registry.template_page_by_key(&key) {
+        Some(TemplatePage::Ready(text)) => Ok(text.trim_end().to_string()),
+        Some(TemplatePage::Unreadable { reason }) => Err(reason),
+        None => Err(format!(
+            "`{key}` does not exist (write a page name without an extension)"
+        )),
     }
-    Ok(())
 }
 
 pub(super) fn expand_css(ctx: &ExpandContext) -> Vec<Fragment> {
@@ -228,8 +238,8 @@ pub(super) fn expand_css(ctx: &ExpandContext) -> Vec<Fragment> {
     };
     let body = body.trim_end().to_string();
     let result = (|| -> Result<Vec<Fragment>, String> {
-        reject_src(ctx, header)?;
-        let filled = substitute_checked(ctx, header, &body, &body)?;
+        let source = source_of(ctx, header, &body)?;
+        let filled = substitute_checked(ctx, header, &source, &body)?;
         let css = sanitize_css(&filled);
         Ok(vec![Fragment::leaf(Node::CssResource { content: css })])
     })();
@@ -242,8 +252,8 @@ pub(super) fn expand_js(ctx: &ExpandContext) -> Vec<Fragment> {
     };
     let body = body.trim_end().to_string();
     let result = (|| -> Result<Vec<Fragment>, String> {
-        reject_src(ctx, header)?;
-        let filled = substitute_checked(ctx, header, &body, &body)?;
+        let source = source_of(ctx, header, &body)?;
+        let filled = substitute_checked(ctx, header, &source, &body)?;
         let once = is_on(raw_named(ctx, header, "once")?.as_deref());
         Ok(vec![Fragment::leaf(Node::JsResource {
             content: filled,
@@ -259,8 +269,8 @@ pub(super) fn expand_html(ctx: &ExpandContext) -> Vec<Fragment> {
     };
     let body = body.trim_end().to_string();
     let result = (|| -> Result<Vec<Fragment>, String> {
-        reject_src(ctx, header)?;
-        let filled = substitute_checked(ctx, header, &body, &body)?;
+        let source = source_of(ctx, header, &body)?;
+        let filled = substitute_checked(ctx, header, &source, &body)?;
         let js = is_on(raw_named(ctx, header, "js")?.as_deref());
         let once = is_on(raw_named(ctx, header, "once")?.as_deref());
         Ok(vec![Fragment::leaf(Node::HtmlBlock {

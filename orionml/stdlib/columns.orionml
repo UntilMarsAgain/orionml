@@ -1,0 +1,37 @@
+::css:
+  
+
+  
+  .mdpp-columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mdpp-gap, 1em);
+    align-items: flex-start;
+    margin: var(--mdpp-gap, 1em) 0;
+  }
+
+  .mdpp-columns__col {
+    flex: 1 1 12em;
+    min-width: 0; 
+  }
+
+  .mdpp-columns__head {
+    font-weight: 600;
+    font-size: 0.9em;
+    color: var(--orionml-dim, #5c636b);
+    margin-bottom: 0.4em;
+  }
+
+::element class="mdpp-columns {{?@class}}":
+  ::each name=columns required empty-why="分栏是空的：每一节要以 [标签] 开头":
+    [__template__]
+      ::element class=mdpp-columns__col:
+        ::if condition-no={{?@labels}}:
+          [then]
+          [else]
+            ::element class=mdpp-columns__head inline=on:
+              ::text:
+                {{@item.label}}
+        {{@item.body}}
+    [__data__]
+      {{body}}

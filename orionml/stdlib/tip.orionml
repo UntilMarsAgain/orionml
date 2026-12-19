@@ -1,0 +1,2 @@
+::callout tone=tip mark=★ default=建议 name=tip title={{?@title}} color={{?@color}} class={{?@class}} collapsible={{?@collapsible}}:
+  {{body}}

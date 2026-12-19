@@ -25,12 +25,15 @@ pub(crate) fn expand_block(ctx: &ExpandContext) -> Vec<Fragment> {
 
     match ctx.registry.lookup(&header.name) {
         Some(expander) => expander.expand(ctx),
-        None => vec![Fragment::leaf(Node::Error {
-            message: Some(format!(
-                "no expander registered for template `{}`",
-                header.name
-            )),
-            content: content.clone(),
-        })],
+        None => match crate::template::expand_unregistered(ctx) {
+            Some(fragments) => fragments,
+            None => vec![Fragment::leaf(Node::Error {
+                message: Some(format!(
+                    "no expander registered for template `{}`",
+                    header.name
+                )),
+                content: content.clone(),
+            })],
+        },
     }
 }

@@ -1,0 +1,62 @@
+::css:
+  
+  
+
+  .mdpp-flatlist.mdpp-hlist > ul,
+  .mdpp-flatlist.mdpp-hlist > ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .mdpp-flatlist.mdpp-hlist > ul > li,
+  .mdpp-flatlist.mdpp-hlist > ol > li {
+    
+  }
+
+  
+  .mdpp-flatlist.mdpp-hlist > ul > li:not(:last-child)::after,
+  .mdpp-flatlist.mdpp-hlist > ol > li:not(:last-child)::after {
+    content: " · ";
+    padding: 0 0.35em;
+    color: var(--orionml-dim, #5c636b);
+  }
+
+  
+  .mdpp-flatlist.mdpp-hlist ul ul,
+  .mdpp-flatlist.mdpp-hlist ul ol,
+  .mdpp-flatlist.mdpp-hlist ol ul,
+  .mdpp-flatlist.mdpp-hlist ol ol {
+    display: block;
+    margin: 0;
+    padding-left: 1.2em;
+    list-style: disc;
+  }
+
+  .mdpp-flatlist.mdpp-hlist ul ul > li,
+  .mdpp-flatlist.mdpp-hlist ul ol > li,
+  .mdpp-flatlist.mdpp-hlist ol ul > li,
+  .mdpp-flatlist.mdpp-hlist ol ol > li {
+    display: list-item;
+  }
+
+  .mdpp-flatlist.mdpp-hlist ul ul > li:not(:last-child)::after,
+  .mdpp-flatlist.mdpp-hlist ul ol > li:not(:last-child)::after,
+  .mdpp-flatlist.mdpp-hlist ol ul > li:not(:last-child)::after,
+  .mdpp-flatlist.mdpp-hlist ol ol > li:not(:last-child)::after {
+    content: none;
+  }
+
+  
+  @media (max-width: 34rem) {
+    .mdpp-flatlist.mdpp-hlist > ul > li:not(:last-child)::after,
+    .mdpp-flatlist.mdpp-hlist > ol > li:not(:last-child)::after {
+      content: " · ";
+      padding: 0 0.2em;
+    }
+  }
+
+::element class="mdpp-flatlist mdpp-hlist {{?@class}}":
+  {{body}}

@@ -108,28 +108,3 @@ pub(super) fn valid_name(name: &str) -> bool {
 pub(super) fn named_arg<'a>(header: &'a CallHeader, key: &str) -> Option<&'a CallArg> {
     header.args.iter().find(|arg| arg.key == key)
 }
-
-/// Resolves an optional named argument to trimmed text.
-pub(super) fn named_text(
-    ctx: &ExpandContext,
-    header: &CallHeader,
-    key: &str,
-) -> Result<Option<String>, String> {
-    match named_arg(header, key) {
-        Some(arg) => optional_text(ctx, arg),
-        None => Ok(None),
-    }
-}
-
-/// Resolves a boolean named argument (absent is false).
-pub(super) fn named_flag(
-    ctx: &ExpandContext,
-    header: &CallHeader,
-    key: &str,
-    default_when_empty: bool,
-) -> Result<bool, String> {
-    match named_arg(header, key) {
-        Some(arg) => parse_flag(ctx, arg, default_when_empty),
-        None => Ok(default_when_empty),
-    }
-}

@@ -60,10 +60,12 @@ OrionML 是一个 Rust 库与命令行渲染器，面向类 Markdown 的文档�
 
 基于元模板实现的文档与百科组件：
 
+- 以 OrionML 模板页形式写在 `orionml/stdlib/*.orionml` 中，并通过 `include_dir` 在编译期嵌入，运行时不访问文件系统。
 - 提示框：`callout`、`note`、`tip`、`warning`、`danger`、`error`（支持静态与可折叠形态）。
 - 排版布局：`aside`、`banner`、`hatnote`、`quote`、`title`、`small`、`signature`、`indent`、`fold`、`flatlist`。
 - 集合与导航：`columns`、`fields`、`tabs`、`theme`、`navbox`。
-- 标准浏览器资源：`orionml.css`（基础、组件与深浅色主题样式）和 `orionml.js`（标签页与导航框交互），`--full` 输出会自动内嵌。
+- 每个模板页自带 `::css` 块；重复调用时由渲染收集器按内容去重，只登记一份样式。
+- 标准浏览器资源：`orionml.css`（基础、主题与内容/媒体块样式）和 `orionml.js`（标签页与导航框交互），`--full` 输出会自动内嵌。
 
 ### 内置内容与资源块
 
@@ -73,8 +75,16 @@ OrionML 是一个 Rust 库与命令行渲染器，面向类 Markdown 的文档�
 - `::image`、`::video`、`::audio`：受校验的媒体地址、尺寸上限、图注与行内图片。
 - `::css` 与 `::js`：页级样式与脚本收集，支持占位符替换、内容净化、脚本闭合转义与去重。
 - `::html`：白名单净化的受控 HTML，支持 `<markdown>` 插槽（嵌套上限 8 层）；显式 `js` 模式会把脚本抽取为页面资源。
+- `::disclose`：标准模板共用的原生 `<details>`/静态披露原语。
 - `::ignore-heading`：包裹标题并让这些标题不进入文档大纲。
-- 资源收集：`Rendered` 包含 `html`、`assets`、`styles`、`scripts`、`outline`、`features` 与 `problems`；变体组可以输出延迟 CSS/JS 占位符。
+- 资源收集：`Rendered` 包含 `html`、`assets`、`styles`、`scripts`、`outline`、`features` 与 `problems`；样式、脚本和资源会去重，变体组可以输出延迟 CSS/JS 占位符。
+
+### 模板页
+
+- 提供 `TemplateSource` / `TemplatePage` / `TemplatePages` 接口，页名会归一化（`template:` 前缀、大小写不敏感）。
+- `MemoryTemplates` 可用于宿主页面与测试；`Parser::set_templates` 替换模板来源，`Parser::layer_templates` / `Parser::with_templates` 可把宿主页面叠加在内置标准库之前。
+- 原生块与元模板始终优先于模板页；`::css` / `::js` / `::html` 的 `src=` 可读取模板页源码。
+- 模板页支持早绑定 `{{name}}` / `{{?name}}` / `{{body}}`（多行按缩进重排）与晚绑定 `{{@name}}` / `{{?@name}}` 词法引用，并支持块级/行内形态对齐与递归深度限制。
 
 ### 内置元模板
 
@@ -102,6 +112,7 @@ OrionML 是一个 Rust 库与命令行渲染器，面向类 Markdown 的文档�
   - `-f`、`--full`：输出包含内嵌默认样式表/脚本以及已收集页面样式与脚本的完整 HTML 文档。
   - `-o`、`--output <FILE>`：写入文件（`-` 表示标准输出）。
   - `--link-prefix <PATH>`：把 `[[target]]` 解析为 `PATH + target`。
+  - `--template-dir <DIR>`：从 `DIR` 加载自定义 `*.orionml` 模板页（可重复，叠加在内置标准库之上）。
   - `-D`、`--define <NAME=VALUE>`：为 `{{NAME}}` 定义根全局变量。
   - `-h`、`--help`；`-V`、`--version`；`--` 结束选项解析。
 - 支持标准输入或一个或多个文件；多个文件会在解析前拼接。
@@ -111,8 +122,9 @@ OrionML 是一个 Rust 库与命令行渲染器，面向类 Markdown 的文档�
 
 ```text
 orionml/       库 crate：解析器、语法树、展开与渲染器
+orionml/stdlib/ 编译期嵌入的标准模板页（`*.orionml`，通过 include_dir 引入）
 orionml-cli/   二进制 crate：`orionml` 命令行前端与默认 CSS
-examples/      示例 OrionML 文档
+examples/      示例 OrionML 文档与自定义模板页
 ```
 
 ## 构建与安装
@@ -144,6 +156,9 @@ orionml --link-prefix /notes/ document.orionml
 
 # 定义根全局占位符
 orionml -D version=1.2.3 document.orionml
+
+# 加载自定义模板页并渲染模板页示例
+orionml --full --template-dir examples/templates examples/template-demo.orionml -o examples/template-demo.html
 ```
 
 支持的变量定义写法：

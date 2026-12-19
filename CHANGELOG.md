@@ -1,4 +1,8 @@
 # 0.1.0-alpha.2
+- Added template pages (`TemplateSource`, `MemoryTemplates`, `Parser::with_templates`) and migrated the 21 standard templates to OrionML files embedded with `include_dir`.
+- Added the native `disclose` primitive and `src=` template-page lookup for `::css`, `::js` and `::html`.
+- Added block/inline template shape alignment and template-page resource deduplication.
+- Added CLI `--template-dir` loading for custom template pages and a template-page example.
 - Switched CLI argument parsing to clap.
 - Added the `Rendered` render product with resource collection (`styles`, `scripts`, `assets`), outline, feature flags and problem counts.
 - Added built-in content and resource blocks: code, mermaid, math, demo, image, video, audio, css, js, html and ignore-heading.

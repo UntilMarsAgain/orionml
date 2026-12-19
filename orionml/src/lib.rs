@@ -46,6 +46,7 @@ pub use crate::render::{
     Asset, AssetKind, AssetMode, AssetPolicy, AssetUse, DeferredAsset, Features, Heading, Problems,
     Rendered,
 };
+pub use crate::template::pages::{TemplatePage, TemplatePages, TemplateSource};
 
 use crate::syntax::tree::Tree;
 

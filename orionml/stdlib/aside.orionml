@@ -1,0 +1,98 @@
+::css:
+  
+
+  .mdpp-aside {
+    float: right;
+    width: 18rem;
+    max-width: 100%;
+    margin: 0 0 var(--mdpp-gap, 1em) var(--mdpp-gap, 1em);
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--orionml-border, #d8dce1);
+    border-radius: var(--orionml-radius, 8px);
+    background: var(--orionml-bg, #ffffff);
+    font-size: 0.94em;
+  }
+
+  
+  .mdpp-aside .mdpp-banner {
+    background: var(--orionml-surface, #f6f7f9);
+    border: 1px solid var(--orionml-border, #d8dce1);
+  }
+
+  .mdpp-aside__title {
+    margin: 0 0 0.4em;
+    font-weight: 600;
+  }
+
+  
+  @media (max-width: 40em) {
+    .mdpp-aside {
+      float: none;
+      width: auto;
+      margin: var(--mdpp-gap, 1em) 0;
+    }
+  }
+
+  
+  .mdpp-aside.mdpp-aside--center {
+    float: none;
+    display: block;
+    margin: var(--mdpp-gap, 1em) auto;
+    width: fit-content;
+    max-width: 28rem;
+  }
+
+  
+  .mdpp-aside.mdpp-aside--left {
+    float: left !important;
+    width: fit-content;
+    max-width: 28rem;
+  }
+
+  @media print {
+    
+    .mdpp-aside {
+      float: none;
+      width: auto;
+      margin: 0.8em 0;
+      page-break-inside: avoid;
+    }
+  }
+
+::if condition-equals={{@align}} value=center:
+  [then]
+    ::element tag=aside class="mdpp-aside mdpp-aside--center {{?@class}}":
+      ::if condition-exist={{@title}}:
+        [then]
+          ::element tag=p class=mdpp-aside__title inline=on:
+            {{?title}}
+      {{body}}
+  [else]
+    ::if condition-equals={{@align}} value=left:
+      [then]
+        ::element tag=aside class="mdpp-aside mdpp-aside--left {{?@class}}":
+          ::if condition-exist={{@title}}:
+            [then]
+              ::element tag=p class=mdpp-aside__title inline=on:
+                {{?title}}
+          {{body}}
+      [else]
+        ::if condition-defined={{@align}}:
+          [then]
+            ::if condition-equals={{@align}} value=right:
+              [then]
+                ::element tag=aside class="mdpp-aside {{?@class}}":
+                  ::if condition-exist={{@title}}:
+                    [then]
+                      ::element tag=p class=mdpp-aside__title inline=on:
+                        {{?title}}
+                  {{body}}
+              [else]
+                ::problem name=aside why="align= 只认 right / center / left；写成了 {{?@align}}":
+          [else]
+            ::element tag=aside class="mdpp-aside {{?@class}}":
+              ::if condition-exist={{@title}}:
+                [then]
+                  ::element tag=p class=mdpp-aside__title inline=on:
+                    {{?title}}
+              {{body}}

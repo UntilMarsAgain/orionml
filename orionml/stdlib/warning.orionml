@@ -1,0 +1,2 @@
+::callout tone=warning mark=⚠ default=注意 name=warning title={{?@title}} color={{?@color}} class={{?@class}} collapsible={{?@collapsible}}:
+  {{body}}

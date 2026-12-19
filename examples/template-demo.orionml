@@ -1,0 +1,17 @@
+# 自定义模板页示例
+
+::card title=模板页卡片 class="custom-card":
+  这个 `::card` 来自 `examples/templates/card.orionml`，通过 CLI 的
+  `--template-dir` 加载。
+
+  模板页本身也是 OrionML：内部使用 `::style`、`::if`、`::element`，并自带 `::css`。
+
+  使用 `--full` 渲染时，模板页里的 `::css` 会被收集到页面 `<head>`，重复调用只登记一次。
+
+::card title=第二个卡片:
+  同一份模板页再次调用；样式不会重复。
+
+::note title=标准模板:
+  标准模板同样来自编译期内置的 `orionml/stdlib/*.orionml`，无需额外参数即可使用。
+
+行内标准模板调用：::small[]{这段小字来自标准模板页}。

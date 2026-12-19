@@ -361,7 +361,7 @@ impl Renderer<'_, '_> {
                     format!("{inner}\n")
                 }
             }
-            Node::Guard => self.render_children(id, inline),
+            Node::Guard | Node::TemplateBoundary { .. } => self.render_children(id, inline),
             Node::Variants {
                 control,
                 group,

@@ -1,0 +1,12 @@
+::css:
+  
+  .mdpp-indent {
+    margin-left: calc(var(--orionml-indent, 0) * 1.6em);
+  }
+
+::if condition-empty={{@indent}}:
+  [then]
+    ::problem name=indent why="indent= 缺失：写 ::indent indent=2":
+  [else]
+    ::style class="mdpp-indent {{?@class}}" indent={{@indent}} name=indent:
+      {{body}}

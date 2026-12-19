@@ -8,7 +8,7 @@
 use std::ffi::OsString;
 use std::fs;
 use std::io::{self, Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::Parser;
@@ -54,6 +54,14 @@ struct Cli {
         value_parser = parse_define
     )]
     defines: Vec<(String, String)>,
+
+    /// Load custom template pages (*.orionml) from DIR; may be repeated
+    #[arg(
+        long = "template-dir",
+        value_name = "DIR",
+        value_parser = parse_non_empty
+    )]
+    template_dirs: Vec<String>,
 
     /// Files to read; standard input is used when omitted or when FILE is `-`
     #[arg(value_name = "FILE")]
@@ -123,6 +131,11 @@ fn run(cli: &Cli) -> Result<(), String> {
             .map_err(|message| format!("definition `{name}={value}`: {message}"))?;
     }
 
+    for dir in &cli.template_dirs {
+        let pages = load_template_dir(Path::new(dir))?;
+        parser.layer_templates(pages);
+    }
+
     let input = read_input(&cli.files)?;
     let tree = parser.parse(&input);
     let rendered = render_tree(cli, parser, &tree);
@@ -147,6 +160,45 @@ fn run(cli: &Cli) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+fn load_template_dir(dir: &Path) -> Result<orionml::TemplatePages, String> {
+    let entries = fs::read_dir(dir)
+        .map_err(|error| format!("template directory {}: {error}", dir.display()))?;
+    let mut paths: Vec<PathBuf> = entries
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.extension()
+                .and_then(|extension| extension.to_str())
+                .is_some_and(|extension| extension == "orionml")
+        })
+        .collect();
+    paths.sort();
+
+    let mut pages = orionml::template::pages::MemoryTemplates::new();
+    for path in paths {
+        let metadata = fs::symlink_metadata(&path)
+            .map_err(|error| format!("template page {}: {error}", path.display()))?;
+        if !metadata.file_type().is_file() {
+            continue;
+        }
+        let Some(stem) = path.file_stem().and_then(|stem| stem.to_str()) else {
+            continue;
+        };
+        let Some(key) = orionml::template::pages::page_key(stem) else {
+            return Err(format!("invalid template page name: {}", path.display()));
+        };
+        let text = fs::read_to_string(&path)
+            .map_err(|error| format!("template page {}: {error}", path.display()))?;
+        if pages.insert(key.clone(), text).is_some() {
+            return Err(format!(
+                "duplicate template page name `{key}` (case-insensitive) in {}",
+                dir.display()
+            ));
+        }
+    }
+    Ok(pages.into_pages())
 }
 
 fn render_tree(
@@ -331,6 +383,25 @@ mod tests {
         assert!(parse_args(&["-D", "version"]).is_err());
         assert!(parse_args(&["-D", "=1.2.3"]).is_err());
         assert!(parse_args(&["--define=version"]).is_err());
+    }
+
+    #[test]
+    fn parses_template_dirs_repeatably() {
+        let cli = parse_args(&[
+            "--template-dir",
+            "examples/templates",
+            "--template-dir=more-templates",
+        ])
+        .unwrap();
+        assert_eq!(
+            cli.template_dirs,
+            vec![
+                "examples/templates".to_string(),
+                "more-templates".to_string()
+            ]
+        );
+        assert!(parse_args(&["--template-dir"]).is_err());
+        assert!(parse_args(&["--template-dir="]).is_err());
     }
 
     #[test]

@@ -1,0 +1,59 @@
+::css:
+  
+
+  .mdpp-tabs__bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em;
+    border-bottom: 2px solid var(--orionml-border, #d8dce1);
+  }
+
+  .mdpp-tabs__tab {
+    padding: 0.4em 0.9em;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    background: transparent;
+    color: var(--orionml-dim, #5c636b);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .mdpp-tabs__tab--on {
+    border-bottom-color: var(--orionml-link, #2f6fd0);
+    color: var(--orionml-text, #1a1c1f);
+    font-weight: 600;
+  }
+
+  
+  .mdpp-tabs__panel[hidden] {
+    display: none;
+  }
+
+  @media print {
+    
+    .mdpp-tabs__panel[hidden] {
+      display: block !important;
+    }
+
+    .mdpp-tabs__panel::before {
+      content: attr(data-mdpp-label);
+      display: block;
+      margin: 0.8em 0 0.3em;
+      font-weight: 600;
+    }
+
+    .mdpp-tabs__panel + .mdpp-tabs__panel {
+      margin-top: 0.8em;
+      border-top: 1px solid var(--orionml-border, #d8dce1);
+      padding-top: 0.6em;
+    }
+
+    
+    .mdpp-tabs__bar {
+      display: none;
+    }
+  }
+
+::variants control=choice group=tabs default={{?@default}} class="mdpp-tabs {{?@class}}" bar-class=mdpp-tabs__bar button-class=mdpp-tabs__tab button-on-class=mdpp-tabs__tab--on panel-class=mdpp-tabs__panel label=选项卡:
+  {{body}}
