@@ -5,8 +5,8 @@
 //! identified by `indextree::NodeId`. This module defines the payload stored
 //! on each tree node, i.e. its semantic role.
 //!
-//! At this stage only three node kinds are kept, corresponding to the three
-//! roles in the expansion pipeline:
+//! Four node kinds are kept, corresponding to the roles in the expansion
+//! pipeline and its error reporting:
 //!
 //! - `Root`: the root node, the structural entry point of the tree;
 //! - `UnsegmentedDocument`: a document that has not been segmented yet,
@@ -14,7 +14,10 @@
 //!   source starts out as one such node and is the first node in the
 //!   expansion queue;
 //! - `UnexpandedBlock`: a block that has not been expanded yet, waiting for
-//!   the block expander to dispatch it.
+//!   the block expander to dispatch it;
+//! - `Error`: a terminal node for a block that could not be expanded (or
+//!   an explicit `::error` call); it carries the error message (if any) and
+//!   the source text of that block.
 //!
 //! Blocks come in two kinds ([`BlockKind`]), determined when the document
 //! expander segments the document: natural blocks (ordinary text) and call
@@ -82,6 +85,18 @@ pub enum Node {
         /// segmentation time; call blocks carry their parsed header.
         kind: BlockKind,
         /// The text this block covers.
+        content: String,
+    },
+
+    /// An error node: stands for a block that could not be expanded (or an
+    /// explicit `::error` call). It is terminal -- never expanded or
+    /// replaced again -- and carries the error message and the source text
+    /// of the block.
+    Error {
+        /// The error message, if any: the `message` argument of `::error`,
+        /// or a generated message for an unregistered template.
+        message: Option<String>,
+        /// The source text of the block that could not be expanded.
         content: String,
     },
 }

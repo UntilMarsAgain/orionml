@@ -17,44 +17,67 @@
 //!   line tool;
 //! - [`syntax`]: the syntax tree -- node payloads ([`syntax::ast`]) and the
 //!   arena container ([`syntax::tree`]);
-//! - [`expand`]: breadth-first expansion of the syntax tree;
+//! - [`expand`]: breadth-first expansion of the syntax tree, including the
+//!   expander registry ([`expand::registry`]);
+//! - [`parser`]: the pipeline driver ([`Parser`]), holding the expander
+//!   registry and depth limit;
 //! - [`render`]: HTML rendering of the expanded tree;
-//! - [`template`]: implementations of the built-in call templates.
+//! - [`template`]: implementations of the built-in call templates
+//!   (meta-blocks).
 //!
 //! Nodes carry their own content, so expansion is content-driven; the
 //! [`source::lines`] module is an auxiliary tool (line-oriented recognition
 //! and diagnostics), not the unit of storage.
 //!
-//! The stages are wired together by [`parse`]; HTML rendering is a separate
-//! stage (see [`render::render_html`]) and is left for later.
+//! The stages are wired together by [`parse`] (a shorthand for a default
+//! [`Parser`]); HTML rendering is a separate stage (see
+//! [`render::render_html`]) and is left for later.
 
 pub mod expand;
+pub mod parser;
 pub mod render;
 pub mod source;
 pub mod syntax;
 pub mod template;
 
+pub use crate::parser::Parser;
+
 use crate::syntax::tree::Tree;
 
 /// Runs the pipeline from source text up to (but not including) HTML
-/// rendering:
+/// rendering, using a default [`Parser`]:
 ///
 /// 1. Preprocess the source (replace NUL, normalize line endings);
 /// 2. Build the syntax tree: a root node, with the whole cleaned text
 ///    carried underneath it as a single unsegmented document node;
 /// 3. Expand the tree breadth-first until the queue is empty.
 ///
-/// Returns the expanded syntax tree.
+/// Returns the expanded syntax tree. Use [`Parser`] directly to register
+/// custom expanders or change the depth limit.
 pub fn parse(source: &str) -> Tree {
-    // 1. Preprocessing.
-    let cleaned = crate::source::preprocess::preprocess(source);
+    Parser::new().parse(source)
+}
 
-    // 2. Build the syntax tree: the document node takes ownership of the
-    //    whole cleaned text.
-    let mut tree = Tree::build(cleaned);
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    // 3. BFS expansion.
-    expand::expand(&mut tree);
+    use crate::syntax::ast::Node;
 
-    tree
+    #[test]
+    fn parse_reports_unregistered_templates_as_error_nodes() {
+        let tree = parse("::missing:\n");
+        let children: Vec<&Node> = tree
+            .root
+            .children(&tree.arena)
+            .map(|id| tree.arena.get(id).expect("node exists").get())
+            .collect();
+        assert_eq!(
+            children,
+            vec![&Node::Error {
+                message: Some("no expander registered for template `missing`".to_string()),
+                content: "::missing:\n".to_string(),
+            }]
+        );
+    }
 }

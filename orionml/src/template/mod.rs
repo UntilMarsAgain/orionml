@@ -1,9 +1,54 @@
-//! Built-in call template implementations.
+//! Built-in call template implementations ("meta-blocks").
 //!
 //! Call blocks (`::name`, optionally with an indented body) invoke
-//! templates during expansion. This module is the home of the built-in
-//! template implementations: the block expander ([`crate::expand`]) will
-//! dispatch call blocks to them by name.
+//! templates during expansion. The block expander ([`crate::expand`])
+//! dispatches call blocks by template name through an
+//! [`ExpanderRegistry`].
 //!
-//! Status: not implemented yet -- how call blocks expand (and therefore
-//! how templates are looked up and invoked) is still awaiting design.
+//! The built-in templates are called meta-blocks. `register_meta_blocks`
+//! registers them when a registry is created, so external registrations
+//! can override a meta-block by registering the same name afterwards.
+//!
+//! Currently the only meta-block is `::error`: it takes an optional
+//! `message=...` argument and emits an error node carrying that message
+//! and the block's source. Unregistered template names are routed through
+//! `::error` with a generated message.
+
+use crate::expand::registry::ExpanderRegistry;
+use crate::expand::ExpandContext;
+use crate::syntax::ast::{BlockKind, Node};
+
+/// Registers the built-in meta-blocks in `registry`.
+///
+/// Called first when an [`ExpanderRegistry`] is created: meta-blocks are in
+/// the registry before any external registration, so external callers can
+/// override them by registering the same name.
+pub(crate) fn register_meta_blocks(registry: &mut ExpanderRegistry) {
+    registry.register("error", expand_error);
+}
+
+/// The `::error` meta-block expander.
+///
+/// Emits an [`Node::Error`] whose message is the block's optional
+/// `message` argument (the first one, if repeated) and whose content is
+/// the block's source text.
+fn expand_error(ctx: &ExpandContext) -> Vec<Node> {
+    let Some(Node::UnexpandedBlock { kind, content }) = ctx.arena.get(ctx.id).map(|n| n.get())
+    else {
+        return Vec::new();
+    };
+
+    let message = match kind {
+        BlockKind::Call(header) => header
+            .args
+            .iter()
+            .find(|arg| arg.key == "message")
+            .and_then(|arg| arg.value.clone()),
+        BlockKind::Natural => None,
+    };
+
+    vec![Node::Error {
+        message,
+        content: content.clone(),
+    }]
+}
