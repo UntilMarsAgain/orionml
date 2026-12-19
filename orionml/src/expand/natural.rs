@@ -51,7 +51,6 @@ fn expand_sole_placeholder(ctx: &ExpandContext, text: &str) -> Option<Vec<Fragme
         Err(message) => Some(vec![Fragment::leaf(Node::Error {
             message: Some(message),
             content: trimmed.to_string(),
-            inline: false,
         })]),
     }
 }

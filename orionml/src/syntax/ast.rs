@@ -17,9 +17,9 @@
 //! - `UnexpandedBlock`: a block that has not been expanded yet, waiting for
 //!   the block expander to dispatch it; `expected` records whether the
 //!   expansion result must be block-shaped or inline-shaped;
-//! - `Error`: a terminal node for a block that could not be expanded (or
-//!   an explicit `::error` call); it carries the error message (if any),
-//!   the source text of that block, and whether it is displayed inline.
+//! - `Error`: a terminal node for a block or inline fragment that could not
+//!   be expanded (or an explicit `::error` call); it carries the error
+//!   message (if any) and the source text.
 //!
 //! Inline nodes (produced by the natural block expander; terminal, nested
 //! through `indextree` children):
@@ -73,7 +73,7 @@ pub enum ExpansionShape {
     /// gets wrapped in a temporary paragraph.
     Block,
     /// An inline position (inside a paragraph): only inline content is
-    /// allowed; block-level output becomes an inline error.
+    /// allowed; block-level output becomes an error node.
     Inline,
 }
 
@@ -123,19 +123,16 @@ pub enum Node {
         expected: ExpansionShape,
     },
 
-    /// An error node: stands for a block that could not be expanded (or an
-    /// explicit `::error` call). It is terminal -- never expanded or
-    /// replaced again -- and carries the error message and the source text
-    /// of the block.
+    /// An error node: stands for a block or inline fragment that could not
+    /// be expanded (or an explicit `::error` call). It is terminal -- never
+    /// expanded or replaced again -- and carries the error message and the
+    /// source text.
     Error {
         /// The error message, if any: the `message` argument of `::error`,
         /// or a generated message for an unregistered template.
         message: Option<String>,
-        /// The source text of the block that could not be expanded.
+        /// The source text that could not be expanded.
         content: String,
-        /// Whether the error is displayed inline (inside a paragraph) rather
-        /// than as a block-level diagnostic.
-        inline: bool,
     },
 
     /// A paragraph: the expansion of a natural block. Its children are the

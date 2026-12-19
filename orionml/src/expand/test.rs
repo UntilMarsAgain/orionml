@@ -189,7 +189,6 @@ fn unregistered_template_names_produce_error_nodes_with_block_source() {
         vec![&Node::Error {
             message: Some("no expander registered for template `mystery`".to_string()),
             content: "::mystery key=value:\n  body\n".to_string(),
-            inline: false,
         }]
     );
 }
@@ -209,7 +208,6 @@ fn error_meta_template_produces_error_node_with_block_source() {
         vec![&Node::Error {
             message: None,
             content: "::error:\n  detail\n".to_string(),
-            inline: false,
         }]
     );
 }
@@ -229,7 +227,6 @@ fn error_meta_template_uses_the_message_argument() {
         vec![&Node::Error {
             message: Some("something went wrong".to_string()),
             content: "::error message=\"something went wrong\":\n".to_string(),
-            inline: false,
         }]
     );
 }
@@ -252,7 +249,6 @@ fn unregistered_templates_go_through_the_error_meta_block() {
                 .as_ref()
                 .and_then(|value| value.resolve(&ctx.env.scope).ok()),
             content: "replaced".to_string(),
-            inline: false,
         }]
     }
 
@@ -271,7 +267,6 @@ fn unregistered_templates_go_through_the_error_meta_block() {
         vec![&Node::Error {
             message: Some("no expander registered for template `mystery`".to_string()),
             content: "replaced".to_string(),
-            inline: false,
         }]
     );
 }
@@ -360,7 +355,7 @@ fn inline_call_expands_inside_its_paragraph() {
 }
 
 #[test]
-fn inline_call_with_block_result_becomes_inline_error() {
+fn inline_call_with_block_result_becomes_error() {
     fn blocky(_ctx: &ExpandContext) -> Vec<Node> {
         vec![Node::UnsegmentedDocument {
             content: "block".to_string(),
@@ -382,13 +377,12 @@ fn inline_call_with_block_result_becomes_inline_error() {
         Some(&Node::Error {
             message: Some("inline call returned block-level output".to_string()),
             content: "body".to_string(),
-            inline: true,
         })
     );
 }
 
 #[test]
-fn unregistered_inline_call_becomes_inline_error() {
+fn unregistered_inline_call_becomes_error() {
     let mut tree = Tree::build("::missing[]{body}\n".to_string());
     expand_tree(&mut tree, &ExpanderRegistry::new(), DEFAULT_MAX_DEPTH);
 
@@ -406,13 +400,12 @@ fn unregistered_inline_call_becomes_inline_error() {
         Some(&Node::Error {
             message: Some("no expander registered for template `missing`".to_string()),
             content: "body".to_string(),
-            inline: true,
         })
     );
 }
 
 #[test]
-fn inline_error_meta_template_is_inline() {
+fn inline_error_meta_template_produces_error() {
     let mut tree = Tree::build("::error[message=\"oops\"]{detail}".to_string());
     expand_tree(&mut tree, &ExpanderRegistry::new(), DEFAULT_MAX_DEPTH);
 
@@ -426,7 +419,6 @@ fn inline_error_meta_template_is_inline() {
         Some(&Node::Error {
             message: Some("oops".to_string()),
             content: "detail".to_string(),
-            inline: true,
         })
     );
 }
@@ -572,5 +564,21 @@ fn template_calls_pass_references_bound_to_the_template_scope() {
     assert_eq!(
         header.arg_value("body").unwrap().resolve(&c_scope).unwrap(),
         "body-from-b"
+    );
+}
+
+#[test]
+fn error_output_is_accepted_in_both_shapes() {
+    let error = Fragment::leaf(Node::Error {
+        message: Some("broken".to_string()),
+        content: "source".to_string(),
+    });
+    assert_eq!(
+        align_result(vec![error.clone()], ExpansionShape::Block, "source"),
+        vec![error.clone()]
+    );
+    assert_eq!(
+        align_result(vec![error.clone()], ExpansionShape::Inline, "source"),
+        vec![error]
     );
 }

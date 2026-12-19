@@ -12,12 +12,11 @@
 //! Currently the only meta-block is `::error`: it takes an optional
 //! `message=...` argument and emits an error node carrying that message
 //! and the block's source. Unregistered template names are routed through
-//! `::error` with a generated message. The error node is marked inline when
-//! the call expected an inline result.
+//! `::error` with a generated message.
 
 use crate::expand::registry::ExpanderRegistry;
 use crate::expand::ExpandContext;
-use crate::syntax::ast::{BlockKind, ExpansionShape, Node};
+use crate::syntax::ast::{BlockKind, Node};
 
 /// Registers the built-in meta-blocks in `registry`.
 ///
@@ -31,20 +30,14 @@ pub(crate) fn register_meta_blocks(registry: &mut ExpanderRegistry) {
 /// The `::error` meta-block expander.
 ///
 /// Emits an [`Node::Error`] whose message is the block's optional
-/// `message` argument (the first one, if repeated), whose content is the
-/// block's source text, and whose `inline` flag follows the block's
-/// expected shape.
+/// `message` argument (the first one, if repeated) and whose content is the
+/// block's source text.
 fn expand_error(ctx: &ExpandContext) -> Vec<Node> {
-    let Some(Node::UnexpandedBlock {
-        kind,
-        content,
-        expected,
-    }) = ctx.arena.get(ctx.id).map(|n| n.get())
+    let Some(Node::UnexpandedBlock { kind, content, .. }) = ctx.arena.get(ctx.id).map(|n| n.get())
     else {
         return Vec::new();
     };
 
-    let inline = matches!(expected, ExpansionShape::Inline);
     let message = match kind {
         BlockKind::Call(header) => match header.arg_value("message") {
             Some(value) => match value.resolve(&ctx.env.scope) {
@@ -53,7 +46,6 @@ fn expand_error(ctx: &ExpandContext) -> Vec<Node> {
                     return vec![Node::Error {
                         message: Some(error),
                         content: content.clone(),
-                        inline,
                     }];
                 }
             },
@@ -65,6 +57,5 @@ fn expand_error(ctx: &ExpandContext) -> Vec<Node> {
     vec![Node::Error {
         message,
         content: content.clone(),
-        inline,
     }]
 }

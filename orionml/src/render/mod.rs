@@ -24,7 +24,8 @@
 //! - math renders as a `<span>` carrying the TeX source in `data-mdpp-tex`
 //!   and as its text; typesetting is left to the front-end math library;
 //! - an `Error` node renders as an inline `<span class="mdpp-inline-error">`
-//!   when its `inline` flag is set, and as a block diagnostic box otherwise;
+//!   when it sits in inline content (for example inside a paragraph) and as
+//!   a block diagnostic box otherwise;
 //! - block-level nodes (paragraphs, block errors) end with a newline.
 
 use indextree::NodeId;
@@ -67,7 +68,7 @@ pub fn render_html_with(tree: &Tree, context: &RenderContext<'_>) -> String {
         tree,
         links: context.links,
     };
-    renderer.render_children(tree.root)
+    renderer.render_children(tree.root, false)
 }
 
 struct Renderer<'tree, 'links> {
@@ -76,22 +77,22 @@ struct Renderer<'tree, 'links> {
 }
 
 impl Renderer<'_, '_> {
-    fn render_children(&self, parent: NodeId) -> String {
+    fn render_children(&self, parent: NodeId, inline: bool) -> String {
         let mut out = String::new();
         for child in parent.children(&self.tree.arena) {
-            out.push_str(&self.render_node(child));
+            out.push_str(&self.render_node(child, inline));
         }
         out
     }
 
-    fn render_node(&self, id: NodeId) -> String {
+    fn render_node(&self, id: NodeId, inline: bool) -> String {
         let Some(node) = self.tree.arena.get(id) else {
             return String::new();
         };
         match node.get() {
-            Node::Root => self.render_children(id),
+            Node::Root => self.render_children(id, false),
             Node::Paragraph => {
-                let inner = self.render_children(id);
+                let inner = self.render_children(id, true);
                 if inner.is_empty() {
                     String::new()
                 } else {
@@ -100,26 +101,22 @@ impl Renderer<'_, '_> {
             }
             Node::Text { content } => escape_text(content),
             Node::Code { content } => format!("<code>{}</code>", escape_text(content)),
-            Node::Emphasis => wrap("em", self.render_children(id)),
-            Node::Strong => wrap("strong", self.render_children(id)),
-            Node::Strikethrough => wrap("s", self.render_children(id)),
-            Node::Highlight => wrap("mark", self.render_children(id)),
-            Node::Underline => wrap("u", self.render_children(id)),
-            Node::Subscript => wrap("sub", self.render_children(id)),
-            Node::Superscript => wrap("sup", self.render_children(id)),
+            Node::Emphasis => wrap("em", self.render_children(id, true)),
+            Node::Strong => wrap("strong", self.render_children(id, true)),
+            Node::Strikethrough => wrap("s", self.render_children(id, true)),
+            Node::Highlight => wrap("mark", self.render_children(id, true)),
+            Node::Underline => wrap("u", self.render_children(id, true)),
+            Node::Subscript => wrap("sub", self.render_children(id, true)),
+            Node::Superscript => wrap("sup", self.render_children(id, true)),
             Node::Link { target, title } => {
-                render_link(&self.render_children(id), target, title.as_deref())
+                render_link(&self.render_children(id, true), target, title.as_deref())
             }
             Node::Image { target, title, alt } => render_image(target, title.as_deref(), alt),
             Node::WikiLink { target } => self.render_wikilink(id, target),
             Node::Math { tex, display } => render_math(tex, *display),
             Node::HardBreak => "<br>\n".to_string(),
             Node::SoftBreak => "\n".to_string(),
-            Node::Error {
-                message,
-                content,
-                inline,
-            } => render_error(message.as_deref(), content, *inline),
+            Node::Error { message, content } => render_error(message.as_deref(), content, inline),
             // These nodes should normally be gone after expansion. If the
             // depth limit left one behind, render its source safely as text.
             Node::UnsegmentedDocument { content } | Node::UnexpandedBlock { content, .. } => {
@@ -129,7 +126,7 @@ impl Renderer<'_, '_> {
     }
 
     fn render_wikilink(&self, id: NodeId, target: &str) -> String {
-        let display = self.render_children(id);
+        let display = self.render_children(id, true);
         let resolved = self.links.and_then(|resolver| resolver.resolve(target));
 
         match resolved {
@@ -234,7 +231,8 @@ fn render_math(tex: &str, display: bool) -> String {
     )
 }
 
-/// Renders an error node in its inline or block form.
+/// Renders an error node in its inline or block form according to its
+/// position in the tree.
 fn render_error(message: Option<&str>, content: &str, inline: bool) -> String {
     if inline {
         let mut text = String::from("行内内容有问题");

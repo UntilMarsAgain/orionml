@@ -77,7 +77,6 @@ mod tests {
             vec![&Node::Error {
                 message: Some("no expander registered for template `missing`".to_string()),
                 content: "::missing:\n".to_string(),
-                inline: false,
             }]
         );
     }

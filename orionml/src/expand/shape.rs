@@ -5,16 +5,18 @@
 //! node payloads only (inline nodes only ever contain inline children, so
 //! no recursion is needed):
 //!
-//! - inline nodes (including `Error { inline: true }` and
-//!   `UnexpandedBlock { expected: Inline }`) are [`ActualShape::Inline`];
+//! - `Error` nodes are shape-neutral: an output consisting solely of error
+//!   nodes is [`ActualShape::Error`] and is accepted in either position;
+//! - inline nodes (including `UnexpandedBlock { expected: Inline }`) are
+//!   [`ActualShape::Inline`];
 //! - a single `Paragraph` is [`ActualShape::Paragraph`];
 //! - everything else (`UnsegmentedDocument`, block-shaped `UnexpandedBlock`,
-//!   `Error { inline: false }`, mixed output) is [`ActualShape::Block`].
+//!   mixed output) is [`ActualShape::Block`].
 //!
 //! [`align_result`] reconciles the actual shape with the expected one:
 //! block positions wrap inline output in a temporary paragraph; inline
-//! positions unwrap a single paragraph or turn block output into an inline
-//! error.
+//! positions unwrap a single paragraph or turn block output into an error
+//! node.
 
 use crate::syntax::ast::{ExpansionShape, Fragment, Node};
 
@@ -27,6 +29,8 @@ enum ActualShape {
     Paragraph,
     /// Block-level content (or malformed inline containers).
     Block,
+    /// One or more terminal error nodes; valid in either position.
+    Error,
 }
 
 /// Aligns an expander's output with the shape expected at its position.
@@ -41,10 +45,10 @@ pub(super) fn align_result(
     match expected {
         ExpansionShape::Block => match classify(&produced) {
             ActualShape::Inline => vec![Fragment::new(Node::Paragraph, produced)],
-            ActualShape::Paragraph | ActualShape::Block => produced,
+            ActualShape::Paragraph | ActualShape::Block | ActualShape::Error => produced,
         },
         ExpansionShape::Inline => match classify(&produced) {
-            ActualShape::Inline => produced,
+            ActualShape::Inline | ActualShape::Error => produced,
             ActualShape::Paragraph => {
                 let paragraph = produced.into_iter().next().expect("one paragraph");
                 paragraph.children
@@ -52,7 +56,6 @@ pub(super) fn align_result(
             ActualShape::Block => vec![Fragment::leaf(Node::Error {
                 message: Some("inline call returned block-level output".to_string()),
                 content: source.to_string(),
-                inline: true,
             })],
         },
     }
@@ -62,6 +65,12 @@ pub(super) fn align_result(
 fn classify(fragments: &[Fragment]) -> ActualShape {
     if fragments.is_empty() {
         return ActualShape::Inline;
+    }
+    if fragments
+        .iter()
+        .all(|fragment| matches!(fragment.node, Node::Error { .. }))
+    {
+        return ActualShape::Error;
     }
     if fragments.len() == 1 && matches!(fragments[0].node, Node::Paragraph) {
         return ActualShape::Paragraph;
@@ -75,27 +84,27 @@ fn classify(fragments: &[Fragment]) -> ActualShape {
 
 /// Whether a top-level fragment's node is an inline node.
 fn is_inline(fragment: &Fragment) -> bool {
-    match &fragment.node {
+    matches!(
+        &fragment.node,
         Node::Text { .. }
-        | Node::Code { .. }
-        | Node::Emphasis
-        | Node::Strong
-        | Node::Strikethrough
-        | Node::Highlight
-        | Node::Underline
-        | Node::Subscript
-        | Node::Superscript
-        | Node::Link { .. }
-        | Node::Image { .. }
-        | Node::WikiLink { .. }
-        | Node::Math { .. }
-        | Node::HardBreak
-        | Node::SoftBreak => true,
-        Node::Error { inline, .. } => *inline,
-        Node::UnexpandedBlock {
-            expected: ExpansionShape::Inline,
-            ..
-        } => true,
-        _ => false,
-    }
+            | Node::Code { .. }
+            | Node::Emphasis
+            | Node::Strong
+            | Node::Strikethrough
+            | Node::Highlight
+            | Node::Underline
+            | Node::Subscript
+            | Node::Superscript
+            | Node::Link { .. }
+            | Node::Image { .. }
+            | Node::WikiLink { .. }
+            | Node::Math { .. }
+            | Node::HardBreak
+            | Node::SoftBreak
+            | Node::Error { .. }
+            | Node::UnexpandedBlock {
+                expected: ExpansionShape::Inline,
+                ..
+            }
+    )
 }

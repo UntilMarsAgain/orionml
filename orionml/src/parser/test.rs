@@ -17,7 +17,6 @@ fn register_dispatches_custom_expanders() {
         vec![Node::Error {
             message: None,
             content: "handled".to_string(),
-            inline: false,
         }]
     }
 
@@ -35,7 +34,6 @@ fn register_dispatches_custom_expanders() {
         vec![&Node::Error {
             message: None,
             content: "handled".to_string(),
-            inline: false,
         }]
     );
 }
@@ -46,7 +44,6 @@ fn register_overrides_builtin_meta_blocks() {
         vec![Node::Error {
             message: None,
             content: "replaced".to_string(),
-            inline: false,
         }]
     }
 
@@ -65,7 +62,6 @@ fn register_overrides_builtin_meta_blocks() {
         vec![&Node::Error {
             message: None,
             content: "replaced".to_string(),
-            inline: false,
         }]
     );
 }
@@ -129,7 +125,6 @@ fn placeholders_in_natural_blocks_resolve_or_error() {
             &Node::Error {
                 message: Some("undefined template variable `name`".to_string()),
                 content: "{{name}}".to_string(),
-                inline: true,
             }
         ]
     );
@@ -168,7 +163,6 @@ fn placeholders_in_natural_blocks_resolve_or_error() {
         Some(&Node::Error {
             message: Some("undefined template variable `missing`".to_string()),
             content: "{{missing}}".to_string(),
-            inline: false,
         })
     );
 
@@ -206,7 +200,6 @@ fn call_arguments_keep_placeholder_references_for_the_expander() {
         vec![Node::Error {
             message: Some("seen-block".to_string()),
             content: String::new(),
-            inline: false,
         }]
     }
 
@@ -227,7 +220,6 @@ fn call_arguments_keep_placeholder_references_for_the_expander() {
         vec![Node::Error {
             message: Some("seen-inline".to_string()),
             content: String::new(),
-            inline: true,
         }]
     }
 
@@ -246,7 +238,6 @@ fn call_arguments_keep_placeholder_references_for_the_expander() {
         vec![&Node::Error {
             message: Some("seen-block".to_string()),
             content: String::new(),
-            inline: false,
         }]
     );
 
@@ -266,7 +257,6 @@ fn call_arguments_keep_placeholder_references_for_the_expander() {
             &Node::Error {
                 message: Some("seen-inline".to_string()),
                 content: String::new(),
-                inline: true,
             },
             &Node::Text {
                 content: " y".to_string()
@@ -288,7 +278,6 @@ fn sole_placeholders_splice_blocks_and_escaped_braces_stay_literal() {
         vec![&Node::Error {
             message: Some("undefined template variable `missing`".to_string()),
             content: "{{missing}}".to_string(),
-            inline: false,
         }]
     );
 
@@ -324,7 +313,6 @@ fn error_meta_template_resolves_message_placeholders() {
         vec![&Node::Error {
             message: Some("undefined template variable `missing`".to_string()),
             content: "::error message={{missing}}:\n".to_string(),
-            inline: false,
         }]
     );
 
@@ -343,7 +331,6 @@ fn error_meta_template_resolves_message_placeholders() {
             &Node::Error {
                 message: Some(String::new()),
                 content: String::new(),
-                inline: true,
             },
             &Node::Text {
                 content: " y".to_string()
@@ -404,7 +391,6 @@ fn global_variables_are_visible_to_call_arguments() {
         vec![Node::Error {
             message: Some(resolved),
             content: String::new(),
-            inline: false,
         }]
     }
 
@@ -423,7 +409,6 @@ fn global_variables_are_visible_to_call_arguments() {
         vec![&Node::Error {
             message: Some("1.2.3".to_string()),
             content: String::new(),
-            inline: false,
         }]
     );
 }

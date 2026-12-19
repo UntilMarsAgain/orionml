@@ -37,7 +37,7 @@ mod test;
 
 /// Parses a block's text content into inline syntax tree fragments using an
 /// empty root scope (placeholders are recognized and missing required ones
-/// become inline error nodes).
+/// produce error fragments).
 pub fn parse_inline(text: &str) -> Vec<Fragment> {
     let scope = Scope::root();
     parse_inline_with_scope(text, &scope, true)
@@ -304,7 +304,6 @@ impl<'a> Scanner<'a> {
                 self.push_node(Node::Error {
                     message: Some(message),
                     content: rest[..consumed].to_string(),
-                    inline: true,
                 });
                 self.pos += consumed;
             }
@@ -326,7 +325,6 @@ impl<'a> Scanner<'a> {
             self.push_node(Node::Error {
                 message: Some("placeholder is not closed".to_string()),
                 content: rest[..line_end].to_string(),
-                inline: true,
             });
             self.pos += line_end;
             return;
@@ -351,7 +349,6 @@ impl<'a> Scanner<'a> {
                 self.push_node(Node::Error {
                     message: Some(message),
                     content: rest[..used].to_string(),
-                    inline: true,
                 });
             }
         }

@@ -631,7 +631,6 @@ fn inline_error(message: &str, content: &str) -> Fragment {
     Fragment::leaf(Node::Error {
         message: Some(message.to_string()),
         content: content.to_string(),
-        inline: true,
     })
 }
 
