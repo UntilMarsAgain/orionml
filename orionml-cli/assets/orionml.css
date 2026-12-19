@@ -59,16 +59,45 @@ a {
   color: var(--orionml-link);
 }
 
+/* External links get an inline SVG mask icon whose color follows
+ * currentColor. Browsers without mask support fall back to a plain arrow. */
+a.mdpp-external {
+  text-decoration: none;
+}
+
 a.mdpp-external .mdpp-external__text {
   text-decoration: underline;
 }
 
 a.mdpp-external::after {
   content: "↗";
-  display: inline-block;
-  margin-left: 0.15em;
+  margin-inline-start: 0.12em;
   font-size: 0.8em;
   text-decoration: none;
+}
+
+@supports (mask-image: none) or (-webkit-mask-image: none) {
+  a.mdpp-external::after {
+    content: "";
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    min-width: 12px;
+    min-height: 12px;
+    margin-inline-start: 4px;
+    vertical-align: baseline;
+    background-color: currentColor;
+    opacity: 0.87;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2720%27%20height%3D%2720%27%20viewBox%3D%270%200%2020%2020%27%20fill%3D%27black%27%3E%3Cpath%20d%3D%27M19%201h-8l3.286%203.286L6%2012l1.371%201.472%208.332-7.77.007.008L19%209zM2%205h4v2H3v10h10v-4.004h2V18a1%201%200%2001-1%201H2a1%201%200%2001-1-1V6a1%201%200%20011-1%27%2F%3E%3C%2Fsvg%3E");
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    -webkit-mask-size: contain;
+    mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2720%27%20height%3D%2720%27%20viewBox%3D%270%200%2020%2020%27%20fill%3D%27black%27%3E%3Cpath%20d%3D%27M19%201h-8l3.286%203.286L6%2012l1.371%201.472%208.332-7.77.007.008L19%209zM2%205h4v2H3v10h10v-4.004h2V18a1%201%200%2001-1%201H2a1%201%200%2001-1-1V6a1%201%200%20011-1%27%2F%3E%3C%2Fsvg%3E");
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+    text-decoration: none;
+  }
 }
 
 a.mdpp-wikilink {
@@ -174,6 +203,99 @@ img {
 .mdpp-template pre code {
   padding: 0;
   background: transparent;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  line-height: 1.3;
+  margin: 1.4em 0 0.6em;
+}
+
+h1 {
+  font-size: 1.9em;
+}
+
+h2 {
+  font-size: 1.45em;
+}
+
+h3 {
+  font-size: 1.2em;
+}
+
+blockquote {
+  margin: 1em 0;
+  padding: 0.2em 0 0.2em 1em;
+  border-left: 3px solid var(--orionml-border);
+  color: var(--orionml-dim);
+}
+
+blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+ul,
+ol {
+  margin: 1em 0;
+  padding-left: 1.5em;
+}
+
+li + li {
+  margin-top: 0.25em;
+}
+
+li > p:last-child {
+  margin-bottom: 0;
+}
+
+hr {
+  margin: 1.5em 0;
+  border: 0;
+  border-top: 1px solid var(--orionml-border);
+}
+
+pre {
+  margin: 1em 0;
+  padding: 1em;
+  border: 1px solid var(--orionml-border);
+  border-radius: var(--orionml-radius);
+  background: var(--orionml-code-bg);
+  overflow-x: auto;
+}
+
+pre code {
+  display: block;
+  padding: 0;
+  background: transparent;
+  font-size: 0.9em;
+}
+
+table {
+  width: 100%;
+  margin: 1em 0;
+  border-collapse: collapse;
+  font-size: 0.95em;
+}
+
+th,
+td {
+  padding: 0.45em 0.7em;
+  border: 1px solid var(--orionml-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: var(--orionml-surface);
+  font-weight: 600;
+}
+
+tbody tr:nth-child(even) {
+  background: var(--orionml-surface);
 }
 
 @media print {
