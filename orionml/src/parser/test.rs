@@ -48,9 +48,9 @@ fn register_overrides_builtin_meta_blocks() {
     }
 
     let mut parser = Parser::new();
-    // The built-in `::error` meta-block is already registered.
-    assert!(parser.register("error", replacement).is_some());
-    let tree = parser.parse("::error:\n");
+    // The built-in `::problem` meta-block is already registered.
+    assert!(parser.register("problem", replacement).is_some());
+    let tree = parser.parse("::problem:\n");
 
     let children: Vec<&Node> = tree
         .root
@@ -301,8 +301,8 @@ fn sole_placeholders_splice_blocks_and_escaped_braces_stay_literal() {
 }
 
 #[test]
-fn error_meta_template_resolves_message_placeholders() {
-    let tree = Parser::new().parse("::error message={{missing}}:\n");
+fn problem_meta_template_resolves_placeholder_arguments() {
+    let tree = Parser::new().parse("::problem why={{missing}}:\n");
     let children: Vec<&Node> = tree
         .root
         .children(&tree.arena)
@@ -312,11 +312,11 @@ fn error_meta_template_resolves_message_placeholders() {
         children,
         vec![&Node::Error {
             message: Some("undefined template variable `missing`".to_string()),
-            content: "::error message={{missing}}:\n".to_string(),
+            content: String::new(),
         }]
     );
 
-    let tree = Parser::new().parse("x ::error[message={{?missing}}] y");
+    let tree = Parser::new().parse("x ::problem[why={{?missing}}]{detail} y");
     let blocks: Vec<_> = tree.root.children(&tree.arena).collect();
     let inline: Vec<&Node> = blocks[0]
         .children(&tree.arena)
@@ -329,7 +329,7 @@ fn error_meta_template_resolves_message_placeholders() {
                 content: "x ".to_string()
             },
             &Node::Error {
-                message: Some(String::new()),
+                message: Some("detail".to_string()),
                 content: String::new(),
             },
             &Node::Text {

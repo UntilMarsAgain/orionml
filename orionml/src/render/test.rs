@@ -156,7 +156,7 @@ fn inline_errors_render_as_inline_span() {
         "<p>x <span class=\"mdpp-inline-error\">行内内容有问题：no expander registered for template `missing`</span> y</p>\n"
     );
     assert_eq!(
-        render("::error{detail}"),
+        render("::problem{detail}"),
         "<p><span class=\"mdpp-inline-error\">行内内容有问题：detail</span></p>\n"
     );
     assert_eq!(
@@ -307,7 +307,7 @@ fn tables_do_not_interrupt_paragraphs() {
 fn markdown_blocks_preserve_placeholders_and_embedded_calls() {
     let mut parser = crate::Parser::new();
     parser.define_variable("name", "Orion").unwrap();
-    let tree = parser.parse("# Hello {{name}}\n\n- item\n  ::error message={{name}}:\n");
+    let tree = parser.parse("# Hello {{name}}\n\n- item\n  ::problem why={{name}}:\n");
     let html = crate::render::render_html(&tree);
     assert!(
         html.contains("<h1 id=\"hello-orion\">Hello Orion</h1>"),

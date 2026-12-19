@@ -5,7 +5,7 @@
 //! [`DEFAULT_MAX_DEPTH`]), register custom block expanders or adjust
 //! `max_depth`, then call [`Parser::parse`].
 
-use crate::expand::registry::{BlockExpander, ExpanderRegistry};
+use crate::expand::registry::{BlockExpander, ExpanderRegistry, RegisteredExpander};
 use crate::expand::DEFAULT_MAX_DEPTH;
 use crate::syntax::scope::{ExpansionEnv, Scope, Value};
 use crate::syntax::tree::Tree;
@@ -61,8 +61,19 @@ impl Parser {
         &mut self,
         name: impl Into<String>,
         expander: BlockExpander,
-    ) -> Option<BlockExpander> {
+    ) -> Option<RegisteredExpander> {
         self.registry.register(name, expander)
+    }
+
+    /// Registers a fragment expander for the template `name`.
+    ///
+    /// Returns the expander previously registered under `name`, if any.
+    pub fn register_fragments(
+        &mut self,
+        name: impl Into<String>,
+        expander: crate::expand::registry::FragmentExpander,
+    ) -> Option<RegisteredExpander> {
+        self.registry.register_fragments(name, expander)
     }
 
     /// Runs the pipeline from source text up to (but not including) HTML

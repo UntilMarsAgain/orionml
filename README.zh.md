@@ -51,8 +51,32 @@ OrionML 是一个 Rust 库与命令行渲染器，面向类 Markdown 的文档�
 - 单趟展开：插入的值只解析一次，不会再次扫描其中的占位符。
 - 通过 `Parser::define_variable` 定义根全局变量，用于文档级占位符。
 - 通过 `Parser::register` 与 `ExpanderRegistry` 注册自定义 Rust 块展开器。
-- 内置 `::error` 元块，并为未注册模板生成错误节点。
+- 内置元模板：`element`、`style`、`text`、`inline`、`if`、`each`、`rows`、`problem`、`guard` 与 `variants`。
+- 为未注册模板生成错误节点。
+- 事务性 `guard` 块、结构化 `problem` 诊断，以及 choice/theme `variants` 分组。
 - 可配置的递归展开深度上限（默认 64）。
+
+### 内置标准模板
+
+基于元模板实现的文档与百科组件：
+
+- 提示框：`callout`、`note`、`tip`、`warning`、`danger`、`error`（支持静态与可折叠形态）。
+- 排版布局：`aside`、`banner`、`hatnote`、`quote`、`title`、`small`、`signature`、`indent`、`fold`、`flatlist`。
+- 集合与导航：`columns`、`fields`、`tabs`、`theme`、`navbox`。
+- 标准浏览器资源：`orionml.css`（基础、组件与深浅色主题样式）和 `orionml.js`（标签页与导航框交互），`--full` 输出会自动内嵌。
+
+### 内置元模板
+
+- `::element`：白名单标签与受控属性包装器，支持 `tag`、`class`、`inline` 及表格/按钮属性。
+- `::style`：统一的受控样式盒子，支持经过校验的颜色、尺寸、圆角、紧凑模式、自定义 CSS 变量及 `-bg`/`-fg` 自动对比色。
+- `::text`：只做 HTML 转义的字面文本输出。
+- `::inline`：单段行内 Markdown 解析，不产生 `<p>` 外壳。
+- `::if`：`[then]` / `[else]` 条件分支，支持存在性、定义性、空值、相等、前缀、真值、yes/no、取反及局部作用域条件。
+- `::each`：按 `[标签]` 分节重复模板，支持子作用域、项元数据、过滤、数量与内容校验以及类型模板。
+- `::rows`：按竖线拆分单元格的重复模板，支持 `max`、行元数据和行模板。
+- `::problem`：产生带 `name=` / `why=` 的诊断错误，不回显正文。
+- `::guard`：事务容器；子树出现错误时丢弃全部内容并只留下一个错误节点。
+- `::variants`：交互分组原语，支持 `choice` 标签页与 `theme` 主题面板的 DOM 协议。
 
 ### HTML 渲染与命令行
 
@@ -62,7 +86,7 @@ OrionML 是一个 Rust 库与命令行渲染器，面向类 Markdown 的文档�
 - wiki 链接解析接口及缺失链接回退形态。
 - 默认样式表包含深浅色变量、基础排版、表格、列表、引用块、代码块、站外链接、wiki 链接、数学与诊断样式。
 - 命令行选项：
-  - `-f`、`--full`：输出包含内嵌默认样式表的完整 HTML 文档。
+  - `-f`、`--full`：输出包含内嵌默认样式表与脚本的完整 HTML 文档。
   - `-o`、`--output <FILE>`：写入文件（`-` 表示标准输出）。
   - `--link-prefix <PATH>`：把 `[[target]]` 解析为 `PATH + target`。
   - `-D`、`--define <NAME=VALUE>`：为 `{{NAME}}` 定义根全局变量。
@@ -209,8 +233,7 @@ fn main() {
 
 ---
 
-::error message="Something went wrong":
-  正文会回显在诊断块中。
+::problem name=example why="Something went wrong":
 ````
 
 ## 开发检查

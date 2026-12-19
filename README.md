@@ -51,8 +51,32 @@ OrionML is a Rust library and command-line renderer for a Markdown-like document
 - Single-pass expansion: inserted values are parsed once and never rescanned for placeholders.
 - Root global variables for document-level placeholders through `Parser::define_variable`.
 - Custom Rust block expanders through `Parser::register` and `ExpanderRegistry`.
-- Built-in `::error` meta-block and generated error nodes for unregistered templates.
+- Built-in meta-templates: `element`, `style`, `text`, `inline`, `if`, `each`, `rows`, `problem`, `guard` and `variants`.
+- Generated error nodes for unregistered templates.
+- Transactional `guard` blocks, structured `problem` diagnostics and choice/theme `variants` groups.
 - Recursive expansion depth limit (default 64, configurable).
+
+### Built-in standard templates
+
+Documentation and wiki components built on the meta-templates:
+
+- Callouts: `callout`, `note`, `tip`, `warning`, `danger`, `error` (static or collapsible).
+- Layout: `aside`, `banner`, `hatnote`, `quote`, `title`, `small`, `signature`, `indent`, `fold`, `flatlist`.
+- Collections and navigation: `columns`, `fields`, `tabs`, `theme`, `navbox`.
+- Standard browser assets: `orionml.css` (base, component and light/dark theme styles) and `orionml.js` (tabs and navbox interaction), embedded by `--full`.
+
+### Built-in meta-templates
+
+- `::element`: whitelisted tags and controlled attributes (`tag`, `class`, `inline`, table/button attributes).
+- `::style`: unified controlled style box with validated colors, sizes, radius, compact mode, custom CSS variables and automatic `-bg`/`-fg` contrast pairing.
+- `::text`: literal HTML-escaped text output.
+- `::inline`: single-paragraph inline Markdown without a `<p>` wrapper.
+- `::if`: `[then]` / `[else]` branches with existence, defined, empty, equals, prefix, truthy, yes/no, negation and local-scope tests.
+- `::each`: repeats a template over `[label]` data sections with child scopes, item metadata, filters, count/content validation and typed templates.
+- `::rows`: repeats a template over pipe-split rows with `max`, row metadata and row templates.
+- `::problem`: emits a diagnostic error with `name=` / `why=` and no echoed body.
+- `::guard`: transactional container; if any descendant errors, the whole subtree collapses to one error node.
+- `::variants`: interactive group primitive supporting `choice` tab and `theme` panel DOM protocols.
 
 ### HTML rendering and CLI
 
@@ -62,7 +86,7 @@ OrionML is a Rust library and command-line renderer for a Markdown-like document
 - Wiki-link resolver API with missing-link fallback.
 - Default stylesheet with light/dark variables, typography, tables, lists, blockquotes, code blocks, external links, wiki links, math and diagnostics.
 - CLI options:
-  - `-f`, `--full`: complete HTML document with embedded default stylesheet.
+  - `-f`, `--full`: complete HTML document with embedded default stylesheet and script.
   - `-o`, `--output <FILE>`: write to a file (`-` means standard output).
   - `--link-prefix <PATH>`: resolve `[[target]]` links to `PATH + target`.
   - `-D`, `--define <NAME=VALUE>`: define root global variables for `{{NAME}}`.
@@ -209,8 +233,7 @@ fn main() {
 
 ---
 
-::error message="Something went wrong":
-  The body is echoed in the diagnostic block.
+::problem name=example why="Something went wrong":
 ````
 
 ## Development checks

@@ -41,7 +41,7 @@
 //! - `segment`: the recursive Markdown/call block parser;
 //! - [`registry`]: the block expander registry (call blocks dispatch by
 //!   template name; unregistered names are routed through the built-in
-//!   `::error` meta-block).
+//!   diagnostic error node).
 
 mod blocks;
 mod engine;

@@ -78,7 +78,9 @@ fn full_mode_outputs_a_complete_document_with_css() {
     assert!(html.starts_with("<!DOCTYPE html>\n<html>\n<head>\n"));
     assert!(html.contains("<style>\n"));
     assert!(html.contains("--orionml-bg:"));
-    assert!(html.contains("<body>\n<p><em>hi</em></p>\n</body>\n</html>\n"));
+    assert!(html.contains("<body>\n<p><em>hi</em></p>\n<script>\n"));
+    assert!(html.contains("window.OrionML"));
+    assert!(html.contains("</script>\n</body>\n</html>\n"));
 }
 
 #[test]
@@ -108,7 +110,7 @@ fn link_prefix_resolves_wikilinks() {
 fn help_version_and_errors() {
     let help = bin().arg("--help").output().expect("run --help");
     assert!(help.status.success());
-    assert!(String::from_utf8_lossy(&help.stdout).starts_with("Usage: orionml"));
+    assert!(String::from_utf8_lossy(&help.stdout).contains("Usage: orionml"));
 
     let version = bin().arg("--version").output().expect("run --version");
     assert!(version.status.success());
@@ -116,7 +118,7 @@ fn help_version_and_errors() {
 
     let unknown = bin().arg("--nope").output().expect("run --nope");
     assert_eq!(unknown.status.code(), Some(2));
-    assert!(String::from_utf8_lossy(&unknown.stderr).contains("unknown option"));
+    assert!(String::from_utf8_lossy(&unknown.stderr).contains("unexpected argument"));
 }
 
 #[test]

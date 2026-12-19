@@ -31,6 +31,10 @@ enum ActualShape {
     Block,
     /// One or more terminal error nodes; valid in either position.
     Error,
+    /// A container that explicitly carries its own inline/block rendering
+    /// mode (`InlineContent` or an inline `Element`); valid unchanged in
+    /// either position.
+    Flexible,
 }
 
 /// Aligns an expander's output with the shape expected at its position.
@@ -45,10 +49,13 @@ pub(crate) fn align_result(
     match expected {
         ExpansionShape::Block => match classify(&produced) {
             ActualShape::Inline => vec![Fragment::new(Node::Paragraph, produced)],
-            ActualShape::Paragraph | ActualShape::Block | ActualShape::Error => produced,
+            ActualShape::Paragraph
+            | ActualShape::Block
+            | ActualShape::Error
+            | ActualShape::Flexible => produced,
         },
         ExpansionShape::Inline => match classify(&produced) {
-            ActualShape::Inline | ActualShape::Error => produced,
+            ActualShape::Inline | ActualShape::Error | ActualShape::Flexible => produced,
             ActualShape::Paragraph => {
                 let paragraph = produced.into_iter().next().expect("one paragraph");
                 let env = paragraph.env;
@@ -81,6 +88,14 @@ fn classify(fragments: &[Fragment]) -> ActualShape {
         .all(|fragment| matches!(fragment.node, Node::Error { .. }))
     {
         return ActualShape::Error;
+    }
+    if fragments.len() == 1
+        && matches!(
+            fragments[0].node,
+            Node::InlineContent | Node::Element { inline: true, .. }
+        )
+    {
+        return ActualShape::Flexible;
     }
     if fragments.len() == 1 && matches!(fragments[0].node, Node::Paragraph) {
         return ActualShape::Paragraph;

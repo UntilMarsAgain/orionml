@@ -45,8 +45,10 @@ use format::{
     render_link, render_math, slugify, wrap,
 };
 
+mod elements;
 mod format;
 mod link;
+mod variants;
 
 pub use link::{LinkResolver, ResolvedLink};
 
@@ -81,6 +83,7 @@ pub fn render_html_with(tree: &Tree, context: &RenderContext<'_>) -> String {
         tree,
         links: context.links,
         heading_slugs: RefCell::new(HeadingSlugState::default()),
+        variant_seq: RefCell::new(0usize),
     };
     renderer.render_children(tree.root, false)
 }
@@ -89,6 +92,7 @@ struct Renderer<'tree, 'links> {
     tree: &'tree Tree,
     links: Option<&'links dyn LinkResolver>,
     heading_slugs: RefCell<HeadingSlugState>,
+    variant_seq: RefCell<usize>,
 }
 
 #[derive(Default)]
@@ -138,6 +142,44 @@ impl Renderer<'_, '_> {
             Node::HardBreak => "<br>\n".to_string(),
             Node::SoftBreak => "\n".to_string(),
             Node::Error { message, content } => render_error(message.as_deref(), content, inline),
+            Node::Element {
+                tag,
+                attrs,
+                inline: element_inline,
+            } => elements::render_element(self, id, tag, attrs, *element_inline),
+            Node::InlineContent => {
+                let inner = self.render_children(id, true);
+                if inline || inner.is_empty() {
+                    inner
+                } else {
+                    format!("{inner}\n")
+                }
+            }
+            Node::Guard => self.render_children(id, inline),
+            Node::Variants {
+                control,
+                group,
+                default,
+                class,
+                bar_class,
+                button_class,
+                button_on_class,
+                panel_class,
+                panel_variant_class,
+            } => variants::render_variants(
+                self,
+                id,
+                *control,
+                group,
+                default,
+                class.as_deref(),
+                bar_class.as_deref(),
+                button_class.as_deref(),
+                button_on_class.as_deref(),
+                panel_class.as_deref(),
+                *panel_variant_class,
+            ),
+            Node::VariantPanel { .. } => self.render_children(id, false),
             Node::Heading { level } => self.render_heading(id, *level),
             Node::CodeBlock { language, content } => {
                 render_code_block(language.as_deref(), content)

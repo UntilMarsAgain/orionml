@@ -9,14 +9,27 @@
 //! registers them when a registry is created, so external registrations
 //! can override a meta-block by registering the same name afterwards.
 //!
-//! Currently the only meta-block is `::error`: it takes an optional
-//! `message=...` argument and emits an error node carrying that message
-//! and the block's source. Unregistered template names are routed through
-//! `::error` with a generated message.
+//! The core meta-templates are:
+//! `element`, `style`, `text`, `inline`, `if`, `each`, `rows`, `problem`,
+//! `guard` and `variants`.
+
+mod args;
+mod body;
+mod control;
+mod each;
+mod guard;
+mod inline;
+mod problem;
+mod rows;
+mod sections;
+mod stdlib;
+mod style;
+mod variants;
+mod wrapper;
 
 use crate::expand::registry::ExpanderRegistry;
-use crate::expand::ExpandContext;
-use crate::syntax::ast::{BlockKind, Node};
+
+pub(crate) use guard::collapse_guards;
 
 /// Registers the built-in meta-blocks in `registry`.
 ///
@@ -24,38 +37,18 @@ use crate::syntax::ast::{BlockKind, Node};
 /// the registry before any external registration, so external callers can
 /// override them by registering the same name.
 pub(crate) fn register_meta_blocks(registry: &mut ExpanderRegistry) {
-    registry.register("error", expand_error);
+    registry.register_fragments("element", wrapper::expand_element);
+    registry.register_fragments("style", wrapper::expand_style);
+    registry.register_fragments("text", inline::expand_text);
+    registry.register_fragments("inline", inline::expand_inline);
+    registry.register_fragments("if", control::expand_if);
+    registry.register_fragments("each", each::expand_each);
+    registry.register_fragments("rows", rows::expand_rows);
+    registry.register_fragments("problem", problem::expand_problem);
+    registry.register_fragments("guard", guard::expand_guard);
+    registry.register_fragments("variants", variants::expand_variants);
+    stdlib::register(registry);
 }
 
-/// The `::error` meta-block expander.
-///
-/// Emits an [`Node::Error`] whose message is the block's optional
-/// `message` argument (the first one, if repeated) and whose content is the
-/// block's source text.
-fn expand_error(ctx: &ExpandContext) -> Vec<Node> {
-    let Some(Node::UnexpandedBlock { kind, content, .. }) = ctx.arena.get(ctx.id).map(|n| n.get())
-    else {
-        return Vec::new();
-    };
-
-    let message = match kind {
-        BlockKind::Call(header) => match header.arg_value("message") {
-            Some(value) => match value.resolve(&ctx.env.scope) {
-                Ok(message) => Some(message),
-                Err(error) => {
-                    return vec![Node::Error {
-                        message: Some(error),
-                        content: content.clone(),
-                    }];
-                }
-            },
-            None => None,
-        },
-        BlockKind::Natural => None,
-    };
-
-    vec![Node::Error {
-        message,
-        content: content.clone(),
-    }]
-}
+#[cfg(test)]
+mod test;

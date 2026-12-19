@@ -2,56 +2,35 @@
 //! registry by their parsed header's template name.
 //!
 //! Natural blocks are expanded by the natural block expander instead;
-//! unregistered template names are routed through the built-in `::error`
-//! meta-block.
-
-use crate::syntax::ast::{BlockKind, ExpansionShape, Node};
-use crate::syntax::call::{CallArg, CallHeader};
-use crate::syntax::scope::Value;
+//! unregistered template names produce an error node directly.
 
 use super::super::ExpandContext;
+use crate::syntax::ast::{BlockKind, Fragment, Node};
 
 /// Block expander: expands a call block one level.
 ///
 /// Call blocks dispatch on their parsed header's template name: the
 /// registered expander is looked up in the context's registry and invoked,
 /// with registered expanders sharing this function's signature. Unregistered
-/// names are routed through the built-in `::error` meta-block.
-pub(crate) fn expand_block(ctx: &ExpandContext) -> Vec<Node> {
+/// names produce an error node directly.
+pub(crate) fn expand_block(ctx: &ExpandContext) -> Vec<Fragment> {
     let Some(Node::UnexpandedBlock {
         kind: BlockKind::Call(header),
         content,
-        expected,
+        expected: _,
     }) = ctx.arena.get(ctx.id).map(|n| n.get())
     else {
         return Vec::new();
     };
 
     match ctx.registry.lookup(&header.name) {
-        Some(expander) => expander(ctx),
-        None => route_unregistered_template(content, &header.name, *expected),
+        Some(expander) => expander.expand(ctx),
+        None => vec![Fragment::leaf(Node::Error {
+            message: Some(format!(
+                "no expander registered for template `{}`",
+                header.name
+            )),
+            content: content.clone(),
+        })],
     }
-}
-
-/// Routes an unregistered template name through the `::error` meta-block,
-/// passing a generated `message` argument that names the unknown template.
-///
-/// The original block content and expected shape are preserved, so the
-/// error node produced next level still matches the call position.
-fn route_unregistered_template(content: &str, name: &str, expected: ExpansionShape) -> Vec<Node> {
-    let header = CallHeader {
-        name: "error".to_string(),
-        args: vec![CallArg {
-            key: "message".to_string(),
-            value: Some(Value::text(format!(
-                "no expander registered for template `{name}`"
-            ))),
-        }],
-    };
-
-    vec![Node::UnexpandedBlock {
-        kind: BlockKind::Call(header),
-        content: content.to_string(),
-        expected,
-    }]
 }

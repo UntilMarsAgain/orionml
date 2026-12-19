@@ -73,6 +73,20 @@ impl Scope {
         }))
     }
 
+    /// Creates a child data scope (used by meta-template loops) that adds
+    /// parameters on top of `parent` without shadowing the reserved template
+    /// metadata names `body`, `template` or `type` when they are absent here.
+    pub fn child(params: Vec<(String, Value)>, parent: Arc<Scope>) -> Result<Arc<Self>, String> {
+        validate_params(&params)?;
+        Ok(Arc::new(Self {
+            template: None,
+            kind: None,
+            body: None,
+            params,
+            parent: Some(parent),
+        }))
+    }
+
     fn lookup_scoped(&self, name: &str) -> Option<(&Scope, Value)> {
         if let Some(value) = self.lookup_local(name) {
             return Some((self, value));

@@ -63,6 +63,8 @@ pub(crate) fn expand_tree_with_env(
             queue.push_back((child, depth + 1, child_env));
         }
     }
+
+    crate::template::collapse_guards(tree);
 }
 
 /// Expands a single node one level under the root environment.
@@ -112,7 +114,7 @@ pub(super) fn expand_node_with_env(
         Node::UnexpandedBlock {
             expected, content, ..
         } => {
-            let produced = expand_block(&ctx).into_iter().map(Fragment::leaf).collect();
+            let produced = expand_block(&ctx);
             align_result(produced, *expected, content)
         }
         // The root is structural, an error node is terminal, and the inline

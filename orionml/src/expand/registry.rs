@@ -10,21 +10,44 @@
 
 use std::collections::HashMap;
 
-use crate::syntax::ast::Node;
+use crate::syntax::ast::{Fragment, Node};
 
 use super::ExpandContext;
 
-/// A Rust-written block expander.
+/// A Rust-written block expander returning node payloads.
 ///
 /// Its signature is the same as the block expander's own: it receives the
 /// read-only expansion context and returns the payloads of the nodes that
 /// replace the expanded block.
 pub type BlockExpander = fn(&ExpandContext) -> Vec<Node>;
 
+/// A Rust-written block expander that returns fragments. Fragments may carry
+/// child subtrees and explicit child expansion environments.
+pub type FragmentExpander = fn(&ExpandContext) -> Vec<Fragment>;
+
+/// A registered expander of either flavor.
+#[derive(Clone, Copy)]
+pub enum RegisteredExpander {
+    /// Returns plain node payloads.
+    Node(BlockExpander),
+    /// Returns full fragments with children and environments.
+    Fragment(FragmentExpander),
+}
+
+impl RegisteredExpander {
+    /// Runs the expander and returns fragments.
+    pub(crate) fn expand(self, ctx: &ExpandContext) -> Vec<Fragment> {
+        match self {
+            Self::Node(expander) => expander(ctx).into_iter().map(Fragment::leaf).collect(),
+            Self::Fragment(expander) => expander(ctx),
+        }
+    }
+}
+
 /// A registry mapping template names to block expanders.
 #[derive(Clone)]
 pub struct ExpanderRegistry {
-    expanders: HashMap<String, BlockExpander>,
+    expanders: HashMap<String, RegisteredExpander>,
 }
 
 impl ExpanderRegistry {
@@ -46,12 +69,25 @@ impl ExpanderRegistry {
         &mut self,
         name: impl Into<String>,
         expander: BlockExpander,
-    ) -> Option<BlockExpander> {
-        self.expanders.insert(name.into(), expander)
+    ) -> Option<RegisteredExpander> {
+        self.expanders
+            .insert(name.into(), RegisteredExpander::Node(expander))
+    }
+
+    /// Registers a fragment expander for the template `name`.
+    ///
+    /// Returns the previously registered expander, if any.
+    pub fn register_fragments(
+        &mut self,
+        name: impl Into<String>,
+        expander: FragmentExpander,
+    ) -> Option<RegisteredExpander> {
+        self.expanders
+            .insert(name.into(), RegisteredExpander::Fragment(expander))
     }
 
     /// Looks up the expander registered for the template `name`.
-    pub fn lookup(&self, name: &str) -> Option<BlockExpander> {
+    pub fn lookup(&self, name: &str) -> Option<RegisteredExpander> {
         self.expanders.get(name).copied()
     }
 }

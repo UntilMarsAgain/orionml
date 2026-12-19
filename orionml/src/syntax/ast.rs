@@ -18,7 +18,7 @@
 //!   the block expander to dispatch it; `expected` records whether the
 //!   expansion result must be block-shaped or inline-shaped;
 //! - `Error`: a terminal node for a block or inline fragment that could not
-//!   be expanded (or an explicit `::error` call); it carries the error
+//!   be expanded (or an explicit `::problem` call); it carries the error
 //!   message (if any) and the source text.
 //! - Markdown block nodes produced by the document/block parser: `Heading`,
 //!   `CodeBlock`, `BlockQuote`, `List`, `ListItem`, `HorizontalRule`, and
@@ -81,6 +81,15 @@ pub enum ExpansionShape {
     Inline,
 }
 
+/// The interaction mode of a `::variants` group.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VariantControl {
+    /// In-page choices rendered as a tab bar and panels.
+    Choice,
+    /// Theme-controlled panels driven externally by page CSS/JS.
+    Theme,
+}
+
 /// Column alignment of a Markdown pipe-table cell.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TableAlignment {
@@ -141,11 +150,11 @@ pub enum Node {
     },
 
     /// An error node: stands for a block or inline fragment that could not
-    /// be expanded (or an explicit `::error` call). It is terminal -- never
+    /// be expanded (or an explicit `::problem` call). It is terminal -- never
     /// expanded or replaced again -- and carries the error message and the
     /// source text.
     Error {
-        /// The error message, if any: the `message` argument of `::error`,
+        /// The error message, if any: the `why` argument of `::problem`,
         /// or a generated message for an unregistered template.
         message: Option<String>,
         /// The source text that could not be expanded.
@@ -207,6 +216,57 @@ pub enum Node {
         header: bool,
         /// Column alignment, if explicitly specified.
         align: Option<TableAlignment>,
+    },
+
+    /// A generic safe HTML element created by the `::element` and `::style`
+    /// meta-templates. Children are block-level fragments (or inline fragments
+    /// when created from an inline call).
+    Element {
+        /// Whitelisted tag name, or `auto` for p/div selection by children.
+        tag: String,
+        /// Whitelisted attributes, in source order.
+        attrs: Vec<(String, String)>,
+        /// Whether children should be rendered as inline content.
+        inline: bool,
+    },
+
+    /// Inline content produced by `::text` or `::inline`. It renders its
+    /// children without adding a paragraph wrapper and is accepted in both
+    /// block and inline positions.
+    InlineContent,
+
+    /// A transactional container expanded by `::guard`; a post-expansion pass
+    /// removes the node or collapses its subtree to one error.
+    Guard,
+
+    /// A `::variants` container. Its children are [`Node::VariantPanel`] nodes.
+    Variants {
+        /// Choice tabs or externally controlled theme panels.
+        control: VariantControl,
+        /// Group ID prefix.
+        group: String,
+        /// Normalized default option value.
+        default: String,
+        /// Container class.
+        class: Option<String>,
+        /// Tab bar class (choice mode).
+        bar_class: Option<String>,
+        /// Tab button class (choice mode).
+        button_class: Option<String>,
+        /// Extra class for the selected tab button (choice mode).
+        button_on_class: Option<String>,
+        /// Panel class.
+        panel_class: Option<String>,
+        /// Append a `--value` variant class to panels.
+        panel_variant_class: bool,
+    },
+
+    /// One panel of a `::variants` container; its children are block nodes.
+    VariantPanel {
+        /// Normalized option value.
+        value: String,
+        /// Display label used by tab buttons / print styles.
+        label: String,
     },
 
     /// A paragraph: the expansion of a natural block. Its children are the

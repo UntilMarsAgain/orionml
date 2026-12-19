@@ -183,27 +183,9 @@ fn unregistered_template_names_produce_error_nodes_with_block_source() {
 }
 
 #[test]
-fn error_meta_template_produces_error_node_with_block_source() {
-    let mut tree = Tree::build("::error:\n  detail\n".to_string());
-    expand_tree(&mut tree, &ExpanderRegistry::new(), DEFAULT_MAX_DEPTH);
-
-    let children: Vec<&Node> = tree
-        .root
-        .children(&tree.arena)
-        .map(|id| tree.arena.get(id).expect("node exists").get())
-        .collect();
-    assert_eq!(
-        children,
-        vec![&Node::Error {
-            message: None,
-            content: "::error:\n  detail\n".to_string(),
-        }]
-    );
-}
-
-#[test]
-fn error_meta_template_uses_the_message_argument() {
-    let mut tree = Tree::build("::error message=\"something went wrong\":\n".to_string());
+fn problem_meta_template_produces_error_node_without_echoing_body() {
+    let mut tree =
+        Tree::build("::problem name=sample why=\"something went wrong\":\n  detail\n".to_string());
     expand_tree(&mut tree, &ExpanderRegistry::new(), DEFAULT_MAX_DEPTH);
 
     let children: Vec<&Node> = tree
@@ -215,34 +197,41 @@ fn error_meta_template_uses_the_message_argument() {
         children,
         vec![&Node::Error {
             message: Some("something went wrong".to_string()),
-            content: "::error message=\"something went wrong\":\n".to_string(),
+            content: String::new(),
         }]
     );
 }
 
 #[test]
-fn unregistered_templates_go_through_the_error_meta_block() {
-    fn replacement(ctx: &ExpandContext) -> Vec<Node> {
-        let Node::UnexpandedBlock {
-            kind: BlockKind::Call(header),
-            ..
-        } = ctx.arena.get(ctx.id).expect("node exists").get()
-        else {
-            panic!("expected an unexpanded call block");
-        };
-        assert_eq!(header.name.as_str(), "error");
-        assert_eq!(header.args[0].key.as_str(), "message");
+fn problem_meta_template_falls_back_to_its_name() {
+    let mut tree = Tree::build("::problem name=sample:\n".to_string());
+    expand_tree(&mut tree, &ExpanderRegistry::new(), DEFAULT_MAX_DEPTH);
+
+    let children: Vec<&Node> = tree
+        .root
+        .children(&tree.arena)
+        .map(|id| tree.arena.get(id).expect("node exists").get())
+        .collect();
+    assert_eq!(
+        children,
+        vec![&Node::Error {
+            message: Some("sample".to_string()),
+            content: String::new(),
+        }]
+    );
+}
+
+#[test]
+fn unregistered_templates_do_not_route_through_problem() {
+    fn replacement(_ctx: &ExpandContext) -> Vec<Node> {
         vec![Node::Error {
-            message: header.args[0]
-                .value
-                .as_ref()
-                .and_then(|value| value.resolve(&ctx.env.scope).ok()),
+            message: Some("overridden".to_string()),
             content: "replaced".to_string(),
         }]
     }
 
     let mut registry = ExpanderRegistry::new();
-    registry.register("error", replacement);
+    registry.register("problem", replacement);
     let mut tree = Tree::build("::mystery:\n".to_string());
     expand_tree(&mut tree, &registry, DEFAULT_MAX_DEPTH);
 
@@ -255,7 +244,7 @@ fn unregistered_templates_go_through_the_error_meta_block() {
         children,
         vec![&Node::Error {
             message: Some("no expander registered for template `mystery`".to_string()),
-            content: "replaced".to_string(),
+            content: "::mystery:\n".to_string(),
         }]
     );
 }
@@ -394,8 +383,8 @@ fn unregistered_inline_call_becomes_error() {
 }
 
 #[test]
-fn inline_error_meta_template_produces_error() {
-    let mut tree = Tree::build("::error[message=\"oops\"]{detail}".to_string());
+fn inline_problem_meta_template_produces_error() {
+    let mut tree = Tree::build("::problem[why=\"oops\"]{detail}".to_string());
     expand_tree(&mut tree, &ExpanderRegistry::new(), DEFAULT_MAX_DEPTH);
 
     let blocks: Vec<NodeId> = tree.root.children(&tree.arena).collect();
@@ -407,7 +396,7 @@ fn inline_error_meta_template_produces_error() {
         tree.arena.get(inline[0]).map(|n| n.get()),
         Some(&Node::Error {
             message: Some("oops".to_string()),
-            content: "detail".to_string(),
+            content: String::new(),
         })
     );
 }

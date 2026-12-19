@@ -64,16 +64,127 @@ fn main() {
 
 ---
 
+## 提示框与折叠
+
+::note title=说明:
+  这是普通提示框，正文支持 **Markdown** 与嵌套块。
+
+::tip:
+  这是建议提示框。
+
+::warning title=注意:
+  这是警告提示框。
+
+::danger:
+  这是危险提示框。
+
+::error:
+  这是错误提示框。
+
+::warning collapsible=closed title=可折叠提示框:
+  展开后才能看到的内容。
+
+::fold title=更多 open=open:
+  这是原生 `<details>` 折叠内容。
+
+## 布局组件
+
+::banner text="**OrionML** 横幅" color=#0055a4:
+
+::aside title=旁注 align=right:
+  侧边旁注可以放 **强调**、链接与简短说明。
+
+::hatnote icon=★ title=另见 color=#0055a4:
+  相关条目请参考 [[语法参考]]。
+
+::quote origin=某人:
+  行内标记在引用中同样有效，例如 *强调* 与 `code`。
+
+::title text="居中大标题" color=#123456:
+
+::small:
+  这是一段小字说明。
+
+::signature:
+  示例作者  
+  2026 年
+
+::indent indent=2:
+  这段内容整体向右缩进两级。
+
+::flatlist:
+  * 甲
+  * 乙
+  * 丙
+
+## 分栏与键值表
+
+::columns class=demo-columns:
+  [第一栏]
+    左栏内容，支持 **Markdown**。
+  [第二栏]
+    右栏内容，支持列表：
+    * 一项
+    * 二项
+
+::fields class=demo-fields:
+  作者 | 某人
+  版本 | 0.1.0-alpha.2
+  许可 | 示例
+
+## 选项卡与主题
+
+::tabs default=1 class=demo-tabs:
+  [Rust]
+    ```rust
+    fn main() {
+        println!("Hello from Rust");
+    }
+    ```
+  [Go]
+    ```go
+    package main
+
+    import "fmt"
+
+    func main() {
+        fmt.Println("Hello from Go")
+    }
+    ```
+
+::theme class=demo-theme:
+  [light]
+    当前使用亮色内容。
+  [dark]
+    当前使用暗色内容。
+  [both]
+    亮色与暗色下都显示这段内容。
+
+## 导航框
+
+::navbox title=OrionML 导航 state=collapsed group-bg=#eef4ff title-bg=#dce8ff header-bg=#e7eefb:
+  [above]
+    示例导航框顶部说明
+  [header]
+    基础语法
+  [行内语法]
+    * 强调与删除线
+    * 链接与图片
+    * 数学公式
+  [link 语法参考|语法]
+    完整语法与示例
+  [below]
+    更多内容见 [[首页]]
+
 ## 行内调用与错误
 
-未注册的行内调用：前 ::missing[]{正文} 后；显式行内错误：::error[message="需要说明"]{细节}。
+未注册的行内调用：前 ::missing[]{正文} 后；显式行内错误：::problem[why="需要说明"]{细节}。
 
 未注册的块调用：
 
 ::unknown a=1:
   这段正文会出现在错误框里。
 
-显式块级错误：
+显式诊断：
 
-::error message="块的用法有问题":
-  被回显的块源码。
+::problem name=example why="块的用法有问题":
