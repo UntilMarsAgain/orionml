@@ -18,8 +18,9 @@
 //!
 //! Blocks come in two kinds ([`BlockKind`]), determined when the document
 //! expander segments the document: natural blocks (ordinary text) and call
-//! blocks (template invocations, starting with `::` and possibly carrying
-//! an indented body).
+//! blocks (template invocations headed by a `::`-line ending with `:` and
+//! possibly carrying an indented body). A call block's parsed header is
+//! stored in its block kind, so the block expander does not parse it again.
 //!
 //! # Content ownership
 //!
@@ -41,17 +42,21 @@
 //! for line-oriented recognition and diagnostics, but are not the unit of
 //! storage.
 
+use crate::syntax::call::CallHeader;
+
 /// The kind of an unexpanded block, determined at segmentation time.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BlockKind {
     /// A natural block: ordinary prose/text; a maximal run of non-blank
     /// lines (a blank line being a line without any visible character).
     Natural,
 
-    /// A call block: invokes templates etc. Starts at a line whose first
-    /// non-whitespace characters are `::`; every following line indented
-    /// strictly deeper than that line's leading whitespace belongs to it.
-    Call,
+    /// A call block: invokes templates etc. Starts at a call header line
+    /// (first non-whitespace characters `::`, ending with `:`); every
+    /// following line indented strictly deeper than that line's leading
+    /// whitespace belongs to it. The parsed header is carried along, so it
+    /// does not have to be parsed again during expansion.
+    Call(CallHeader),
 }
 
 /// A syntax tree node (the payload stored on an `indextree` tree node).
@@ -74,7 +79,7 @@ pub enum Node {
     /// unsegmented documents.
     UnexpandedBlock {
         /// What kind of block this is (natural vs. call), as determined at
-        /// segmentation time.
+        /// segmentation time; call blocks carry their parsed header.
         kind: BlockKind,
         /// The text this block covers.
         content: String,
