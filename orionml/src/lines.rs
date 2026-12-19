@@ -38,3 +38,79 @@ pub fn split_lines(source: &str) -> Vec<Line<'_>> {
 
     lines
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_source_yields_no_lines() {
+        assert_eq!(split_lines(""), Vec::new());
+    }
+
+    #[test]
+    fn splits_on_newline_without_terminators() {
+        assert_eq!(
+            split_lines("a\nb"),
+            vec![
+                Line {
+                    number: 0,
+                    text: "a"
+                },
+                Line {
+                    number: 1,
+                    text: "b"
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn trailing_terminator_does_not_create_a_phantom_line() {
+        assert_eq!(
+            split_lines("a\nb\n"),
+            vec![
+                Line {
+                    number: 0,
+                    text: "a"
+                },
+                Line {
+                    number: 1,
+                    text: "b"
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn blank_lines_are_kept_as_empty_lines() {
+        assert_eq!(
+            split_lines("a\n\nb\n"),
+            vec![
+                Line {
+                    number: 0,
+                    text: "a"
+                },
+                Line {
+                    number: 1,
+                    text: ""
+                },
+                Line {
+                    number: 2,
+                    text: "b"
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn lone_terminator_is_one_empty_line() {
+        assert_eq!(
+            split_lines("\n"),
+            vec![Line {
+                number: 0,
+                text: ""
+            }]
+        );
+    }
+}
