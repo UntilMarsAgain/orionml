@@ -57,7 +57,9 @@ mod segment;
 mod shape;
 
 pub use context::ExpandContext;
+#[cfg(test)]
 pub(crate) use engine::expand_tree;
+pub(crate) use engine::expand_tree_with_env;
 pub use engine::{expand, DEFAULT_MAX_DEPTH};
 
 #[cfg(test)]

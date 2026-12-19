@@ -32,13 +32,23 @@ pub struct Scope {
 impl Scope {
     /// Creates an empty root scope (no variables defined).
     pub fn root() -> Arc<Self> {
-        Arc::new(Self {
+        Self::root_with_params(Vec::new()).expect("an empty root scope is valid")
+    }
+
+    /// Creates a root scope with global variables.
+    ///
+    /// Parameter names must be unique and may not use the reserved names
+    /// `body`, `template`, or `type`. Globals are visible to every child
+    /// scope through the parent chain.
+    pub fn root_with_params(params: Vec<(String, Value)>) -> Result<Arc<Self>, String> {
+        validate_params(&params)?;
+        Ok(Arc::new(Self {
             template: None,
             kind: None,
             body: None,
-            params: Vec::new(),
+            params,
             parent: None,
-        })
+        }))
     }
 
     /// Creates a template-call scope with a parent link.
@@ -53,18 +63,7 @@ impl Scope {
         body: Value,
         parent: Option<Arc<Scope>>,
     ) -> Result<Arc<Self>, String> {
-        let mut seen = std::collections::HashSet::new();
-        for (name, _) in &params {
-            if name.is_empty() {
-                return Err("template variable name cannot be empty".to_string());
-            }
-            if RESERVED_NAMES.contains(&name.as_str()) {
-                return Err(format!("template variable `{name}` is reserved"));
-            }
-            if !seen.insert(name.as_str()) {
-                return Err(format!("duplicate template variable `{name}`"));
-            }
-        }
+        validate_params(&params)?;
         Ok(Arc::new(Self {
             template: Some(template.into()),
             kind: Some(kind),
@@ -132,6 +131,23 @@ impl Scope {
     pub fn resolve_value(&self, value: &Value) -> Result<String, String> {
         value.resolve_with(self, 0)
     }
+}
+
+/// Validates parameter names for a scope frame.
+fn validate_params(params: &[(String, Value)]) -> Result<(), String> {
+    let mut seen = std::collections::HashSet::new();
+    for (name, _) in params {
+        if name.is_empty() {
+            return Err("template variable name cannot be empty".to_string());
+        }
+        if RESERVED_NAMES.contains(&name.as_str()) {
+            return Err(format!("template variable `{name}` is reserved"));
+        }
+        if !seen.insert(name.as_str()) {
+            return Err(format!("duplicate template variable `{name}`"));
+        }
+    }
+    Ok(())
 }
 
 /// A template value: literal text, a captured variable reference, or a
@@ -517,5 +533,23 @@ mod tests {
         assert!(parse_placeholder_body("a{b").is_err());
         assert_eq!(parse_placeholder_body(" a b ").unwrap().name, "a b");
         assert!(parse_value("x={{a\nb}}", true).is_err());
+    }
+
+    #[test]
+    fn root_scope_can_define_global_parameters() {
+        let root = Scope::root_with_params(vec![
+            ("version".to_string(), text("1.2.3")),
+            ("empty".to_string(), text("")),
+        ])
+        .expect("valid root scope");
+        assert_eq!(root.resolve_name("version", false).unwrap(), "1.2.3");
+        assert_eq!(root.resolve_name("empty", false).unwrap(), "");
+        assert!(root.resolve_name("missing", false).is_err());
+        assert!(Scope::root_with_params(vec![("body".to_string(), text("x"))]).is_err());
+        assert!(Scope::root_with_params(vec![
+            ("version".to_string(), text("1")),
+            ("version".to_string(), text("2")),
+        ])
+        .is_err());
     }
 }

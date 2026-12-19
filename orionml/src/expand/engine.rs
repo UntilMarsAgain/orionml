@@ -35,10 +35,21 @@ pub fn expand(tree: &mut Tree) {
 /// environment, and every expansion produces nodes one level deeper.
 /// Nodes at depth `>= max_depth` are left unexpanded.
 pub(crate) fn expand_tree(tree: &mut Tree, registry: &ExpanderRegistry, max_depth: usize) {
+    expand_tree_with_env(tree, registry, max_depth, &ExpansionEnv::root());
+}
+
+/// Expands the tree breadth-first starting from `env` at the root document
+/// node.
+pub(crate) fn expand_tree_with_env(
+    tree: &mut Tree,
+    registry: &ExpanderRegistry,
+    max_depth: usize,
+    env: &Arc<ExpansionEnv>,
+) {
     let mut queue: VecDeque<(NodeId, usize, Arc<ExpansionEnv>)> = VecDeque::new();
     // The whole source starts out as a single unsegmented document node;
     // it is the seed of the queue.
-    queue.push_back((tree.document, 0, ExpansionEnv::root()));
+    queue.push_back((tree.document, 0, env.clone()));
 
     while let Some((id, depth, env)) = queue.pop_front() {
         if depth >= max_depth {

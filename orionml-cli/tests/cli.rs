@@ -118,3 +118,49 @@ fn help_version_and_errors() {
     assert_eq!(unknown.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&unknown.stderr).contains("unknown option"));
 }
+
+#[test]
+fn define_supplies_root_global_variables() {
+    let mut child = bin()
+        .args(["-D", "version=1.2.3", "--define", "name=Orion"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn orionml");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(b"Version {{version}} by {{name}}.")
+        .expect("write stdin");
+    let output = child.wait_with_output().expect("wait for orionml");
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8(output.stdout).expect("utf-8 stdout"),
+        "<p>Version 1.2.3 by Orion.</p>\n"
+    );
+}
+
+#[test]
+fn invalid_definitions_fail() {
+    let missing_equals = bin()
+        .args(["-D", "version"])
+        .stdin(Stdio::null())
+        .output()
+        .expect("run orionml");
+    assert_eq!(missing_equals.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&missing_equals.stderr).contains("expected NAME=VALUE"));
+
+    let duplicate = bin()
+        .args(["-D", "version=1", "-D", "version=2"])
+        .stdin(Stdio::null())
+        .output()
+        .expect("run orionml");
+    assert_eq!(duplicate.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&duplicate.stderr).contains("duplicate template variable"));
+}

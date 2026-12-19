@@ -7,6 +7,7 @@
 
 use crate::expand::registry::{BlockExpander, ExpanderRegistry};
 use crate::expand::DEFAULT_MAX_DEPTH;
+use crate::syntax::scope::{ExpansionEnv, Scope, Value};
 use crate::syntax::tree::Tree;
 
 /// A configured OrionML parser.
@@ -18,6 +19,8 @@ pub struct Parser {
     /// `>= max_depth` are left unexpanded. Defaults to
     /// [`DEFAULT_MAX_DEPTH`] (64).
     pub max_depth: usize,
+    /// Global variables mounted in the root lexical scope.
+    globals: Vec<(String, Value)>,
 }
 
 impl Parser {
@@ -27,7 +30,26 @@ impl Parser {
         Self {
             registry: ExpanderRegistry::new(),
             max_depth: DEFAULT_MAX_DEPTH,
+            globals: Vec::new(),
         }
+    }
+
+    /// Defines a global variable in the root lexical scope.
+    ///
+    /// The value is literal text available to every placeholder resolved
+    /// under this parser's root scope. Defining the same name twice, using
+    /// an empty name, or using a reserved name (`body`, `template`, `type`)
+    /// returns an error.
+    pub fn define_variable(
+        &mut self,
+        name: impl Into<String>,
+        value: impl Into<String>,
+    ) -> Result<(), String> {
+        let mut globals = self.globals.clone();
+        globals.push((name.into(), Value::text(value)));
+        Scope::root_with_params(globals.clone())?;
+        self.globals = globals;
+        Ok(())
     }
 
     /// Registers `expander` for the template `name`.
@@ -50,7 +72,8 @@ impl Parser {
     /// 2. Build the syntax tree: a root node, with the whole cleaned text
     ///    carried underneath it as a single unsegmented document node;
     /// 3. Expand the tree breadth-first until the queue is empty or the
-    ///    depth limit is reached.
+    ///    depth limit is reached, starting from the root scope containing
+    ///    any global variables defined with [`Parser::define_variable`].
     ///
     /// Returns the expanded syntax tree.
     pub fn parse(&self, source: &str) -> Tree {
@@ -61,8 +84,11 @@ impl Parser {
         //    the whole cleaned text.
         let mut tree = Tree::build(cleaned);
 
-        // 3. BFS expansion.
-        crate::expand::expand_tree(&mut tree, &self.registry, self.max_depth);
+        // 3. BFS expansion under the configured root scope.
+        let root = Scope::root_with_params(self.globals.clone())
+            .expect("parser global variables are validated when defined");
+        let env = ExpansionEnv::new(root, true);
+        crate::expand::expand_tree_with_env(&mut tree, &self.registry, self.max_depth, &env);
 
         tree
     }
