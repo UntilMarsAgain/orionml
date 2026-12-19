@@ -31,6 +31,8 @@
 //! arguments. Braces in the body may nest; `\{` and `\}` stand for literal
 //! braces, and other backslashes are kept as-is.
 
+use crate::syntax::scope::{parse_value, Value};
+
 /// A parsed call header line (`::name ...:`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CallHeader {
@@ -47,8 +49,20 @@ pub struct CallArg {
     pub key: String,
     /// The argument value: `None` for a flag (a key with no `=`), or
     /// `Some(value)` for `key=value`. An explicitly quoted empty value
-    /// (`key=""`) is `Some("")`.
-    pub value: Option<String>,
+    /// (`key=""`) is `Some(Value::Text(String::new()))`. Placeholder
+    /// references in values stay as unbound [`Value::Ref`]s until the engine
+    /// captures the lexical environment of the node.
+    pub value: Option<Value>,
+}
+
+impl CallHeader {
+    /// Returns the value of the first argument named `key`.
+    pub fn arg_value(&self, key: &str) -> Option<&Value> {
+        self.args
+            .iter()
+            .find(|arg| arg.key == key)
+            .and_then(|arg| arg.value.as_ref())
+    }
 }
 
 /// The result of scanning an inline call (`::name[args]{body}`) at the
@@ -75,7 +89,7 @@ pub(crate) enum InlineCallScan {
 }
 
 /// Scans an inline call at the start of `input`.
-pub(crate) fn scan_inline_call(input: &str) -> InlineCallScan {
+pub(crate) fn scan_inline_call(input: &str, placeholders: bool) -> InlineCallScan {
     let Some(after) = input.strip_prefix("::") else {
         return InlineCallScan::NotCall;
     };
@@ -102,7 +116,7 @@ pub(crate) fn scan_inline_call(input: &str) -> InlineCallScan {
                 consumed: line_end.max(start),
             };
         };
-        let Some(parsed) = parse_args(inner) else {
+        let Some(parsed) = parse_args(inner, placeholders) else {
             return InlineCallScan::Malformed {
                 message: "inline call arguments are invalid".to_string(),
                 consumed: line_end.max(start + used),
@@ -211,7 +225,7 @@ fn scan_brace_body(input: &str) -> Option<(String, usize)> {
 }
 
 /// Parses zero or more whitespace-separated arguments.
-fn parse_args(input: &str) -> Option<Vec<CallArg>> {
+fn parse_args(input: &str, placeholders: bool) -> Option<Vec<CallArg>> {
     let mut rest = input;
     let mut args = Vec::new();
     loop {
@@ -220,7 +234,7 @@ fn parse_args(input: &str) -> Option<Vec<CallArg>> {
             break;
         }
 
-        let (arg, next) = parse_arg(rest)?;
+        let (arg, next) = parse_arg(rest, placeholders)?;
         args.push(arg);
         rest = next;
 
@@ -249,6 +263,12 @@ fn parse_args(input: &str) -> Option<Vec<CallArg>> {
 ///   `\"` and `\\` are escapes, any other backslash is kept literally);
 /// - a final `:` with no whitespace before it.
 pub fn parse_header(line: &str) -> Option<CallHeader> {
+    parse_header_with_placeholders(line, true)
+}
+
+/// Parses a call block header line, optionally disabling `{{...}}`
+/// placeholder recognition in argument values.
+pub(crate) fn parse_header_with_placeholders(line: &str, placeholders: bool) -> Option<CallHeader> {
     // Leading indentation and trailing whitespace (allowed after the final
     // colon) are not part of the header itself.
     let line = line.trim();
@@ -269,7 +289,7 @@ pub fn parse_header(line: &str) -> Option<CallHeader> {
     if !rest.is_empty() && !starts_with_whitespace(rest) {
         return None;
     }
-    let args = parse_args(rest)?;
+    let args = parse_args(rest, placeholders)?;
 
     Some(CallHeader { name, args })
 }
@@ -313,7 +333,7 @@ fn is_name_continue(c: char) -> bool {
 
 /// Parses one argument from the start of `input`; returns the argument and
 /// the remaining input.
-fn parse_arg(input: &str) -> Option<(CallArg, &str)> {
+fn parse_arg(input: &str, placeholders: bool) -> Option<(CallArg, &str)> {
     let (key, rest) = if input.starts_with('"') {
         parse_quoted(input)?
     } else {
@@ -326,12 +346,13 @@ fn parse_arg(input: &str) -> Option<(CallArg, &str)> {
     }
 
     if let Some(rest) = rest.strip_prefix('=') {
-        let (value, rest) = if rest.starts_with('"') {
+        let (raw_value, rest) = if rest.starts_with('"') {
             parse_quoted(rest)?
         } else {
             let (value, rest) = parse_bare_value(rest)?;
             (value.to_string(), rest)
         };
+        let value = parse_value(&raw_value, placeholders).ok()?;
         Some((
             CallArg {
                 key,

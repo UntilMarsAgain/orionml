@@ -44,18 +44,27 @@ fn expand_error(ctx: &ExpandContext) -> Vec<Node> {
         return Vec::new();
     };
 
+    let inline = matches!(expected, ExpansionShape::Inline);
     let message = match kind {
-        BlockKind::Call(header) => header
-            .args
-            .iter()
-            .find(|arg| arg.key == "message")
-            .and_then(|arg| arg.value.clone()),
+        BlockKind::Call(header) => match header.arg_value("message") {
+            Some(value) => match value.resolve(&ctx.env.scope) {
+                Ok(message) => Some(message),
+                Err(error) => {
+                    return vec![Node::Error {
+                        message: Some(error),
+                        content: content.clone(),
+                        inline,
+                    }];
+                }
+            },
+            None => None,
+        },
         BlockKind::Natural => None,
     };
 
     vec![Node::Error {
         message,
         content: content.clone(),
-        inline: matches!(expected, ExpansionShape::Inline),
+        inline,
     }]
 }

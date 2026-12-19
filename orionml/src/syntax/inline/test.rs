@@ -1,6 +1,7 @@
-use super::parse_inline;
+use super::{parse_inline, parse_inline_with_scope};
 use crate::syntax::ast::{BlockKind, ExpansionShape, Fragment, Node};
 use crate::syntax::call::{CallArg, CallHeader};
+use crate::syntax::scope::{Scope, Value};
 
 fn text(content: &str) -> Fragment {
     Fragment::leaf(Node::Text {
@@ -611,7 +612,7 @@ fn raw_html_is_disabled_by_default() {
 fn arg(key: &str, value: Option<&str>) -> CallArg {
     CallArg {
         key: key.to_string(),
-        value: value.map(str::to_string),
+        value: value.map(Value::text),
     }
 }
 
@@ -713,5 +714,110 @@ fn malformed_inline_calls_become_inline_errors() {
             soft_break(),
             text("next"),
         ],
+    );
+}
+
+// ---- placeholders --------------------------------------------------------
+
+fn scope_with(params: Vec<(&str, &str)>) -> std::sync::Arc<Scope> {
+    let params = params
+        .into_iter()
+        .map(|(key, value)| (key.to_string(), Value::text(value)))
+        .collect();
+    Scope::new(
+        "T",
+        ExpansionShape::Block,
+        params,
+        Value::text("body"),
+        None,
+    )
+    .expect("valid scope")
+}
+
+#[test]
+fn placeholders_use_the_root_scope_outside_templates() {
+    assert_inline(
+        "{{name}}",
+        vec![inline_error(
+            "undefined template variable `name`",
+            "{{name}}",
+        )],
+    );
+    assert_inline("{{?name}}", vec![]);
+    assert_inline("\\{{name}}", vec![text("{{name}}")]);
+    assert_inline("`{{name}}`", vec![code("{{name}}")]);
+    assert_inline(
+        "{{}}",
+        vec![inline_error("placeholder name cannot be empty", "{{}}")],
+    );
+    assert_inline(
+        "x {{name",
+        vec![
+            text("x "),
+            inline_error("placeholder is not closed", "{{name"),
+        ],
+    );
+}
+
+#[test]
+fn placeholders_resolve_values_against_their_scope() {
+    let scope = scope_with(vec![("title", "Hello")]);
+    assert_eq!(
+        parse_inline_with_scope("x {{title}}", &scope, true),
+        vec![text("x Hello")]
+    );
+    assert_eq!(
+        parse_inline_with_scope("**{{title}}**", &scope, true),
+        vec![strong(vec![text("Hello")])]
+    );
+    assert_eq!(
+        parse_inline_with_scope("{{body}}", &scope, true),
+        vec![text("body")]
+    );
+}
+
+#[test]
+fn placeholder_values_are_parsed_inline_but_not_rescanned() {
+    let scope = scope_with(vec![("markup", "*x*"), ("raw", "{{missing}}")]);
+    assert_eq!(
+        parse_inline_with_scope("{{markup}}", &scope, true),
+        vec![em(vec![text("x")])]
+    );
+    assert_eq!(
+        parse_inline_with_scope("{{raw}}", &scope, true),
+        vec![text("{{missing}}")]
+    );
+    assert_eq!(
+        parse_inline_with_scope("{{raw}}", &scope, false),
+        vec![text("{{raw}}")]
+    );
+}
+
+#[test]
+fn placeholders_do_not_span_lines_and_reject_brace_names() {
+    assert_inline(
+        "x {{a\nb}} y",
+        vec![
+            text("x "),
+            inline_error("placeholder is not closed", "{{a"),
+            soft_break(),
+            text("b}} y"),
+        ],
+    );
+    assert_inline(
+        "{{a{b}}",
+        vec![inline_error(
+            "placeholder name cannot contain braces",
+            "{{a{b}}",
+        )],
+    );
+}
+
+#[test]
+fn inline_placeholder_values_keep_their_own_spacing() {
+    let scope = scope_with(vec![("pad", "x ")]);
+    assert_eq!(
+        parse_inline_with_scope("a {{pad}}b", &scope, true),
+        vec![text("a x b")]
     );
 }

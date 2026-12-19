@@ -3,6 +3,7 @@
 use indextree::{Arena, NodeId};
 
 use crate::syntax::ast::Node;
+use crate::syntax::scope::ExpansionEnv;
 
 use super::registry::ExpanderRegistry;
 
@@ -18,4 +19,6 @@ pub struct ExpandContext<'a> {
     pub id: NodeId,
     /// The registered block expanders.
     pub registry: &'a ExpanderRegistry,
+    /// The lexical expansion environment captured by this node/task.
+    pub env: &'a ExpansionEnv,
 }

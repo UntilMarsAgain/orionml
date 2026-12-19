@@ -1,6 +1,7 @@
 use super::*;
 
 use crate::syntax::call::CallArg;
+use crate::syntax::scope::Value;
 
 /// Simplified kind label for segmentation assertions; the parsed
 /// header payload is checked in dedicated tests.
@@ -227,11 +228,11 @@ fn call_block_carries_the_parsed_header() {
         vec![
             CallArg {
                 key: "key1".to_string(),
-                value: Some("value1".to_string()),
+                value: Some(Value::text("value1")),
             },
             CallArg {
                 key: "key 2".to_string(),
-                value: Some("value 2".to_string()),
+                value: Some(Value::text("value 2")),
             },
         ]
     );
@@ -268,7 +269,7 @@ fn adjacent_call_blocks_each_carry_their_own_header() {
         headers[1].args,
         vec![CallArg {
             key: "key".to_string(),
-            value: Some("value".to_string()),
+            value: Some(Value::text("value")),
         }]
     );
 }

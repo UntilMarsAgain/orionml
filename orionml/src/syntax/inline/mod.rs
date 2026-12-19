@@ -9,6 +9,10 @@
 //!   expanded later by the expansion engine;
 //! - raw HTML stays disabled: `<…>` only means an angle autolink, otherwise
 //!   it is ordinary text;
+//! - `{{name}}` / `{{?name}}` placeholders are resolved against the lexical
+//!   scope in inline positions; `\{{` is an escaped literal `{{`; code spans
+//!   do not recognize placeholders; resolved values are parsed as inline
+//!   content once and never rescanned;
 //! - math is parsed into [`Node::Math`] nodes carrying the TeX source; the
 //!   front-end math library is responsible for typesetting;
 //! - `[[…]]` keeps the raw target and the plain-text display; link resolution
@@ -22,6 +26,7 @@ use std::sync::OnceLock;
 
 use crate::syntax::ast::{BlockKind, ExpansionShape, Fragment, Node};
 use crate::syntax::call::InlineCallScan;
+use crate::syntax::scope::{parse_placeholder_body, Scope};
 
 use emphasis::{Delimiter, InlineItem};
 
@@ -30,15 +35,49 @@ mod links;
 #[cfg(test)]
 mod test;
 
-/// Parses a block's text content into inline syntax tree fragments.
+/// Parses a block's text content into inline syntax tree fragments using an
+/// empty root scope (placeholders are recognized and missing required ones
+/// become inline error nodes).
 pub fn parse_inline(text: &str) -> Vec<Fragment> {
-    parse_span(text, true)
+    let scope = Scope::root();
+    parse_inline_with_scope(text, &scope, true)
+}
+
+/// Parses inline text under `scope`, optionally disabling `{{...}}`
+/// placeholder recognition (single-pass inserted values use `false`).
+pub(crate) fn parse_inline_with_scope(
+    text: &str,
+    scope: &Scope,
+    placeholders: bool,
+) -> Vec<Fragment> {
+    parse_span(text, true, scope, placeholders)
 }
 
 /// Parses `text` into inline fragments, optionally disabling link
 /// recognition (link text may not contain links).
-pub(super) fn parse_span(text: &str, allow_links: bool) -> Vec<Fragment> {
-    let mut scanner = Scanner::new(text, allow_links);
+pub(super) fn parse_span(
+    text: &str,
+    allow_links: bool,
+    scope: &Scope,
+    placeholders: bool,
+) -> Vec<Fragment> {
+    parse_span_with_options(text, allow_links, scope, placeholders, true)
+}
+
+/// Parses an inserted placeholder value as inline content. Unlike a whole
+/// block, the value's trailing spaces are content and are not dropped.
+fn parse_span_value(text: &str, allow_links: bool, scope: &Scope) -> Vec<Fragment> {
+    parse_span_with_options(text, allow_links, scope, false, false)
+}
+
+fn parse_span_with_options(
+    text: &str,
+    allow_links: bool,
+    scope: &Scope,
+    placeholders: bool,
+    trim_trailing_spaces: bool,
+) -> Vec<Fragment> {
+    let mut scanner = Scanner::new(text, allow_links, scope, placeholders, trim_trailing_spaces);
     scanner.run();
     scanner.finish()
 }
@@ -47,16 +86,28 @@ struct Scanner<'a> {
     text: &'a str,
     pos: usize,
     allow_links: bool,
+    scope: &'a Scope,
+    placeholders: bool,
+    trim_trailing_spaces: bool,
     items: Vec<InlineItem>,
     text_buf: String,
 }
 
 impl<'a> Scanner<'a> {
-    fn new(text: &'a str, allow_links: bool) -> Self {
+    fn new(
+        text: &'a str,
+        allow_links: bool,
+        scope: &'a Scope,
+        placeholders: bool,
+        trim_trailing_spaces: bool,
+    ) -> Self {
         Self {
             text,
             pos: 0,
             allow_links,
+            scope,
+            placeholders,
+            trim_trailing_spaces,
             items: Vec::new(),
             text_buf: String::new(),
         }
@@ -85,6 +136,7 @@ impl<'a> Scanner<'a> {
                 '[' => self.scan_bracket(rest),
                 '!' => self.scan_bang(rest),
                 ':' => self.scan_inline_call(rest),
+                '{' => self.scan_placeholder(rest),
                 '$' => self.scan_math(rest),
                 '=' => self.scan_mark(rest),
                 '~' | '*' => self.scan_delimiter(rest, ch),
@@ -129,9 +181,11 @@ impl<'a> Scanner<'a> {
 
     fn finish(mut self) -> Vec<Fragment> {
         // Trailing spaces at the end of the block are dropped just like
-        // line-end spaces.
-        while self.text_buf.ends_with(' ') {
-            self.text_buf.pop();
+        // line-end spaces. Inserted placeholder values keep theirs.
+        if self.trim_trailing_spaces {
+            while self.text_buf.ends_with(' ') {
+                self.text_buf.pop();
+            }
         }
         self.flush_text();
         emphasis::finish_items(std::mem::take(&mut self.items))
@@ -155,6 +209,11 @@ impl<'a> Scanner<'a> {
     // ---- backslash escapes and hard breaks -------------------------
 
     fn scan_backslash(&mut self, rest: &str) {
+        if self.placeholders && rest.starts_with("\\{{") {
+            self.text_buf.push_str("{{");
+            self.pos += 3;
+            return;
+        }
         let mut chars = rest.chars();
         chars.next(); // the backslash
         match chars.next() {
@@ -197,7 +256,9 @@ impl<'a> Scanner<'a> {
             }
         }
         if self.allow_links {
-            if let Some((fragment, used)) = links::try_inline_link(rest) {
+            if let Some((fragment, used)) =
+                links::try_inline_link(rest, self.scope, self.placeholders)
+            {
                 self.push_fragment(fragment);
                 self.pos += used;
                 return;
@@ -209,7 +270,7 @@ impl<'a> Scanner<'a> {
 
     fn scan_bang(&mut self, rest: &str) {
         if rest.starts_with("![") {
-            if let Some((fragment, used)) = links::try_image(rest) {
+            if let Some((fragment, used)) = links::try_image(rest, self.scope, self.placeholders) {
                 self.push_fragment(fragment);
                 self.pos += used;
                 return;
@@ -222,7 +283,7 @@ impl<'a> Scanner<'a> {
     // ---- inline calls ------------------------------------------------
 
     fn scan_inline_call(&mut self, rest: &str) {
-        match crate::syntax::call::scan_inline_call(rest) {
+        match crate::syntax::call::scan_inline_call(rest, self.placeholders) {
             InlineCallScan::NotCall => {
                 self.push_char(':');
                 self.pos += 1;
@@ -248,6 +309,53 @@ impl<'a> Scanner<'a> {
                 self.pos += consumed;
             }
         }
+    }
+
+    // ---- placeholders (`{{name}}` / `{{?name}}`) ----------------------
+
+    fn scan_placeholder(&mut self, rest: &str) {
+        if !self.placeholders || !rest.starts_with("{{") {
+            self.push_char('{');
+            self.pos += 1;
+            return;
+        }
+        let after = &rest[2..];
+        let close = after.find("}}").filter(|&end| !after[..end].contains('\n'));
+        let Some(end) = close else {
+            let line_end = rest.find('\n').unwrap_or(rest.len());
+            self.push_node(Node::Error {
+                message: Some("placeholder is not closed".to_string()),
+                content: rest[..line_end].to_string(),
+                inline: true,
+            });
+            self.pos += line_end;
+            return;
+        };
+        let used = 2 + end + 2;
+        let raw = &rest[2..2 + end];
+        let result = parse_placeholder_body(raw).and_then(|placeholder| {
+            self.scope
+                .resolve_name(&placeholder.name, placeholder.optional)
+                .map(|value| (placeholder, value))
+        });
+        match result {
+            Ok((_, value)) => {
+                if !value.is_empty() {
+                    let fragments = parse_span_value(&value, self.allow_links, self.scope);
+                    for fragment in fragments {
+                        self.push_fragment(fragment);
+                    }
+                }
+            }
+            Err(message) => {
+                self.push_node(Node::Error {
+                    message: Some(message),
+                    content: rest[..used].to_string(),
+                    inline: true,
+                });
+            }
+        }
+        self.pos += used;
     }
 
     // ---- math --------------------------------------------------------
@@ -281,7 +389,7 @@ impl<'a> Scanner<'a> {
                 && !inner.starts_with(char::is_whitespace)
                 && !inner.ends_with(char::is_whitespace)
             {
-                let children = parse_span(inner, self.allow_links);
+                let children = parse_span(inner, self.allow_links, self.scope, self.placeholders);
                 self.push_fragment(Fragment::new(Node::Highlight, children));
                 self.pos += 2 + end + 2;
                 return;
@@ -323,7 +431,8 @@ impl<'a> Scanner<'a> {
                         && !inner.starts_with(char::is_whitespace)
                         && !inner.ends_with(char::is_whitespace)
                     {
-                        let children = parse_span(inner, self.allow_links);
+                        let children =
+                            parse_span(inner, self.allow_links, self.scope, self.placeholders);
                         self.push_fragment(Fragment::new(Node::Underline, children));
                         self.pos += 2 + end + 2;
                         return;
@@ -341,7 +450,7 @@ impl<'a> Scanner<'a> {
         if let Some(end) = after.find('_') {
             let inner = &after[..end];
             if !inner.is_empty() && !inner.chars().any(char::is_whitespace) {
-                let children = parse_span(inner, self.allow_links);
+                let children = parse_span(inner, self.allow_links, self.scope, self.placeholders);
                 self.push_fragment(Fragment::new(Node::Subscript, children));
                 self.pos += 1 + end + 1;
                 return;
@@ -369,7 +478,7 @@ impl<'a> Scanner<'a> {
         if let Some(end) = after.find('^') {
             let inner = &after[..end];
             if !inner.is_empty() && !inner.chars().any(char::is_whitespace) {
-                let children = parse_span(inner, self.allow_links);
+                let children = parse_span(inner, self.allow_links, self.scope, self.placeholders);
                 self.push_fragment(Fragment::new(Node::Superscript, children));
                 self.pos += 1 + end + 1;
                 return;

@@ -3,7 +3,7 @@
 //! blocks in source order; see [`segment`] for the rules.
 
 use crate::syntax::ast::{BlockKind, ExpansionShape, Node};
-use crate::syntax::call::{parse_header, CallHeader};
+use crate::syntax::call::{parse_header_with_placeholders, CallHeader};
 
 /// The segmentation state machine: one pass over the lines of `content`,
 /// producing blocks in source order.
@@ -16,7 +16,7 @@ use crate::syntax::call::{parse_header, CallHeader};
 /// - A maximal run of non-blank lines forms one **natural block**
 ///   ([`BlockKind::Natural`]);
 /// - A **call block** ([`BlockKind::Call`]) starts at a call header line
-///   (see [`parse_header`]): its first non-whitespace characters are `::`
+///   (see [`parse_header_with_placeholders`]): its first non-whitespace characters are `::`
 ///   and it ends with `:` (with no whitespace before it). The number of
 ///   leading whitespace characters on that line is the block's base
 ///   indentation; every following line indented *strictly* deeper than the
@@ -34,7 +34,14 @@ use crate::syntax::call::{parse_header, CallHeader};
 /// The content is preprocessed (LF-only), so every line except possibly
 /// the last ends with `\n`; `split_inclusive` keeps the terminators, so
 /// byte offsets stay exact.
+#[cfg(test)]
 pub(super) fn segment(content: &str) -> Vec<Node> {
+    segment_with_placeholders(content, true)
+}
+
+/// Like [`segment`], with placeholder recognition in call header argument
+/// values optionally disabled (used for resolved value source).
+pub(super) fn segment_with_placeholders(content: &str, placeholders: bool) -> Vec<Node> {
     let mut blocks: Vec<Node> = Vec::new();
 
     // Byte span of the current natural run, if any: `(start, end)`, where
@@ -82,7 +89,7 @@ pub(super) fn segment(content: &str) -> Vec<Node> {
                         content: content[start..end].to_string(),
                         expected: ExpansionShape::Block,
                     });
-                    if let Some(header) = parse_header(text) {
+                    if let Some(header) = parse_header_with_placeholders(text, placeholders) {
                         call = Some((offset, indent, line_end, header));
                     } else {
                         natural = Some((offset, line_end));
@@ -95,7 +102,7 @@ pub(super) fn segment(content: &str) -> Vec<Node> {
                     // Pure separator: closes any open natural run, and
                     // produces no node itself.
                     close_natural_run(&mut blocks, &mut natural, content);
-                } else if let Some(header) = parse_header(text) {
+                } else if let Some(header) = parse_header_with_placeholders(text, placeholders) {
                     // A call block interrupts any open natural run,
                     // regardless of blank lines.
                     close_natural_run(&mut blocks, &mut natural, content);

@@ -7,6 +7,7 @@
 
 use crate::syntax::ast::{BlockKind, ExpansionShape, Node};
 use crate::syntax::call::{CallArg, CallHeader};
+use crate::syntax::scope::Value;
 
 use super::context::ExpandContext;
 
@@ -42,7 +43,9 @@ fn route_unregistered_template(content: &str, name: &str, expected: ExpansionSha
         name: "error".to_string(),
         args: vec![CallArg {
             key: "message".to_string(),
-            value: Some(format!("no expander registered for template `{name}`")),
+            value: Some(Value::text(format!(
+                "no expander registered for template `{name}`"
+            ))),
         }],
     };
 

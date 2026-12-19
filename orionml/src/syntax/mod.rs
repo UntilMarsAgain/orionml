@@ -6,6 +6,8 @@
 //!   `CallArg`), whose parsed form is carried by call blocks;
 //! - [`inline`]: inline syntax -- parses a natural block's text content
 //!   into inline syntax tree fragments;
+//! - [`scope`]: lexical scopes, template values, placeholder syntax and
+//!   expansion environments;
 //! - [`tree`]: the arena container (`Tree`) that holds the nodes, plus its
 //!   construction.
 //!
@@ -15,4 +17,5 @@
 pub mod ast;
 pub mod call;
 pub mod inline;
+pub mod scope;
 pub mod tree;

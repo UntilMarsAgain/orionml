@@ -14,5 +14,5 @@ pub(super) fn expand_document(ctx: &ExpandContext) -> Vec<Node> {
         return Vec::new();
     };
 
-    segment::segment(content)
+    segment::segment_with_placeholders(content, ctx.env.recognize_placeholders)
 }

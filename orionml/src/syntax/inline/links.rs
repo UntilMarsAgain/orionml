@@ -1,6 +1,7 @@
 //! Inline links, images, angle autolinks and bare URL autolinks.
 
 use crate::syntax::ast::{Fragment, Node};
+use crate::syntax::scope::Scope;
 
 use super::{parse_span, scan_code_span};
 
@@ -166,7 +167,11 @@ fn trim_url_end(candidate: &str) -> usize {
 
 /// Tries to parse an inline link `[text](target "title")` at `rest` (which
 /// starts with `[`). Reference-style links are intentionally not supported.
-pub(super) fn try_inline_link(rest: &str) -> Option<(Fragment, usize)> {
+pub(super) fn try_inline_link(
+    rest: &str,
+    scope: &Scope,
+    placeholders: bool,
+) -> Option<(Fragment, usize)> {
     let after_open = rest.strip_prefix('[')?;
     let close_rel = find_closing_bracket(after_open)?;
     let close = 1 + close_rel; // index of `]` in `rest`
@@ -175,7 +180,7 @@ pub(super) fn try_inline_link(rest: &str) -> Option<(Fragment, usize)> {
     let (target, title, dest_used) = parse_destination_title(after_paren)?;
 
     let inner = &rest[1..close];
-    let children = parse_span(inner, false);
+    let children = parse_span(inner, false, scope, placeholders);
     let fragment = link(target, title, children);
     let used = (close + 1) + 1 + dest_used;
     Some((fragment, used))
@@ -183,11 +188,15 @@ pub(super) fn try_inline_link(rest: &str) -> Option<(Fragment, usize)> {
 
 /// Tries to parse an image `![alt](target "title")` at `rest` (which starts
 /// with `![`).
-pub(super) fn try_image(rest: &str) -> Option<(Fragment, usize)> {
+pub(super) fn try_image(
+    rest: &str,
+    scope: &Scope,
+    placeholders: bool,
+) -> Option<(Fragment, usize)> {
     if !rest.starts_with("![") {
         return None;
     }
-    let (link_fragment, link_used) = try_inline_link(&rest[1..])?;
+    let (link_fragment, link_used) = try_inline_link(&rest[1..], scope, placeholders)?;
     let Node::Link { target, title } = link_fragment.node else {
         return None;
     };

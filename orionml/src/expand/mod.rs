@@ -2,10 +2,17 @@
 //!
 //! Design: the expansion loop owns *all* tree mutations. Expanders are pure
 //! functions -- they receive a read-only context (the arena, the node being
-//! expanded, and the expander registry) and return the payloads of the nodes
-//! that replace it. The loop then materializes those payloads as new nodes,
-//! splices them into the tree in order, and pushes the new ids back onto the
-//! queue.
+//! expanded, the expander registry, and the lexical expansion environment)
+//! and return the payloads of the nodes that replace it. The loop then
+//! materializes those payloads as new nodes, splices them into the tree in
+//! order, and pushes the new ids back onto the queue.
+//!
+//! Each queued task carries its expansion depth and captured lexical
+//! environment (`Arc<ExpansionEnv>`, holding an immutable parent-linked
+//! [`crate::syntax::scope::Scope`]). Produced fragments inherit that
+//! environment unless an expander attaches an explicit one (a child scope).
+//! Call argument values keep placeholder references and are bound to the
+//! effective scope when the call node is materialized.
 //!
 //! This keeps tree manipulation confined to [`expand`] (the `engine`
 //! submodule), while expanders still see the whole tree read-only, so they

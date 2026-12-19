@@ -61,7 +61,10 @@
 //! for line-oriented recognition and diagnostics, but are not the unit of
 //! storage.
 
+use std::sync::Arc;
+
 use crate::syntax::call::CallHeader;
+use crate::syntax::scope::ExpansionEnv;
 
 /// The shape of expansion result expected at a block's position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -229,6 +232,9 @@ pub struct Fragment {
     pub node: Node,
     /// Child fragments, attached as children of this fragment's node.
     pub children: Vec<Fragment>,
+    /// An explicit expansion environment for this fragment and its
+    /// descendants; `None` inherits the current task's environment.
+    pub env: Option<Arc<ExpansionEnv>>,
 }
 
 impl Fragment {
@@ -237,11 +243,22 @@ impl Fragment {
         Self {
             node,
             children: Vec::new(),
+            env: None,
         }
     }
 
     /// Creates a fragment with children.
     pub fn new(node: Node, children: Vec<Fragment>) -> Self {
-        Self { node, children }
+        Self {
+            node,
+            children,
+            env: None,
+        }
+    }
+
+    /// Attaches an explicit expansion environment to this fragment.
+    pub fn with_env(mut self, env: Arc<ExpansionEnv>) -> Self {
+        self.env = Some(env);
+        self
     }
 }

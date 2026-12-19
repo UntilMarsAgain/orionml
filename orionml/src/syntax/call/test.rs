@@ -1,10 +1,11 @@
 use super::*;
+use crate::syntax::scope::Value;
 
 /// Shorthand for a valued argument.
 fn arg(key: &str, value: &str) -> CallArg {
     CallArg {
         key: key.to_string(),
-        value: Some(value.to_string()),
+        value: Some(Value::text(value)),
     }
 }
 
@@ -221,4 +222,12 @@ fn unterminated_quotes_are_rejected() {
 fn quoted_empty_key_is_rejected() {
     assert_eq!(parse_header("::name \"\"=value:"), None);
     assert_eq!(parse_header("::name \"\":"), None);
+}
+
+#[test]
+fn header_argument_values_parse_placeholders_and_escapes() {
+    let header = parse_header("::name key={{title}} escaped=\\{{title}}:").expect("header");
+    assert_eq!(header.args[0].key, "key");
+    assert_eq!(header.args[0].value, Some(Value::reference("title", false)));
+    assert_eq!(header.args[1].value, Some(Value::text("{{title}}")));
 }

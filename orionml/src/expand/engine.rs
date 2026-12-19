@@ -2,10 +2,12 @@
 //! splicing. All tree mutations happen here.
 
 use std::collections::VecDeque;
+use std::sync::Arc;
 
 use indextree::NodeId;
 
 use crate::syntax::ast::{BlockKind, Fragment, Node};
+use crate::syntax::scope::{ExpansionEnv, Scope};
 use crate::syntax::tree::Tree;
 
 use super::block::expand_block;
@@ -28,32 +30,48 @@ pub fn expand(tree: &mut Tree) {
 
 /// Expands the tree breadth-first using `registry` and `max_depth`.
 ///
-/// Each queued node carries its expansion depth: the document node starts
-/// at depth 0, and every expansion produces nodes one level deeper. Nodes
-/// at depth `>= max_depth` are left unexpanded.
+/// Each queued node carries its expansion depth and its captured lexical
+/// environment: the document node starts at depth 0 with the root
+/// environment, and every expansion produces nodes one level deeper.
+/// Nodes at depth `>= max_depth` are left unexpanded.
 pub(crate) fn expand_tree(tree: &mut Tree, registry: &ExpanderRegistry, max_depth: usize) {
-    let mut queue: VecDeque<(NodeId, usize)> = VecDeque::new();
+    let mut queue: VecDeque<(NodeId, usize, Arc<ExpansionEnv>)> = VecDeque::new();
     // The whole source starts out as a single unsegmented document node;
     // it is the seed of the queue.
-    queue.push_back((tree.document, 0));
+    queue.push_back((tree.document, 0, ExpansionEnv::root()));
 
-    while let Some((id, depth)) = queue.pop_front() {
+    while let Some((id, depth, env)) = queue.pop_front() {
         if depth >= max_depth {
             // Depth limit reached: leave this node unexpanded.
             continue;
         }
-        let produced = expand_node(tree, id, registry);
-        for child in produced {
-            queue.push_back((child, depth + 1));
+        let produced = expand_node_with_env(tree, id, registry, &env);
+        for (child, child_env) in produced {
+            queue.push_back((child, depth + 1, child_env));
         }
     }
 }
 
-/// Expands a single node one level and splices the result into the tree.
+/// Expands a single node one level under the root environment.
 ///
-/// Returns the ids of all newly created nodes (including descendants of
-/// produced fragments), which the caller pushes back onto the queue.
+/// Kept as a convenience wrapper for tests; returns only the created ids.
+#[cfg(test)]
 pub(super) fn expand_node(tree: &mut Tree, id: NodeId, registry: &ExpanderRegistry) -> Vec<NodeId> {
+    let env = ExpansionEnv::root();
+    expand_node_with_env(tree, id, registry, &env)
+        .into_iter()
+        .map(|(created, _)| created)
+        .collect()
+}
+
+/// Expands a single node one level under `env`, returning every created node
+/// paired with the environment it captured.
+pub(super) fn expand_node_with_env(
+    tree: &mut Tree,
+    id: NodeId,
+    registry: &ExpanderRegistry,
+    env: &Arc<ExpansionEnv>,
+) -> Vec<(NodeId, Arc<ExpansionEnv>)> {
     let Some(node) = tree.arena.get(id) else {
         // The node was removed from the arena: nothing to expand.
         return Vec::new();
@@ -63,6 +81,7 @@ pub(super) fn expand_node(tree: &mut Tree, id: NodeId, registry: &ExpanderRegist
         arena: &tree.arena,
         id,
         registry,
+        env: env.as_ref(),
     };
 
     // Dispatch by kind: the expander only reads the tree and returns the
@@ -92,40 +111,86 @@ pub(super) fn expand_node(tree: &mut Tree, id: NodeId, registry: &ExpanderRegist
         _ => return Vec::new(),
     };
 
-    replace(tree, id, produced)
+    replace_with_env(tree, id, produced, env)
 }
 
-/// Replaces `id` with the produced fragments, in order, and returns the ids
-/// of all newly created nodes (top-level and descendants).
+/// Replaces `id` with the produced fragments under the root environment.
 ///
-/// Each fragment's root payload becomes a new node inserted at the position
-/// of `id`; its children are attached underneath it. `id` itself is then
-/// detached from the tree (it keeps no children -- the produced nodes are
-/// its replacements, not its descendants).
+/// Convenience wrapper for tests; returns only the created ids.
+#[cfg(test)]
 pub(super) fn replace(tree: &mut Tree, id: NodeId, produced: Vec<Fragment>) -> Vec<NodeId> {
+    let env = ExpansionEnv::root();
+    replace_with_env(tree, id, produced, &env)
+        .into_iter()
+        .map(|(created, _)| created)
+        .collect()
+}
+
+/// Replaces `id` with the produced fragments, in order, and returns every
+/// newly created node paired with the environment it captured.
+///
+/// A fragment's explicit [`Fragment::env`] overrides the inherited
+/// environment for that fragment and its descendants. Unbound references in
+/// call argument values are bound to the effective scope as the node is
+/// materialized.
+fn replace_with_env(
+    tree: &mut Tree,
+    id: NodeId,
+    produced: Vec<Fragment>,
+    default_env: &Arc<ExpansionEnv>,
+) -> Vec<(NodeId, Arc<ExpansionEnv>)> {
     let mut created = Vec::with_capacity(produced.len());
     for fragment in produced {
-        let new_id = tree.arena.new_node(fragment.node);
+        let Fragment {
+            mut node,
+            children,
+            env,
+        } = fragment;
+        let node_env = env.unwrap_or_else(|| default_env.clone());
+        bind_node_values(&mut node, &node_env.scope);
+        let new_id = tree.arena.new_node(node);
         id.insert_before(new_id, &mut tree.arena);
-        created.push(new_id);
-        append_children(tree, new_id, fragment.children, &mut created);
+        created.push((new_id, node_env.clone()));
+        append_children_with_env(tree, new_id, children, &node_env, &mut created);
     }
     id.detach(&mut tree.arena);
     created
 }
 
-/// Attaches child fragments under `parent`, recursively, recording every
-/// created node id.
-fn append_children(
+/// Attaches child fragments under `parent`, recursively tracking envs.
+fn append_children_with_env(
     tree: &mut Tree,
     parent: NodeId,
     children: Vec<Fragment>,
-    created: &mut Vec<NodeId>,
+    parent_env: &Arc<ExpansionEnv>,
+    created: &mut Vec<(NodeId, Arc<ExpansionEnv>)>,
 ) {
     for child in children {
-        let child_id = tree.arena.new_node(child.node);
+        let Fragment {
+            mut node,
+            children,
+            env,
+        } = child;
+        let child_env = env.unwrap_or_else(|| parent_env.clone());
+        bind_node_values(&mut node, &child_env.scope);
+        let child_id = tree.arena.new_node(node);
         parent.append(child_id, &mut tree.arena);
-        created.push(child_id);
-        append_children(tree, child_id, child.children, created);
+        created.push((child_id, child_env.clone()));
+        append_children_with_env(tree, child_id, children, &child_env, created);
+    }
+}
+
+/// Captures `scope` for unbound placeholder references in a node's payload.
+fn bind_node_values(node: &mut Node, scope: &Arc<Scope>) {
+    if let Node::UnexpandedBlock {
+        kind: BlockKind::Call(header),
+        ..
+    } = node
+    {
+        for arg in &mut header.args {
+            if let Some(value) = &mut arg.value {
+                value.bind_scope(scope);
+            }
+        }
     }
 }
