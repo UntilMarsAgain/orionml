@@ -20,9 +20,13 @@
 //! - `Error`: a terminal node for a block or inline fragment that could not
 //!   be expanded (or an explicit `::error` call); it carries the error
 //!   message (if any) and the source text.
+//! - Markdown block nodes produced by the document/block parser: `Heading`,
+//!   `CodeBlock`, `BlockQuote`, `List`, `ListItem`, `HorizontalRule`, and
+//!   the table family (`Table`, `TableHead`, `TableBody`, `TableRow`,
+//!   `TableCell`). Containers carry their block children as tree children.
 //!
-//! Inline nodes (produced by the natural block expander; terminal, nested
-//! through `indextree` children):
+//! Inline nodes (produced by the natural block expander or inline block
+//! parsers; terminal, nested through `indextree` children):
 //!
 //! - `Paragraph`: a natural block expanded into a paragraph; its children
 //!   are the inline nodes below;
@@ -75,6 +79,19 @@ pub enum ExpansionShape {
     /// An inline position (inside a paragraph): only inline content is
     /// allowed; block-level output becomes an error node.
     Inline,
+}
+
+/// Column alignment of a Markdown pipe-table cell.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TableAlignment {
+    /// No explicit alignment.
+    None,
+    /// Left-aligned (`:---`).
+    Left,
+    /// Center-aligned (`:---:`).
+    Center,
+    /// Right-aligned (`---:`).
+    Right,
 }
 
 /// The kind of an unexpanded block, determined at segmentation time.
@@ -133,6 +150,63 @@ pub enum Node {
         message: Option<String>,
         /// The source text that could not be expanded.
         content: String,
+    },
+
+    /// An ATX heading (`#` .. `######`); its children are inline nodes.
+    Heading {
+        /// Heading level, from 1 through 6.
+        level: u8,
+    },
+
+    /// A fenced code block (raw content, never parsed).
+    CodeBlock {
+        /// Language word from the info string, if any.
+        language: Option<String>,
+        /// Raw code content, including trailing newlines from the source.
+        content: String,
+    },
+
+    /// A blockquote containing block-level children.
+    BlockQuote,
+
+    /// A Markdown list. Its children are [`Node::ListItem`] nodes.
+    List {
+        /// Whether this is an ordered list.
+        ordered: bool,
+        /// The starting number of an ordered list (if ordered).
+        start: Option<u64>,
+        /// Whether the list is tight (paragraph wrappers are omitted).
+        tight: bool,
+    },
+
+    /// One item of a Markdown list; its children are block-level nodes.
+    ListItem,
+
+    /// A thematic break / horizontal rule.
+    HorizontalRule,
+
+    /// A GFM pipe table. Its children are [`Node::TableHead`] and an
+    /// optional [`Node::TableBody`].
+    Table {
+        /// Alignment of each column.
+        alignments: Vec<TableAlignment>,
+    },
+
+    /// The header row group of a table; children are `TableRow` nodes.
+    TableHead,
+
+    /// The body row group of a table; children are `TableRow` nodes.
+    TableBody,
+
+    /// One table row; children are `TableCell` nodes.
+    TableRow,
+
+    /// One table cell; children are inline nodes.
+    TableCell {
+        /// Whether this is a header cell (`th` rather than `td`).
+        header: bool,
+        /// Column alignment, if explicitly specified.
+        align: Option<TableAlignment>,
     },
 
     /// A paragraph: the expansion of a natural block. Its children are the

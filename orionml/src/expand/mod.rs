@@ -38,11 +38,11 @@
 //! - `engine`: the expansion loop, node dispatch and tree splicing (depth
 //!   limit included);
 //! - `context`: [`ExpandContext`], the read-only view handed to expanders;
-//! - `document`: the document expander (segmentation);
-//! - `block`: the block expander (natural vs. call dispatch);
+//! - `document`: the document expander (invokes the block parser);
+//! - `block`: the call block expander (registry dispatch);
 //! - `natural`: the natural block expander (parses inline syntax into a
 //!   paragraph);
-//! - `segment`: the document segmentation state machine;
+//! - `segment`: the recursive Markdown/call block parser;
 //! - [`registry`]: the block expander registry (call blocks dispatch by
 //!   template name; unregistered names are routed through the built-in
 //!   `::error` meta-block).

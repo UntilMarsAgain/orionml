@@ -26,11 +26,19 @@
 //! - an `Error` node renders as an inline `<span class="mdpp-inline-error">`
 //!   when it sits in inline content (for example inside a paragraph) and as
 //!   a block diagnostic box otherwise;
+//! - Markdown block nodes render as their HTML equivalents: headings get
+//!   document-level unique slug `id`s, fenced code becomes
+//!   `<pre><code>`, blockquotes/containers render their children, lists
+//!   honour tight/loose and `ol start`, and pipe tables render aligned
+//!   cells;
 //! - block-level nodes (paragraphs, block errors) end with a newline.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
 
 use indextree::NodeId;
 
-use crate::syntax::ast::Node;
+use crate::syntax::ast::{Node, TableAlignment};
 use crate::syntax::tree::Tree;
 
 mod link;
@@ -67,6 +75,7 @@ pub fn render_html_with(tree: &Tree, context: &RenderContext<'_>) -> String {
     let renderer = Renderer {
         tree,
         links: context.links,
+        heading_slugs: RefCell::new(HeadingSlugState::default()),
     };
     renderer.render_children(tree.root, false)
 }
@@ -74,6 +83,13 @@ pub fn render_html_with(tree: &Tree, context: &RenderContext<'_>) -> String {
 struct Renderer<'tree, 'links> {
     tree: &'tree Tree,
     links: Option<&'links dyn LinkResolver>,
+    heading_slugs: RefCell<HeadingSlugState>,
+}
+
+#[derive(Default)]
+struct HeadingSlugState {
+    counts: HashMap<String, usize>,
+    used: HashSet<String>,
 }
 
 impl Renderer<'_, '_> {
@@ -117,11 +133,149 @@ impl Renderer<'_, '_> {
             Node::HardBreak => "<br>\n".to_string(),
             Node::SoftBreak => "\n".to_string(),
             Node::Error { message, content } => render_error(message.as_deref(), content, inline),
+            Node::Heading { level } => self.render_heading(id, *level),
+            Node::CodeBlock { language, content } => {
+                render_code_block(language.as_deref(), content)
+            }
+            Node::BlockQuote => {
+                let inner = self.render_children(id, false);
+                format!("<blockquote>\n{inner}</blockquote>\n")
+            }
+            Node::List {
+                ordered,
+                start,
+                tight,
+            } => self.render_list(id, *ordered, *start, *tight),
+            Node::ListItem => self.render_list_item(id, false),
+            Node::HorizontalRule => "<hr>\n".to_string(),
+            Node::Table { .. } => {
+                let inner = self.render_children(id, false);
+                format!("<table>\n{inner}</table>\n")
+            }
+            Node::TableHead => {
+                let inner = self.render_children(id, false);
+                format!("<thead>\n{inner}</thead>\n")
+            }
+            Node::TableBody => {
+                let inner = self.render_children(id, false);
+                format!("<tbody>\n{inner}</tbody>\n")
+            }
+            Node::TableRow => {
+                let inner = self.render_children(id, false);
+                format!("<tr>\n{inner}</tr>\n")
+            }
+            Node::TableCell { header, align } => {
+                let tag = if *header { "th" } else { "td" };
+                let style = match align {
+                    Some(TableAlignment::Left) => " style=\"text-align:left\"",
+                    Some(TableAlignment::Center) => " style=\"text-align:center\"",
+                    Some(TableAlignment::Right) => " style=\"text-align:right\"",
+                    Some(TableAlignment::None) | None => "",
+                };
+                let inner = self.render_children(id, true);
+                format!("<{tag}{style}>{inner}</{tag}>\n")
+            }
             // These nodes should normally be gone after expansion. If the
             // depth limit left one behind, render its source safely as text.
             Node::UnsegmentedDocument { content } | Node::UnexpandedBlock { content, .. } => {
                 escape_text(content)
             }
+        }
+    }
+
+    fn render_heading(&self, id: NodeId, level: u8) -> String {
+        let text = self.plain_text(id);
+        let slug = self.unique_heading_slug(&text);
+        let inner = self.render_children(id, true);
+        format!(
+            "<h{level} id=\"{}\">{inner}</h{level}>\n",
+            escape_attribute(&slug)
+        )
+    }
+
+    fn unique_heading_slug(&self, text: &str) -> String {
+        let base = slugify(text);
+        let mut state = self.heading_slugs.borrow_mut();
+        let mut count = *state.counts.get(&base).unwrap_or(&0);
+        let mut slug = if count == 0 {
+            base.clone()
+        } else {
+            format!("{base}-{count}")
+        };
+        while state.used.contains(&slug) {
+            count += 1;
+            slug = format!("{base}-{count}");
+        }
+        state.used.insert(slug.clone());
+        state.counts.insert(base, count + 1);
+        slug
+    }
+
+    fn plain_text(&self, id: NodeId) -> String {
+        let Some(node) = self.tree.arena.get(id) else {
+            return String::new();
+        };
+        match node.get() {
+            Node::Text { content } | Node::Code { content } => content.clone(),
+            Node::Image { alt, .. } => alt.clone(),
+            Node::Math { tex, .. } => tex.clone(),
+            Node::HardBreak | Node::SoftBreak => " ".to_string(),
+            Node::Error { content, .. } => content.clone(),
+            _ => {
+                let mut out = String::new();
+                for child in id.children(&self.tree.arena) {
+                    out.push_str(&self.plain_text(child));
+                }
+                out
+            }
+        }
+    }
+
+    fn render_list(&self, id: NodeId, ordered: bool, start: Option<u64>, tight: bool) -> String {
+        let tag = if ordered { "ol" } else { "ul" };
+        let start_attr = if ordered {
+            start
+                .filter(|start| *start != 1)
+                .map(|start| format!(" start=\"{start}\""))
+                .unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let mut inner = String::new();
+        for child in id.children(&self.tree.arena) {
+            if matches!(
+                self.tree.arena.get(child).map(|node| node.get()),
+                Some(Node::ListItem)
+            ) {
+                inner.push_str(&self.render_list_item(child, tight));
+            } else {
+                inner.push_str(&self.render_node(child, false));
+            }
+        }
+        format!("<{tag}{start_attr}>\n{inner}</{tag}>\n")
+    }
+
+    fn render_list_item(&self, id: NodeId, tight: bool) -> String {
+        let mut inner = String::new();
+        for child in id.children(&self.tree.arena) {
+            if tight
+                && matches!(
+                    self.tree.arena.get(child).map(|node| node.get()),
+                    Some(Node::Paragraph)
+                )
+            {
+                inner.push_str(&self.render_children(child, true));
+            } else {
+                if tight && !inner.is_empty() && !inner.ends_with('\n') {
+                    inner.push('\n');
+                }
+                inner.push_str(&self.render_node(child, false));
+            }
+        }
+        if !tight && inner.contains('\n') {
+            format!("<li>\n{inner}</li>\n")
+        } else {
+            format!("<li>{inner}</li>\n")
         }
     }
 
@@ -229,6 +383,35 @@ fn render_math(tex: &str, display: bool) -> String {
         escape_attribute(tex),
         escape_text(tex)
     )
+}
+
+/// Renders a fenced code block.
+fn render_code_block(language: Option<&str>, content: &str) -> String {
+    let class = language
+        .filter(|language| !language.is_empty())
+        .map(|language| format!(" class=\"language-{}\"", escape_attribute(language)))
+        .unwrap_or_default();
+    format!("<pre><code{class}>{}</code></pre>\n", escape_text(content))
+}
+
+/// Generates a heading slug from its plain-text content.
+fn slugify(text: &str) -> String {
+    let mut slug = String::new();
+    for ch in text.chars() {
+        if ch.is_alphanumeric() {
+            for lower in ch.to_lowercase() {
+                slug.push(lower);
+            }
+        } else if !slug.ends_with('-') {
+            slug.push('-');
+        }
+    }
+    let trimmed = slug.trim_matches('-');
+    if trimmed.is_empty() {
+        "section".to_string()
+    } else {
+        trimmed.to_string()
+    }
 }
 
 /// Renders an error node in its inline or block form according to its

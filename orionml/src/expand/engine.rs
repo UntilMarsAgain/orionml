@@ -98,10 +98,7 @@ pub(super) fn expand_node_with_env(
     // Dispatch by kind: the expander only reads the tree and returns the
     // payloads of the replacement nodes.
     let produced: Vec<Fragment> = match node.get() {
-        Node::UnsegmentedDocument { .. } => expand_document(&ctx)
-            .into_iter()
-            .map(Fragment::leaf)
-            .collect(),
+        Node::UnsegmentedDocument { .. } => expand_document(&ctx),
         Node::UnexpandedBlock {
             kind: BlockKind::Natural,
             expected,
