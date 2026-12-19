@@ -28,7 +28,7 @@ use std::collections::VecDeque;
 
 use indextree::{Arena, NodeId};
 
-use crate::ast::Node;
+use crate::ast::{BlockKind, Node};
 use crate::tree::Tree;
 
 /// Read-only view handed to every expander.
@@ -99,57 +99,152 @@ fn replace(tree: &mut Tree, id: NodeId, produced: Vec<Node>) -> Vec<NodeId> {
     created
 }
 
-/// Document expander: segments the document into unexpanded blocks.
+/// Document expander: segments the document into blocks.
 ///
-/// Segmentation rule (current, minimal): blank lines separate blocks; each
-/// maximal run of non-blank lines becomes one unexpanded block whose
-/// content is exactly its slice of the document's text. Blank lines
-/// themselves produce no node. Once block kinds exist, this rule will be
-/// refined (e.g. a heading or a list marker starts a new block regardless
-/// of surrounding blank lines).
+/// # Segmentation rules
+///
+/// - A **blank line** is a line without any visible character (a line of
+///   only spaces/tabs counts). Blank lines separate blocks and never
+///   produce a node of their own;
+/// - A maximal run of non-blank lines forms one **natural block**
+///   ([`BlockKind::Natural`]);
+/// - A **call block** ([`BlockKind::Call`]) starts at a line whose first
+///   non-whitespace characters are `::` (after the line's leading
+///   whitespace). The number of leading whitespace characters on that
+///   line is the block's base indentation; every following line indented
+///   *strictly* deeper than the base belongs to the call block;
+/// - A call block interrupts a natural run regardless of blank lines;
+/// - Blank lines *inside* a call block belong to it only if a later
+///   content line still qualifies (indentation > base). Blank lines
+///   followed by a non-qualifying content line -- or by the end of the
+///   document -- do not belong to it.
 fn expand_document(ctx: &ExpandContext) -> Vec<Node> {
     let Some(Node::UnsegmentedDocument { content }) = ctx.arena.get(ctx.id).map(|n| n.get()) else {
         return Vec::new();
     };
 
-    let mut blocks = Vec::new();
-    // Byte offset of the first line of the current non-blank run.
-    let mut run_start: Option<usize> = None;
-    // Byte offset of the start of the line currently being scanned.
-    let mut offset = 0usize;
+    segment(content)
+}
 
-    // The content is preprocessed (LF-only), so every line except possibly
-    // the last ends with '\n'; `split_inclusive` keeps the terminators, so
-    // byte offsets stay exact.
+/// The segmentation state machine: one pass over the lines of `content`,
+/// producing blocks in source order.
+///
+/// The content is preprocessed (LF-only), so every line except possibly
+/// the last ends with `\n`; `split_inclusive` keeps the terminators, so
+/// byte offsets stay exact.
+fn segment(content: &str) -> Vec<Node> {
+    let mut blocks: Vec<Node> = Vec::new();
+
+    // Byte span of the current natural run, if any: `(start, end)`, where
+    // `end` is just past the last non-blank line of the run. Blank lines
+    // are separators only: they extend nothing and join no block.
+    let mut natural: Option<(usize, usize)> = None;
+
+    // An open call block: `(start, base_indent, end)`.
+    //
+    // `start` is the byte offset of the `::` line, `base_indent` its
+    // leading whitespace count, and `end` the byte offset just past the
+    // last line *committed* to the block -- the `::` line itself,
+    // extended by every qualifying content line. Blank lines join the
+    // block implicitly: they are covered when a later qualifying line
+    // pushes `end` past them, and fall off when none does.
+    let mut call: Option<(usize, usize, usize)> = None;
+
+    let mut offset = 0usize;
     for line in content.split_inclusive('\n') {
         let text = line.strip_suffix('\n').unwrap_or(line);
+        let line_end = offset + line.len();
         let blank = text.trim().is_empty();
-        match (run_start, blank) {
-            (None, false) => run_start = Some(offset),
-            (Some(start), true) => {
-                blocks.push(Node::UnexpandedBlock {
-                    content: content[start..offset].to_string(),
-                });
-                run_start = None;
+        let indent = indent_width(text);
+
+        match call {
+            // Inside a call block.
+            Some((start, base, end)) => {
+                if blank {
+                    // Tentatively inside: committed only if a later
+                    // content line qualifies.
+                } else if indent > base {
+                    // Qualifying content line: extends the block, and
+                    // with it any blank lines before it.
+                    call = Some((start, base, line_end));
+                } else {
+                    // Non-qualifying content line: the call block ends
+                    // here; blank lines between `end` and this line do
+                    // not belong to it. This line starts something new.
+                    blocks.push(Node::UnexpandedBlock {
+                        kind: BlockKind::Call,
+                        content: content[start..end].to_string(),
+                    });
+                    call = None;
+                    if is_call_header(text) {
+                        call = Some((offset, indent, line_end));
+                    } else {
+                        natural = Some((offset, line_end));
+                    }
+                }
             }
-            _ => {}
+            // Between blocks.
+            None => {
+                if blank {
+                    // Pure separator: produces no node.
+                } else if is_call_header(text) {
+                    // A call block interrupts any open natural run,
+                    // regardless of blank lines.
+                    if let Some((start, end)) = natural.take() {
+                        blocks.push(Node::UnexpandedBlock {
+                            kind: BlockKind::Natural,
+                            content: content[start..end].to_string(),
+                        });
+                    }
+                    call = Some((offset, indent, line_end));
+                } else {
+                    // Natural content line: starts or continues the run.
+                    match natural {
+                        Some((start, _)) => natural = Some((start, line_end)),
+                        None => natural = Some((offset, line_end)),
+                    }
+                }
+            }
         }
-        offset += line.len();
+
+        offset = line_end;
     }
-    if let Some(start) = run_start {
+
+    // End of content: flush whatever is still open. Trailing blank lines
+    // produce nothing.
+    if let Some((start, _, end)) = call {
         blocks.push(Node::UnexpandedBlock {
-            content: content[start..].to_string(),
+            kind: BlockKind::Call,
+            content: content[start..end].to_string(),
+        });
+    }
+    if let Some((start, end)) = natural {
+        blocks.push(Node::UnexpandedBlock {
+            kind: BlockKind::Natural,
+            content: content[start..end].to_string(),
         });
     }
 
     blocks
 }
 
+/// Whether a line (without its terminator) is a call block header: its
+/// first non-whitespace characters are `::`.
+fn is_call_header(text: &str) -> bool {
+    text.trim_start().starts_with("::")
+}
+
+/// The indentation width of a line: the number of leading whitespace
+/// characters.
+fn indent_width(text: &str) -> usize {
+    text.chars().take_while(|c| c.is_whitespace()).count()
+}
+
 /// Block expander: dispatches the block by its kind and expands it one
 /// level.
 ///
-/// TODO: once block kinds exist, dispatch to the matching block expander
-/// here.
+/// TODO: dispatch on `BlockKind` (`Natural` / `Call`) once block
+/// expansion is designed.
 fn expand_block(_ctx: &ExpandContext) -> Vec<Node> {
     todo!()
 }

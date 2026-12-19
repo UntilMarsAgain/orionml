@@ -16,6 +16,11 @@
 //! - `UnexpandedBlock`: a block that has not been expanded yet, waiting for
 //!   the block expander to dispatch it.
 //!
+//! Blocks come in two kinds ([`BlockKind`]), determined when the document
+//! expander segments the document: natural blocks (ordinary text) and call
+//! blocks (template invocations, starting with `::` and possibly carrying
+//! an indented body).
+//!
 //! # Content ownership
 //!
 //! Nodes carry their own content (`String`), not line indices or offsets
@@ -34,6 +39,19 @@
 //! cover; synthesized nodes will hold the text produced by expansion.
 //! Line-based tools (`lines` module) remain available for line-oriented
 //! recognition and diagnostics, but are not the unit of storage.
+
+/// The kind of an unexpanded block, determined at segmentation time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BlockKind {
+    /// A natural block: ordinary prose/text; a maximal run of non-blank
+    /// lines (a blank line being a line without any visible character).
+    Natural,
+
+    /// A call block: invokes templates etc. Starts at a line whose first
+    /// non-whitespace characters are `::`; every following line indented
+    /// strictly deeper than that line's leading whitespace belongs to it.
+    Call,
+}
 
 /// A syntax tree node (the payload stored on an `indextree` tree node).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,6 +72,9 @@ pub enum Node {
     /// expanding it one level may produce new unexpanded blocks or
     /// unsegmented documents.
     UnexpandedBlock {
+        /// What kind of block this is (natural vs. call), as determined at
+        /// segmentation time.
+        kind: BlockKind,
         /// The text this block covers.
         content: String,
     },
