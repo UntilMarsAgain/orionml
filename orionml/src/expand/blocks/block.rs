@@ -9,7 +9,7 @@ use crate::syntax::ast::{BlockKind, ExpansionShape, Node};
 use crate::syntax::call::{CallArg, CallHeader};
 use crate::syntax::scope::Value;
 
-use super::context::ExpandContext;
+use super::super::ExpandContext;
 
 /// Block expander: expands a call block one level.
 ///
@@ -17,7 +17,7 @@ use super::context::ExpandContext;
 /// registered expander is looked up in the context's registry and invoked,
 /// with registered expanders sharing this function's signature. Unregistered
 /// names are routed through the built-in `::error` meta-block.
-pub(super) fn expand_block(ctx: &ExpandContext) -> Vec<Node> {
+pub(crate) fn expand_block(ctx: &ExpandContext) -> Vec<Node> {
     let Some(Node::UnexpandedBlock {
         kind: BlockKind::Call(header),
         content,

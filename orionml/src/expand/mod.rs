@@ -35,31 +35,23 @@
 //!
 //! Submodules:
 //!
-//! - `engine`: the expansion loop, node dispatch and tree splicing (depth
-//!   limit included);
-//! - `context`: [`ExpandContext`], the read-only view handed to expanders;
-//! - `document`: the document expander (invokes the block parser);
-//! - `block`: the call block expander (registry dispatch);
-//! - `natural`: the natural block expander (parses inline syntax into a
-//!   paragraph);
+//! - `engine`: the expansion loop, node dispatch, tree splicing (depth
+//!   limit included), the read-only [`ExpandContext`] and shape alignment;
+//! - `blocks`: the document/natural/call block expanders;
 //! - `segment`: the recursive Markdown/call block parser;
 //! - [`registry`]: the block expander registry (call blocks dispatch by
 //!   template name; unregistered names are routed through the built-in
 //!   `::error` meta-block).
 
-mod block;
-mod context;
-mod document;
+mod blocks;
 mod engine;
-mod natural;
 pub mod registry;
 mod segment;
-mod shape;
 
-pub use context::ExpandContext;
 #[cfg(test)]
 pub(crate) use engine::expand_tree;
 pub(crate) use engine::expand_tree_with_env;
+pub use engine::ExpandContext;
 pub use engine::{expand, DEFAULT_MAX_DEPTH};
 
 #[cfg(test)]

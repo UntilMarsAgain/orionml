@@ -5,7 +5,7 @@ use indextree::{Arena, NodeId};
 use crate::syntax::ast::Node;
 use crate::syntax::scope::ExpansionEnv;
 
-use super::registry::ExpanderRegistry;
+use crate::expand::registry::ExpanderRegistry;
 
 /// Read-only view handed to every expander.
 ///

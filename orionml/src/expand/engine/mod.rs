@@ -10,12 +10,14 @@ use crate::syntax::ast::{BlockKind, Fragment, Node};
 use crate::syntax::scope::{ExpansionEnv, Scope};
 use crate::syntax::tree::Tree;
 
-use super::block::expand_block;
-use super::context::ExpandContext;
-use super::document::expand_document;
-use super::natural::expand_natural;
+use super::blocks::{expand_block, expand_document, expand_natural};
 use super::registry::ExpanderRegistry;
-use super::shape::align_result;
+
+mod context;
+mod shape;
+
+pub use context::ExpandContext;
+pub(super) use shape::align_result;
 
 /// The default maximum expansion depth.
 pub const DEFAULT_MAX_DEPTH: usize = 64;

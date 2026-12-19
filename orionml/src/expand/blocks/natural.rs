@@ -6,12 +6,12 @@ use crate::syntax::ast::{Fragment, Node};
 use crate::syntax::inline::parse_inline_with_scope;
 use crate::syntax::scope::{parse_placeholder_body, ExpansionEnv};
 
-use super::context::ExpandContext;
+use super::super::ExpandContext;
 
 /// Natural block expander: expands a natural block one level into a
 /// [`Node::Paragraph`] whose children are the parsed inline nodes, or a
 /// block splice when the whole block is a single placeholder.
-pub(super) fn expand_natural(ctx: &ExpandContext) -> Vec<Fragment> {
+pub(crate) fn expand_natural(ctx: &ExpandContext) -> Vec<Fragment> {
     let Some(Node::UnexpandedBlock { content, .. }) = ctx.arena.get(ctx.id).map(|n| n.get()) else {
         return Vec::new();
     };

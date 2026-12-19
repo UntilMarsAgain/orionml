@@ -34,7 +34,7 @@ enum ActualShape {
 }
 
 /// Aligns an expander's output with the shape expected at its position.
-pub(super) fn align_result(
+pub(crate) fn align_result(
     produced: Vec<Fragment>,
     expected: ExpansionShape,
     source: &str,
