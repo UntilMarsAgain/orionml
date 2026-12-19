@@ -1,3 +1,3 @@
 fn main() {
-    orionml::greet();
+    // TODO: CLI entry point -- read file/stdin -> preprocess -> parse -> render.
 }

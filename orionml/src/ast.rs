@@ -1,0 +1,60 @@
+//! Syntax tree node definitions.
+//!
+//! The tree structure itself (parent-child and sibling relationships) is
+//! provided by `indextree`: nodes are stored in an `indextree::Arena` and
+//! identified by `indextree::NodeId`. This module defines the payload stored
+//! on each tree node, i.e. its semantic role.
+//!
+//! At this stage only three node kinds are kept, corresponding to the three
+//! roles in the expansion pipeline:
+//!
+//! - `Root`: the root node, the structural entry point of the tree;
+//! - `UnsegmentedDocument`: a document that has not been segmented yet,
+//!   waiting for the document expander to split it into blocks; the whole
+//!   source starts out as one such node and is the first node in the
+//!   expansion queue;
+//! - `UnexpandedBlock`: a block that has not been expanded yet, waiting for
+//!   the block expander to dispatch it.
+//!
+//! # Content ownership
+//!
+//! Nodes carry their own content (`String`), not line indices or offsets
+//! into some external buffer. Rationale:
+//!
+//! - The grammar allows blocks within blocks (and potentially blocks that
+//!   start or end mid-line), so lines are not a safe minimum unit;
+//! - Expansion produces synthesized content (e.g. re-parsed template
+//!   output) that exists in no source line at all -- a node referencing
+//!   external text could not represent it;
+//! - With owned content, a node is self-contained: nested blocks are just
+//!   substrings of their parent's content, and expansion output becomes
+//!   ordinary nodes indistinguishable from source-derived ones.
+//!
+//! Source-derived nodes hold a copy of the (preprocessed) source text they
+//! cover; synthesized nodes will hold the text produced by expansion.
+//! Line-based tools (`lines` module) remain available for line-oriented
+//! recognition and diagnostics, but are not the unit of storage.
+
+/// A syntax tree node (the payload stored on an `indextree` tree node).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Node {
+    /// The root node: the structural entry point of the whole syntax tree.
+    /// The whole source document is carried by an `UnsegmentedDocument`
+    /// node underneath it, which is what the expansion queue starts from.
+    Root,
+
+    /// An unsegmented document: not yet split into blocks; the document
+    /// expander splits it into unexpanded blocks.
+    UnsegmentedDocument {
+        /// The text this document covers.
+        content: String,
+    },
+
+    /// An unexpanded block: waiting for the block expander to dispatch it;
+    /// expanding it one level may produce new unexpanded blocks or
+    /// unsegmented documents.
+    UnexpandedBlock {
+        /// The text this block covers.
+        content: String,
+    },
+}
