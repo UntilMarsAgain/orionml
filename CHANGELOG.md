@@ -1,5 +1,9 @@
 # 0.1.0-alpha.2
 - Switched CLI argument parsing to clap.
+- Added the `Rendered` render product with resource collection (`styles`, `scripts`, `assets`), outline, feature flags and problem counts.
+- Added built-in content and resource blocks: code, mermaid, math, demo, image, video, audio, css, js, html and ignore-heading.
+- Added whitelist HTML sanitization with `<markdown>` slots, CSS/JS escaping, script extraction and linked/inline resource modes.
+- Added deferred variant-scoped CSS/JS placeholders and expanded the default stylesheet for content blocks and media.
 - Added 10 core meta-templates: element, style, text, inline, if, each, rows, problem, guard, variants.
 - Replaced the built-in `::error` meta-block with the `::problem` diagnostic primitive.
 - Ported 21 standard built-in templates: callout, note, tip, warning, danger, error, aside, banner, hatnote, quote, title, small, signature, indent, fold, flatlist, columns, fields, tabs, theme, navbox.

@@ -166,3 +166,84 @@ fn invalid_definitions_fail() {
     assert_eq!(duplicate.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&duplicate.stderr).contains("duplicate template variable"));
 }
+
+#[test]
+fn collected_page_resources_are_assembled_for_fragments_and_full_pages() {
+    let source = concat!(
+        "::css:\n  .x { color: red; }\n\n",
+        "正文\n\n",
+        "::js:\n  console.log(1)\n",
+    );
+    let mut child = bin()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn orionml");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(source.as_bytes())
+        .expect("write stdin");
+    let output = child.wait_with_output().expect("wait for orionml");
+    assert!(output.status.success());
+    let html = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    assert!(
+        html.starts_with("<style>\n.x { color: red; }\n</style>\n"),
+        "{html}"
+    );
+    assert!(html.contains("<p>正文</p>\n"), "{html}");
+    assert!(html.ends_with("</script>\n"), "{html}");
+    assert!(html.contains("console.log(1)"), "{html}");
+
+    let mut child = bin()
+        .arg("--full")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn orionml");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(source.as_bytes())
+        .expect("write stdin");
+    let output = child.wait_with_output().expect("wait for orionml");
+    assert!(output.status.success());
+    let html = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    let head_end = html.find("</head>").expect("head");
+    let body_start = html.find("<body>").expect("body");
+    assert!(html[..head_end].contains(".x { color: red; }"), "{html}");
+    assert!(html[body_start..].contains("console.log(1)"), "{html}");
+    assert!(!html[body_start..].contains("<style>"), "{html}");
+}
+
+#[test]
+fn nested_demo_uses_cli_global_definitions() {
+    let mut child = bin()
+        .args(["-D", "version=1.2.3"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn orionml");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(b"::demo:\n  **{{version}}**\n")
+        .expect("write stdin");
+    let output = child.wait_with_output().expect("wait for orionml");
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let html = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    assert!(
+        html.contains("&lt;strong&gt;1.2.3&lt;/strong&gt;"),
+        "{html}"
+    );
+}

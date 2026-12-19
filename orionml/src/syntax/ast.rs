@@ -24,6 +24,8 @@
 //!   `CodeBlock`, `BlockQuote`, `List`, `ListItem`, `HorizontalRule`, and
 //!   the table family (`Table`, `TableHead`, `TableBody`, `TableRow`,
 //!   `TableCell`). Containers carry their block children as tree children.
+//! - Built-in content and resource nodes produced by `::code`, `::mermaid`,
+//!   `::math`, `::demo`, `::css`, `::js` and `::html`.
 //!
 //! Inline nodes (produced by the natural block expander or inline block
 //! parsers; terminal, nested through `indextree` children):
@@ -173,6 +175,69 @@ pub enum Node {
         language: Option<String>,
         /// Raw code content, including trailing newlines from the source.
         content: String,
+    },
+
+    /// A `::code` template block with optional line numbers, highlights,
+    /// folding and a source link.
+    CodeTemplate {
+        /// Language word for the `language-*` class (empty for none).
+        language: String,
+        /// Explicit `lines=` state, if the parameter was given.
+        lines: Option<bool>,
+        /// Starting display line number from `start=`, if given.
+        line_start: Option<usize>,
+        /// Normalized highlight ranges from `highlight=`, if given.
+        highlight: Option<String>,
+        /// Fold state: `Some(false)` closed, `Some(true)` open.
+        fold: Option<bool>,
+        /// Optional source URL.
+        source: Option<String>,
+        /// Link text for the source URL.
+        source_text: String,
+        /// Raw code content.
+        content: String,
+    },
+
+    /// A `::mermaid` diagram source block.
+    Mermaid {
+        /// Trimmed mermaid source.
+        source: String,
+    },
+
+    /// A `::math` display formula block.
+    MathBlock {
+        /// Trimmed TeX source.
+        tex: String,
+    },
+
+    /// A `::demo` block: its body is rendered and shown as HTML source.
+    Demo {
+        /// Source body to render at render time.
+        content: String,
+    },
+
+    /// A `::css` block collecting a page-level style.
+    CssResource {
+        /// Sanitized CSS text.
+        content: String,
+    },
+
+    /// A `::js` block collecting a page-level script.
+    JsResource {
+        /// Raw JavaScript content (escaped when registered).
+        content: String,
+        /// Whether the script uses the `once` activation policy.
+        once: bool,
+    },
+
+    /// A `::html` block with controlled raw HTML output.
+    HtmlBlock {
+        /// Raw HTML source to sanitize or emit.
+        content: String,
+        /// Whether trusted raw HTML/script mode was requested.
+        js: bool,
+        /// Whether extracted scripts use the `once` policy.
+        once: bool,
     },
 
     /// A blockquote containing block-level children.

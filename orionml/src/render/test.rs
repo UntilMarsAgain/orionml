@@ -378,3 +378,531 @@ fn table_body_rows_stop_at_new_blocks() {
         )
     );
 }
+
+use crate::render::{render as render_report, render_with, AssetKind};
+
+#[test]
+fn rendered_collects_resources_outline_features_and_problems() {
+    let source = concat!(
+        "# Hello\n\n## Sub\n\n",
+        "::element data-mdpp-no-outline:\n  ## Hidden\n\n",
+        "```rust\nx\n```\n\n",
+        "$y$\n\n",
+        "::mermaid:\n  graph TD;\n    A-->B;\n\n",
+        "::math:\n  x^2\n\n",
+        "::css:\n  .a { color: red; }\n\n",
+        "::css:\n  .a { color: red; }\n\n",
+        "::js:\n  console.log(1)\n\n",
+        "::js:\n  console.log(1)\n\n",
+        "::missing:\n\n",
+        "::problem name=x why=bad:\n",
+    );
+    let tree = parse(source);
+    let rendered = render_report(&tree);
+
+    assert_eq!(rendered.title(), Some("Hello"));
+    assert_eq!(
+        rendered
+            .outline
+            .iter()
+            .map(|heading| (heading.level, heading.text.as_str()))
+            .collect::<Vec<_>>(),
+        vec![(1, "Hello"), (2, "Sub")]
+    );
+    assert_eq!(rendered.styles, vec![".a { color: red; }"]);
+    assert_eq!(rendered.scripts.len(), 1);
+    assert!(
+        rendered.scripts[0].contains("console.log(1)"),
+        "{:?}",
+        rendered.scripts
+    );
+    assert!(rendered.scripts[0].contains("data-mdpp-mode=\"inline\""));
+    assert_eq!(rendered.assets.len(), 1);
+    assert_eq!(rendered.assets[0].kind, AssetKind::Js);
+    assert_eq!(rendered.assets[0].content, "console.log(1)");
+    assert!(rendered.features.highlight);
+    assert!(rendered.features.math);
+    assert!(rendered.features.mermaid);
+    assert_eq!(rendered.problems.unknown, 1);
+    assert_eq!(rendered.problems.misused, 1);
+    assert!(!rendered.html.contains("<style>"), "{}", rendered.html);
+    assert!(!rendered.html.contains("<script"), "{}", rendered.html);
+    let combined = rendered.html_with_styles();
+    assert!(combined.starts_with("<style>\n.a { color: red; }\n</style>\n"));
+    assert!(combined.ends_with("</script>\n"));
+}
+
+#[test]
+fn css_and_js_substitute_placeholders_sanitize_and_escape() {
+    let html = render_html(&parse(
+        "::css color=red:\n  .a { color: {{color}}; content: \"</style><p>x</p>\"; }\n",
+    ));
+    assert!(
+        html.contains(".a { color: red; content: \"<p>x</p>\"; }"),
+        "{html}"
+    );
+    assert_eq!(html.matches("</style>").count(), 1, "{html}");
+
+    let html = render_html(&parse(
+        "::js:\n  const a = \"</script>\"; const b = \"</SCRIPT>\";\n",
+    ));
+    assert!(html.contains("const a = \"<\\/script>\";"), "{html}");
+    assert!(html.contains("const b = \"<\\/SCRIPT>\";"), "{html}");
+    assert_eq!(
+        html.matches("</script>").count(),
+        1,
+        "only the resource wrapper closes: {html}"
+    );
+
+    let empty = render_report(&parse("::css:\n  \n"));
+    assert!(empty.styles.is_empty());
+    let error = render_html(&parse("::css:\n  a { color: {{missing}}; }\n"));
+    assert!(error.contains("mdpp-template--problem"), "{error}");
+    assert!(error.contains("missing"), "{error}");
+}
+
+#[test]
+fn linked_asset_mode_emits_links_and_assets() {
+    let context = RenderContext::new().with_asset_prefix("assets");
+    let rendered = render_with(&parse("::js:\n  x()\n\n::js:\n  x()\n"), &context);
+    assert_eq!(rendered.assets.len(), 1);
+    assert_eq!(rendered.scripts.len(), 1);
+    assert!(
+        rendered.scripts[0].contains("src=\"assets/mdpp-"),
+        "{:?}",
+        rendered.scripts
+    );
+    assert!(
+        rendered.scripts[0].contains(".js\""),
+        "{:?}",
+        rendered.scripts
+    );
+    assert_eq!(
+        rendered.assets[0].file_name(),
+        rendered.scripts[0]
+            .split("src=\"assets/")
+            .nth(1)
+            .unwrap()
+            .split('"')
+            .next()
+            .unwrap()
+    );
+}
+
+#[test]
+fn variant_scopes_emit_deferred_css_and_js_placeholders() {
+    let rendered = render_report(&parse(concat!(
+        "::tabs:\n",
+        "  [甲]\n",
+        "    ::css:\n",
+        "      .tab-a { color: red; }\n",
+        "    ::js once:\n",
+        "      console.log(\"甲\");\n",
+        "    甲文\n",
+        "  [乙]\n",
+        "    乙文\n",
+    )));
+    assert!(rendered.styles.is_empty(), "{:?}", rendered.styles);
+    assert!(rendered.scripts.is_empty(), "{:?}", rendered.scripts);
+    assert!(
+        rendered.html.contains("data-mdpp-asset=\"css\""),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains("data-mdpp-group=\"tabs-1\""),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains("data-mdpp-value=\"0\""),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains("data-mdpp-key=\"tabs-1:0:css:"),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains("data-mdpp-asset=\"js\""),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains("data-mdpp-once=\"once\""),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains(".tab-a { color: red; }"),
+        "{}",
+        rendered.html
+    );
+}
+
+#[test]
+fn code_template_renders_hints_folding_and_source_links() {
+    let html = render_html(&parse(concat!(
+        "::code lang=rust lines=on start=10 highlight=\"10-11, 12\" fold=open ",
+        "source=https://example.com/a.rs source-text=源码:\n",
+        "  fn main() {}\n",
+        "  // 注释\n",
+        "  // 三\n",
+    )));
+    assert!(html.contains("<figure class=\"mdpp-code\">"), "{html}");
+    assert!(
+        html.contains("<figcaption class=\"mdpp-code__head\">"),
+        "{html}"
+    );
+    assert!(html.contains("mdpp-code__title\">代码</span>"), "{html}");
+    assert!(
+        html.contains("href=\"https://example.com/a.rs\" target=\"_blank\" rel=\"noopener noreferrer\">源码</a>"),
+        "{html}"
+    );
+    assert!(
+        html.contains("<details class=\"mdpp-code__fold\" open=\"open\"><summary class=\"mdpp-code__summary\">查看代码</summary>"),
+        "{html}"
+    );
+    assert!(
+        html.contains(
+            "<pre class=\"mdpp-template-code\" data-mdpp-lines=\"on\" data-mdpp-line-start=\"10\" data-mdpp-highlight=\"10-11,12\"><code class=\"language-rust\">"
+        ),
+        "{html}"
+    );
+    assert!(html.contains("fn main() {}"), "{html}");
+    assert!(html.contains("// 三"), "{html}");
+
+    let closed = render_html(&parse("::code fold=on:\n  x\n"));
+    assert!(
+        closed.contains("<details class=\"mdpp-code__fold\">"),
+        "{closed}"
+    );
+    assert!(!closed.contains("open=\"open\""), "{closed}");
+    let plain = render_html(&parse("::code lines=on:\n  **not bold**\n"));
+    assert!(!plain.contains("<figure"), "{plain}");
+    assert!(plain.contains("**not bold**"), "{plain}");
+    assert!(!plain.contains("<strong>"), "{plain}");
+    let literal = render_html(&parse("::code:\n  fn main() {}\n"));
+    assert_eq!(
+        literal,
+        "<pre class=\"mdpp-template-code\"><code>fn main() {}</code></pre>\n"
+    );
+}
+
+#[test]
+fn code_template_rejects_invalid_parameters() {
+    for (source, needle) in [
+        ("::code fold=maybe:\n  a\n", "fold="),
+        ("::code source=javascript:alert(1):\n  a\n", "source="),
+        ("::code source=\"\":\n  a\n", "source="),
+        ("::code source-text=源码:\n  a\n", "source-text="),
+        ("::code lines=maybe:\n  a\n", "lines="),
+        ("::code start=0:\n  a\n", "start="),
+        ("::code lines=off start=2:\n  a\n", "start="),
+        ("::code highlight=\"\":\n  a\n", "highlight="),
+        ("::code highlight=1,,2:\n  a\n", "highlight="),
+        ("::code highlight=0-1:\n  a\n", "highlight="),
+        ("::code highlight=2-1:\n  a\n", "highlight="),
+        ("::code highlight=5:\n  a\n", "highlight="),
+    ] {
+        let html = render_html(&parse(source));
+        assert!(
+            html.contains("mdpp-template--problem"),
+            "{source:?}: {html}"
+        );
+        assert!(html.contains(needle), "{source:?}: {html}");
+    }
+}
+
+#[test]
+fn mermaid_math_and_demo_render_and_validate() {
+    let mermaid = render_html(&parse(
+        "::mermaid:\n  graph TD;\n    A[开始] --> B{行不行}\n",
+    ));
+    assert!(
+        mermaid.contains("<div class=\"mdpp-diagram\">"),
+        "{mermaid}"
+    );
+    assert!(
+        mermaid.contains("data-mdpp-source=\"graph TD;\n  A[开始] --&gt; B{行不行}\""),
+        "{mermaid}"
+    );
+    assert!(!mermaid.contains("<b>"), "{mermaid}");
+    assert!(render_html(&parse("::mermaid:\n")).contains("里面还没有图"));
+
+    let math = render_html(&parse("::math:\n  \\frac{a}{b} = c_1 * d\n"));
+    assert!(
+        math.contains("class=\"mdpp-math mdpp-math--display\""),
+        "{math}"
+    );
+    assert!(
+        math.contains("data-mdpp-tex=\"\\frac{a}{b} = c_1 * d\""),
+        "{math}"
+    );
+    assert!(!math.contains("<em>"), "{math}");
+    assert!(render_html(&parse("::math:\n")).contains("里面还没有公式"));
+
+    let demo = render_html(&parse("::demo:\n  **粗** 与 `代码`\n"));
+    assert!(
+        demo.contains("<pre class=\"mdpp-template-code\"><code class=\"language-html\">&lt;p&gt;&lt;strong&gt;粗&lt;/strong&gt; 与 &lt;code&gt;代码&lt;/code&gt;&lt;/p&gt;</code></pre>"),
+        "{demo}"
+    );
+    assert!(!demo.contains("<strong>粗</strong>"), "{demo}");
+
+    let nested = render_html(&parse("::demo:\n  ::note:\n    框里的话\n"));
+    assert!(!nested.contains("<div class=\"mdpp-callout"), "{nested}");
+    assert!(
+        nested.contains("mdpp-callout mdpp-callout--note"),
+        "{nested}"
+    );
+    assert!(render_html(&parse("::demo:\n")).contains("::demo 要演示点东西"));
+}
+
+#[test]
+fn nested_rendering_uses_parser_configuration_and_shared_resources() {
+    let mut parser = crate::Parser::new();
+    parser.define_variable("name", "Orion").unwrap();
+    let tree = parser.parse("::demo:\n  **{{name}}**\n");
+    let rendered = render_with(&tree, &RenderContext::new().with_parser(parser));
+    assert!(
+        rendered.html.contains("&lt;strong&gt;Orion&lt;/strong&gt;"),
+        "{}",
+        rendered.html
+    );
+
+    let rendered = render_report(&parse(concat!(
+        "::html:\n",
+        "  <div><markdown>**粗** 与 ::css:\n\n",
+        "  .nested { color: red; }\n",
+        "  </markdown></div>\n",
+    )));
+    assert!(
+        rendered.html.contains("<strong>粗</strong>"),
+        "{}",
+        rendered.html
+    );
+}
+
+#[test]
+fn image_video_and_audio_render_expected_markup() {
+    let image = render_html(&parse(
+        "::image src=/img/a.png alt=示意图 width=320 height=200 caption=图注:\n",
+    ));
+    assert!(
+        image.contains("<figure class=\"mdpp-image mdpp-image--center\">"),
+        "{image}"
+    );
+    assert!(
+        image.contains("<img src=\"/img/a.png\" alt=\"示意图\" loading=\"lazy\" style=\"max-width: 320px;max-height: 200px;\">"),
+        "{image}"
+    );
+    assert!(image.contains("<figcaption>图注</figcaption>"), "{image}");
+
+    let from_body = render_html(&parse("::image src=/x.svg:\n  第一行\n  第二行\n"));
+    assert!(
+        from_body.contains("<figcaption>第一行 第二行</figcaption>"),
+        "{from_body}"
+    );
+    let no_caption = render_html(&parse("::image src=/x.svg:\n"));
+    assert!(!no_caption.contains("<figcaption>"), "{no_caption}");
+    let sneaky = render_html(&parse(
+        "::image src=/x.svg width=\"1px; background: url(//evil)\":\n",
+    ));
+    assert!(!sneaky.contains("style="), "{sneaky}");
+
+    let inline = render_html(&parse("::image src=/i.svg mode=inline alt=星标:\n"));
+    assert!(inline.contains(
+        "<img class=\"mdpp-image mdpp-image--inline\" src=\"/i.svg\" alt=\"星标\" loading=\"lazy\">"
+    ), "{inline}");
+    assert!(!inline.contains("<figure"), "{inline}");
+    assert!(!inline.contains("<figcaption"), "{inline}");
+
+    let video = render_html(&parse(
+        "::video src=/v.mp4 width=480 mode=right:\n  视频说明\n",
+    ));
+    assert!(
+        video.contains("<figure class=\"mdpp-media mdpp-media--video mdpp-media--right\">"),
+        "{video}"
+    );
+    assert!(
+        video.contains("<video src=\"/v.mp4\" controls=\"controls\" preload=\"metadata\" style=\"max-width: 480px;\">"),
+        "{video}"
+    );
+    assert!(
+        video.contains("<figcaption>视频说明</figcaption>"),
+        "{video}"
+    );
+    assert!(!video.contains("</video>"), "{video}");
+
+    let audio = render_html(&parse("::audio src=/a.mp3:\n  声音注释\n"));
+    assert!(
+        audio.contains("<figure class=\"mdpp-media mdpp-media--audio mdpp-media--center\">"),
+        "{audio}"
+    );
+    assert!(
+        audio.contains("<audio src=\"/a.mp3\" controls=\"controls\" preload=\"metadata\">"),
+        "{audio}"
+    );
+    assert!(
+        audio.contains("<figcaption>声音注释</figcaption>"),
+        "{audio}"
+    );
+}
+
+#[test]
+fn media_blocks_report_usage_errors() {
+    for (source, needle) in [
+        ("::image:\n", "src="),
+        ("::image src=javascript:alert(1):\n", "协议"),
+        (
+            "::image src=x mode=wat:\n",
+            "left / center / right / inline",
+        ),
+        ("::image src=x align=right:\n", "align= 已改为 mode="),
+        (
+            "::image src=x mode=inline alt=a caption=c:\n",
+            "mode=inline",
+        ),
+        ("::image src=x mode=inline alt=a:\n  图注\n", "mode=inline"),
+        ("::video:\n", "文件名字"),
+        ("::video src=x mode=inline:\n", "视频和音频没有 mode=inline"),
+        ("::audio src=x mode=up:\n", "left / center / right"),
+    ] {
+        let html = render_html(&parse(source));
+        assert!(
+            html.contains("mdpp-template--problem"),
+            "{source:?}: {html}"
+        );
+        assert!(html.contains(needle), "{source:?}: {html}");
+    }
+}
+
+#[test]
+fn html_sanitizes_markdown_slots_and_scripts() {
+    let rendered = render_report(&parse(concat!(
+        "::html:\n",
+        "  <div class=\"box\" onclick=\"x()\"><b>粗</b><script>alert(1)</script><markdown>**内嵌**</markdown></div>\n",
+    )));
+    assert!(rendered.html.contains("<b>粗</b>"), "{}", rendered.html);
+    assert!(!rendered.html.contains("onclick"), "{}", rendered.html);
+    assert!(!rendered.html.contains("<script"), "{}", rendered.html);
+    assert!(
+        rendered.html.contains("<strong>内嵌</strong>"),
+        "{}",
+        rendered.html
+    );
+    assert!(!rendered.html.contains("<markdown"), "{}", rendered.html);
+
+    let rendered = render_report(&parse(concat!(
+        "::html js:\n",
+        "  <div onclick=\"y()\">带脚本</div><script>window.z=1</script>\n",
+    )));
+    assert!(
+        rendered
+            .html
+            .contains("<html><div onclick=\"y()\">带脚本</div></html>"),
+        "{}",
+        rendered.html
+    );
+    assert_eq!(rendered.scripts.len(), 1);
+    assert!(
+        rendered.scripts[0].contains("window.z=1"),
+        "{:?}",
+        rendered.scripts
+    );
+    assert!(rendered.scripts[0].contains("data-mdpp-mode=\"inline\""));
+
+    let rendered = render_report(&parse("::js:\n  const s = \"</script>\";\n"));
+    assert_eq!(rendered.scripts.len(), 1);
+    assert!(
+        rendered.scripts[0].contains("<\\/script>"),
+        "{:?}",
+        rendered.scripts
+    );
+
+    let escaped = render_html(&parse(
+        "::html:\n  <p data-x=\"1\" id=\"y\" style=\"color:red\">字</p>\n",
+    ));
+    assert!(escaped.contains("<p>字</p>"), "{escaped}");
+    assert!(!escaped.contains("data-x"), "{escaped}");
+    assert!(!escaped.contains("style="), "{escaped}");
+}
+
+#[test]
+fn ignore_heading_wraps_and_hides_headings_from_outline() {
+    let rendered = render_report(&parse(
+        "::ignore-heading class=toc-skip:\n  ## 临时标题\n\n# 真标题\n",
+    ));
+    assert!(
+        rendered
+            .html
+            .contains("<div data-mdpp-no-outline=\"\" class=\"toc-skip\">"),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains("<h2 id=\"临时标题\">临时标题</h2>"),
+        "{}",
+        rendered.html
+    );
+    assert_eq!(rendered.outline.len(), 1);
+    assert_eq!(rendered.outline[0].text, "真标题");
+}
+
+#[test]
+fn html_markdown_slots_share_resources_outline_and_limits() {
+    let rendered = render_report(&parse(concat!(
+        "::html:\n",
+        "  <section>\n",
+        "    <markdown>\n",
+        "    ## 槽位标题\n\n",
+        "    正文 **粗**\n\n",
+        "    ::css:\n",
+        "      .slot { color: blue; }\n",
+        "    </markdown>\n",
+        "  </section>\n",
+    )));
+    assert!(
+        rendered.html.contains("<h2>槽位标题</h2>"),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains("<strong>粗</strong>"),
+        "{}",
+        rendered.html
+    );
+    assert_eq!(rendered.styles, vec![".slot { color: blue; }"]);
+    assert!(
+        rendered
+            .outline
+            .iter()
+            .any(|heading| heading.level == 2 && heading.text == "槽位标题"),
+        "{:?}",
+        rendered.outline
+    );
+
+    fn indent(source: &str) -> String {
+        source
+            .split_inclusive('\n')
+            .map(|line| {
+                if line.trim().is_empty() {
+                    line.to_string()
+                } else {
+                    format!("  {line}")
+                }
+            })
+            .collect()
+    }
+    let mut source = "::html:\n  <markdown>\n  内层\n  </markdown>\n".to_string();
+    for _ in 1..9 {
+        source = format!(
+            "::html:\n{}",
+            indent(&format!("<markdown>\n{source}</markdown>\n"))
+        );
+    }
+    let rendered = render_report(&parse(&source));
+    assert!(rendered.html.contains("已经停在这里"), "{}", rendered.html);
+    assert!(rendered.problems.misused >= 1, "{:?}", rendered.problems);
+}

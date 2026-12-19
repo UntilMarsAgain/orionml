@@ -4,7 +4,10 @@ version = "0.1.0-alpha.2"
 edition = "2021"
 
 [dependencies]
+ammonia = { version = "4.2", default-features = false }
 entities = "1.0.1"
 html-escape = "0.3"
+html5ever = "0.40"
 indextree = "4.9.2"
+markup5ever_rcdom = "0.40.1"
 unicode-general-category = "0.6"

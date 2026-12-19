@@ -36,13 +36,21 @@
 pub mod expand;
 pub mod parser;
 pub mod render;
+pub mod sanitize;
 pub mod source;
 pub mod syntax;
 pub mod template;
 
 pub use crate::parser::Parser;
+pub use crate::render::{
+    Asset, AssetKind, AssetMode, AssetPolicy, AssetUse, DeferredAsset, Features, Heading, Problems,
+    Rendered,
+};
 
 use crate::syntax::tree::Tree;
+
+/// The library version, embedded in generated resource markup.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Runs the pipeline from source text up to (but not including) HTML
 /// rendering, using a default [`Parser`]:

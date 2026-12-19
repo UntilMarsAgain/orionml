@@ -69,6 +69,103 @@ pub(super) fn render_code_block(language: Option<&str>, content: &str) -> String
     format!("<pre><code{class}>{}</code></pre>\n", escape_text(content))
 }
 
+/// Metadata for rendering a `::code` template block.
+pub(super) struct CodeTemplateMeta<'a> {
+    pub(super) language: &'a str,
+    pub(super) lines: Option<bool>,
+    pub(super) line_start: Option<usize>,
+    pub(super) highlight: Option<&'a str>,
+    pub(super) fold: Option<bool>,
+    pub(super) source: Option<&'a str>,
+    pub(super) source_text: &'a str,
+    pub(super) content: &'a str,
+}
+
+/// Renders a `::code` block with optional line-number hints, folding and a
+/// source link.
+pub(super) fn render_code_template(meta: &CodeTemplateMeta<'_>) -> String {
+    let mut pre_attrs = String::from(" class=\"mdpp-template-code\"");
+    if let Some(lines) = meta.lines {
+        pre_attrs.push_str(" data-mdpp-lines=\"");
+        pre_attrs.push_str(if lines { "on" } else { "off" });
+        pre_attrs.push('"');
+    }
+    if let Some(start) = meta.line_start {
+        pre_attrs.push_str(&format!(" data-mdpp-line-start=\"{start}\""));
+    }
+    if let Some(highlight) = meta.highlight {
+        pre_attrs.push_str(" data-mdpp-highlight=\"");
+        pre_attrs.push_str(&escape_attribute(highlight));
+        pre_attrs.push('"');
+    }
+    let code_attrs = if meta.language.is_empty() {
+        String::new()
+    } else {
+        format!(" class=\"language-{}\"", escape_attribute(meta.language))
+    };
+    let pre = format!(
+        "<pre{pre_attrs}><code{code_attrs}>{}</code></pre>\n",
+        escape_text(meta.content)
+    );
+
+    let wrapper = meta.source.is_some() || meta.fold.is_some();
+    if !wrapper {
+        return pre;
+    }
+    let mut out = String::new();
+    out.push_str("<figure class=\"mdpp-code\">\n");
+    if let Some(source) = meta.source {
+        out.push_str(
+            "<figcaption class=\"mdpp-code__head\"><span class=\"mdpp-code__title\">代码</span>",
+        );
+        out.push_str("<a class=\"mdpp-code__source\" href=\"");
+        out.push_str(&escape_attribute(&normalize_url(source)));
+        out.push_str("\" target=\"_blank\" rel=\"noopener noreferrer\">");
+        out.push_str(&escape_text(meta.source_text));
+        out.push_str("</a></figcaption>\n");
+    }
+    if let Some(open) = meta.fold {
+        out.push_str("<details class=\"mdpp-code__fold\"");
+        if open {
+            out.push_str(" open=\"open\"");
+        }
+        out.push_str("><summary class=\"mdpp-code__summary\">查看代码</summary>\n");
+    }
+    out.push_str(&pre);
+    if meta.fold.is_some() {
+        out.push_str("</details>\n");
+    }
+    out.push_str("</figure>\n");
+    out
+}
+
+/// Renders a `::mermaid` diagram source block.
+pub(super) fn render_mermaid(source: &str) -> String {
+    format!(
+        "<div class=\"mdpp-diagram\">\n<pre class=\"mdpp-mermaid\" data-mdpp-source=\"{}\">{}</pre>\n</div>\n",
+        escape_attribute(source),
+        escape_text(source)
+    )
+}
+
+/// Renders a `::math` display formula block.
+pub(super) fn render_math_block(tex: &str) -> String {
+    format!(
+        "<div class=\"mdpp-math mdpp-math--display\" data-mdpp-tex=\"{}\">{}</div>\n",
+        escape_attribute(tex),
+        escape_text(tex)
+    )
+}
+
+/// Renders a named internal diagnostic box used by nested-render limits.
+pub(super) fn render_named_problem(name: &str, why: &str) -> String {
+    format!(
+        "<div class=\"mdpp-template mdpp-template--problem\">\n<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">块的用法有问题</span><code class=\"mdpp-template__name\">{}</code></p>\n<p class=\"mdpp-template__why\">{}</p>\n</div>\n",
+        escape_text(name),
+        escape_text(why)
+    )
+}
+
 /// Generates a heading slug from its plain-text content.
 pub(super) fn slugify(text: &str) -> String {
     let mut slug = String::new();

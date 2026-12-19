@@ -21,11 +21,7 @@ pub(super) fn render_variants(
     panel_class: Option<&str>,
     panel_variant_class: bool,
 ) -> String {
-    let sequence = {
-        let mut seq = renderer.variant_seq.borrow_mut();
-        *seq += 1;
-        *seq
-    };
+    let sequence = renderer.next_variant_sequence();
     let group_id = format!("{group}-{sequence}");
     let control_name = match control {
         VariantControl::Choice => "choice",
@@ -138,7 +134,7 @@ pub(super) fn render_variants(
             }
         }
         out.push_str(">\n");
-        out.push_str(&renderer.render_children(*panel_id, false));
+        out.push_str(&renderer.render_variant_panel(&group_id, value, *panel_id));
         out.push_str("</div>\n");
     }
     out.push_str("</div>\n");

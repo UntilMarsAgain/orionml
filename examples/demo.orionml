@@ -54,6 +54,54 @@ fn main() {
 }
 ```
 
+## 扩展代码与公式块
+
+::code lang=rust lines=on start=10 highlight=10-11 fold=open source=https://example.com/demo.rs:
+  fn main() {
+      println!("Hello, OrionML!");
+  }
+
+::mermaid:
+  graph TD;
+    A[开始] --> B{是否继续};
+    B -->|是| C[完成];
+    B -->|否| A;
+
+::math:
+  \int_0^1 x^2 dx = \frac{1}{3}
+
+::demo:
+  **粗体** 与 `行内代码`，以及 ::note:
+    嵌套提示框
+
+## 媒体块
+
+::image src=/img/demo.png alt=示例图片 width=480 caption=块级图片示例:
+
+::image src=/img/icon.svg alt=图标 mode=inline
+
+::video src=/media/demo.mp4 width=640 mode=center:
+  视频图注示例
+
+::audio src=/media/demo.mp3:
+  音频图注示例
+
+## 页面资源与受控 HTML
+
+::css:
+  .demo-resource-note { color: #0055a4; font-weight: 600; }
+
+::js:
+  console.log("OrionML demo loaded");
+
+::html:
+  <div class="demo-html-box">
+    <markdown>
+这是 **受控 HTML** 中的 `<markdown>` 插槽，仍然支持 ::note:
+  插槽内提示框
+    </markdown>
+  </div>
+
 ## 表格
 
 | 语法 | 示例 | 说明 |

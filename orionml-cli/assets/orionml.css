@@ -749,6 +749,186 @@ table.mdpp-fields th {
   font-size: 0.9em;
 }
 
+/* ---- Content blocks and media -------------------------------------- */
+
+.mdpp-code {
+  margin: 1.15em 0;
+  border: 1px solid var(--orionml-border);
+  border-radius: var(--orionml-radius);
+  background: var(--orionml-code-bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  overflow: hidden;
+}
+
+.mdpp-code > pre,
+.mdpp-code__fold > pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.mdpp-code__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  min-height: 2.4rem;
+  padding: 0.45rem 0.95rem;
+  border-bottom: 1px solid var(--orionml-border);
+  background: var(--orionml-surface);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.mdpp-code__title {
+  color: var(--orionml-dim);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.mdpp-code__source {
+  color: var(--orionml-link);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.mdpp-code__source:hover {
+  text-decoration: underline;
+}
+
+.mdpp-code__fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.95rem;
+  border-bottom: 1px solid var(--orionml-border);
+  background: var(--orionml-surface);
+  color: var(--orionml-dim);
+  cursor: pointer;
+  list-style: none;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  user-select: none;
+}
+
+/* With a source header above it, the fold toggle becomes a lighter
+ * secondary row instead of a second heavy toolbar. */
+.mdpp-code__head + .mdpp-code__fold > summary {
+  border-top: 0;
+  border-bottom: 1px solid var(--orionml-border);
+  background: transparent;
+  padding-top: 0.32rem;
+  padding-bottom: 0.32rem;
+}
+
+.mdpp-code__fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mdpp-code__fold > summary::before {
+  content: "▸";
+  color: var(--orionml-dim);
+  font-size: 0.72rem;
+  line-height: 1;
+  opacity: 0.8;
+}
+
+.mdpp-code__fold[open] > summary::before {
+  content: "▾";
+}
+
+.mdpp-code__fold > summary + pre {
+  margin-top: 0;
+}
+
+.mdpp-template-code {
+  margin: 0;
+}
+
+.mdpp-template-code code {
+  display: block;
+  padding: 1.05rem 1.1rem;
+  background: transparent;
+  font-size: 0.9em;
+  line-height: 1.65;
+  tab-size: 4;
+  overflow-x: auto;
+}
+
+.mdpp-code__fold > pre code {
+  padding-left: 1.35rem;
+}
+
+.mdpp-diagram,
+.mdpp-image,
+.mdpp-media {
+  margin: 1em 0;
+}
+
+.mdpp-diagram pre.mdpp-mermaid {
+  margin: 0;
+  white-space: pre;
+}
+
+.mdpp-image img,
+.mdpp-media video,
+.mdpp-media audio {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--orionml-radius);
+}
+
+.mdpp-image--inline {
+  display: inline;
+  max-height: 1em;
+  vertical-align: -0.15em;
+  border-radius: 0;
+}
+
+.mdpp-image--center,
+.mdpp-media--center {
+  text-align: center;
+}
+
+.mdpp-image--left {
+  text-align: left;
+}
+
+.mdpp-image--right {
+  text-align: right;
+}
+
+.mdpp-image--left img,
+.mdpp-media--left {
+  margin-right: auto;
+}
+
+.mdpp-image--right img,
+.mdpp-media--right {
+  margin-left: auto;
+}
+
+.mdpp-media video,
+.mdpp-media audio {
+  display: block;
+}
+
+figcaption {
+  margin-top: 0.35em;
+  color: var(--orionml-dim);
+  font-size: 0.9em;
+  text-align: center;
+}
+
+.mdpp-image--left figcaption {
+  text-align: left;
+}
+
+.mdpp-image--right figcaption {
+  text-align: right;
+}
+
 @media print {
   .mdpp-aside {
     float: none;
@@ -775,6 +955,14 @@ table.mdpp-fields th {
 
   .mdpp-navbox__toggle {
     display: none;
+  }
+
+  .mdpp-code__fold > summary {
+    display: none;
+  }
+
+  .mdpp-code__fold > pre {
+    display: block;
   }
 }
 

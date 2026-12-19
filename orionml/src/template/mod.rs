@@ -14,6 +14,7 @@
 //! `guard` and `variants`.
 
 mod args;
+mod blocks;
 mod body;
 mod control;
 mod each;
@@ -47,6 +48,7 @@ pub(crate) fn register_meta_blocks(registry: &mut ExpanderRegistry) {
     registry.register_fragments("problem", problem::expand_problem);
     registry.register_fragments("guard", guard::expand_guard);
     registry.register_fragments("variants", variants::expand_variants);
+    blocks::register(registry);
     stdlib::register(registry);
 }
 

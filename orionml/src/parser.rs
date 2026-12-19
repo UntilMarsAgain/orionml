@@ -11,6 +11,7 @@ use crate::syntax::scope::{ExpansionEnv, Scope, Value};
 use crate::syntax::tree::Tree;
 
 /// A configured OrionML parser.
+#[derive(Clone)]
 pub struct Parser {
     /// The registered block expanders (built-in meta-blocks included).
     registry: ExpanderRegistry,

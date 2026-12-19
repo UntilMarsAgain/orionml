@@ -16,7 +16,7 @@ OrionML is a Rust library and command-line renderer for a Markdown-like document
 - Syntax tree: nodes are stored in an `indextree` arena and carry their own source content.
 - Recursive block parsing: Markdown-style blocks and `::` call blocks are parsed in one pass, including inside blockquotes and list items.
 - Breadth-first expansion: expanders return replacement fragments; the engine performs all tree mutations and preserves captured lexical environments.
-- Pure HTML rendering: rendering only reads the expanded tree and supports host-provided link resolution.
+- Pure HTML rendering: rendering reads the expanded tree, supports host-provided link resolution, and collects page resources, outline, features and problem counts into a `Rendered` product.
 - Shape alignment: inline and block positions are checked and aligned, with error nodes accepted in either position.
 
 ### Markdown-style block syntax
@@ -65,6 +65,17 @@ Documentation and wiki components built on the meta-templates:
 - Collections and navigation: `columns`, `fields`, `tabs`, `theme`, `navbox`.
 - Standard browser assets: `orionml.css` (base, component and light/dark theme styles) and `orionml.js` (tabs and navbox interaction), embedded by `--full`.
 
+### Built-in content and resource blocks
+
+- `::code`: language class, line-number hints, start line, highlight ranges, folding and source links.
+- `::mermaid` and `::math`: raw diagram and display-formula blocks for front-end rendering.
+- `::demo`: renders its body and displays the resulting HTML as escaped source.
+- `::image`, `::video`, `::audio`: validated media sources, sizing limits, captions and inline images.
+- `::css` and `::js`: page-level style and script collection with placeholder substitution, content sanitization, script-end escaping and deduplication.
+- `::html`: whitelist-sanitized raw HTML with `<markdown>` slots (nested rendering limit 8), plus opt-in `js` mode that extracts scripts into page resources.
+- `::ignore-heading`: wraps headings and excludes them from the document outline.
+- Resource collection: `Rendered` carries `html`, `assets`, `styles`, `scripts`, `outline`, `features` and `problems`; variants can emit deferred CSS/JS placeholders.
+
 ### Built-in meta-templates
 
 - `::element`: whitelisted tags and controlled attributes (`tag`, `class`, `inline`, table/button attributes).
@@ -84,9 +95,11 @@ Documentation and wiki components built on the meta-templates:
 - Inline/block error presentation derived from tree position.
 - External-link text wrapper and SVG mask icon in the default stylesheet.
 - Wiki-link resolver API with missing-link fallback.
-- Default stylesheet with light/dark variables, typography, tables, lists, blockquotes, code blocks, external links, wiki links, math and diagnostics.
+- Default stylesheet with light/dark variables, typography, tables, lists, blockquotes, code blocks, external links, wiki links, math, media, component blocks and diagnostics.
+- Whitelist HTML sanitization with safe URL schemes, per-tag attributes and `target="_blank"` link hardening.
+- Script and style resources: inline or linked mode, content-hash asset names, variant-scoped deferred resources and page-level assembly.
 - CLI options:
-  - `-f`, `--full`: complete HTML document with embedded default stylesheet and script.
+  - `-f`, `--full`: complete HTML document with embedded default stylesheet/script plus collected page styles and scripts.
   - `-o`, `--output <FILE>`: write to a file (`-` means standard output).
   - `--link-prefix <PATH>`: resolve `[[target]]` links to `PATH + target`.
   - `-D`, `--define <NAME=VALUE>`: define root global variables for `{{NAME}}`.

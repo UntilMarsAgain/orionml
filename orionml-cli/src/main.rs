@@ -125,20 +125,11 @@ fn run(cli: &Cli) -> Result<(), String> {
 
     let input = read_input(&cli.files)?;
     let tree = parser.parse(&input);
-    let fragment = match &cli.link_prefix {
-        Some(prefix) => {
-            let resolver = PrefixResolver {
-                prefix: prefix.clone(),
-            };
-            let context = orionml::render::RenderContext::new().with_links(&resolver);
-            orionml::render::render_html_with(&tree, &context)
-        }
-        None => orionml::render::render_html(&tree),
-    };
+    let rendered = render_tree(cli, parser, &tree);
     let html = if cli.full {
-        full_document(&fragment)
+        full_document(&rendered)
     } else {
-        fragment
+        rendered.html_with_styles()
     };
 
     match &cli.output {
@@ -158,8 +149,26 @@ fn run(cli: &Cli) -> Result<(), String> {
     Ok(())
 }
 
-/// Wraps an HTML fragment in a complete document with the default stylesheet.
-fn full_document(fragment: &str) -> String {
+fn render_tree(
+    cli: &Cli,
+    parser: orionml::Parser,
+    tree: &orionml::syntax::tree::Tree,
+) -> orionml::render::Rendered {
+    let context = orionml::render::RenderContext::new().with_parser(parser);
+    if let Some(prefix) = &cli.link_prefix {
+        let resolver = PrefixResolver {
+            prefix: prefix.clone(),
+        };
+        let context = context.with_links(&resolver);
+        orionml::render::render_with(tree, &context)
+    } else {
+        orionml::render::render_with(tree, &context)
+    }
+}
+
+/// Wraps a rendered product in a complete document with the default
+/// stylesheet and script.
+fn full_document(rendered: &orionml::render::Rendered) -> String {
     let mut out = String::new();
     out.push_str("<!DOCTYPE html>\n<html>\n<head>\n");
     out.push_str("<meta charset=\"utf-8\">\n");
@@ -170,10 +179,19 @@ fn full_document(fragment: &str) -> String {
     if !DEFAULT_CSS.ends_with('\n') {
         out.push('\n');
     }
-    out.push_str("</style>\n</head>\n<body>\n");
-    out.push_str(fragment);
-    if !fragment.is_empty() && !fragment.ends_with('\n') {
+    out.push_str("</style>\n");
+    for css in &rendered.styles {
+        out.push_str("<style>\n");
+        out.push_str(css);
+        out.push_str("\n</style>\n");
+    }
+    out.push_str("</head>\n<body>\n");
+    out.push_str(&rendered.html);
+    if !rendered.html.is_empty() && !rendered.html.ends_with('\n') {
         out.push('\n');
+    }
+    for script in &rendered.scripts {
+        out.push_str(script);
     }
     out.push_str("<script>\n");
     out.push_str(DEFAULT_JS);
@@ -248,12 +266,21 @@ mod tests {
 
     #[test]
     fn full_document_embeds_css_and_wraps_fragment() {
-        let html = full_document("<p>hi</p>\n");
+        let rendered = orionml::render::Rendered {
+            html: "<p>hi</p>\n".to_string(),
+            assets: Vec::new(),
+            styles: vec![".x { color: red; }".to_string()],
+            scripts: vec!["<script>window.x = 1;</script>\n".to_string()],
+            outline: Vec::new(),
+            features: Default::default(),
+            problems: Default::default(),
+        };
+        let html = full_document(&rendered);
         assert!(html.starts_with("<!DOCTYPE html>\n<html>\n<head>\n"));
         assert!(html.contains("<meta charset=\"utf-8\">"));
         assert!(html.contains("<style>\n"));
         assert!(html.contains("--orionml-bg:"));
-        assert!(html.contains("</style>\n</head>\n<body>\n<p>hi</p>\n<script>\n"));
+        assert!(html.contains("<style>\n.x { color: red; }\n</style>\n</head>\n<body>\n<p>hi</p>\n<script>window.x = 1;</script>\n<script>\n"));
         assert!(html.contains("window.OrionML"));
         assert!(html.contains("</script>\n</body>\n</html>\n"));
     }

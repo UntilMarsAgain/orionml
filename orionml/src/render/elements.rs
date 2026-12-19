@@ -22,6 +22,12 @@ pub(super) fn render_element(
         attr_text.push_str(&escape_attribute(value));
         attr_text.push('"');
     }
+    if is_void_tag(tag) {
+        if inline {
+            return format!("<{tag}{attr_text}>");
+        }
+        return format!("<{tag}{attr_text}>\n");
+    }
     if tag == "auto" {
         let children: Vec<NodeId> = id.children(&renderer.tree.arena).collect();
         if children.len() == 1
@@ -128,5 +134,31 @@ fn is_block_tag(tag: &str) -> bool {
             | "ol"
             | "li"
             | "pre"
+            | "video"
+            | "audio"
+    )
+}
+
+/// HTML void elements render without a closing tag. `video` and `audio` are
+/// included because the media blocks serialize them as empty start tags.
+fn is_void_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "area"
+            | "base"
+            | "br"
+            | "col"
+            | "embed"
+            | "hr"
+            | "img"
+            | "input"
+            | "link"
+            | "meta"
+            | "param"
+            | "source"
+            | "track"
+            | "wbr"
+            | "video"
+            | "audio"
     )
 }
