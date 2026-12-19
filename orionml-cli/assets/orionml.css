@@ -61,7 +61,7 @@ html {
 
 body {
   margin: 0 auto;
-  max-width: 52rem;
+  max-width: 1080px;
   padding: 2rem 1.25rem 3rem;
   background: var(--orionml-bg);
   color: var(--orionml-text);
