@@ -15,7 +15,7 @@
 自动链接：<https://example.com/a?b=1>、<user@example.com>
 裸链接：https://example.com/docs 。
 内部链接：[[首页]] 与 [[语法|语法参考]]
-图片：![替代文字 *会去掉标记*](https://example.com/pic.png "示例图片")
+图片：![替代文字 *会去掉标记*](https://ultra-static.bluesunset.cc/images/20260823_212847.jpg "示例图片")
 
 ## 数学、换行与转义 HTML
 
@@ -76,9 +76,9 @@ fn main() {
 
 ## 媒体块
 
-::image src=/img/demo.png alt=示例图片 width=480 caption=块级图片示例:
+::image src=https://ultra-static.bluesunset.cc/images/20260823_212847.jpg alt=示例图片 width=480 caption=块级图片示例:
 
-::image src=/img/icon.svg alt=图标 mode=inline:
+::image src=https://ultra-static.bluesunset.cc/images/20260410_22XXXX.jpg alt=图标 mode=inline:
 
 ::video src=/media/demo.mp4 width=640 mode=center:
   视频图注示例
