@@ -1,7 +1,7 @@
 use super::*;
 
 use crate::expand::ExpandContext;
-use crate::syntax::ast::{BlockKind, Node};
+use crate::syntax::ast::{BlockKind, ExpansionShape, Node};
 use crate::syntax::call::parse_header;
 
 #[test]
@@ -16,6 +16,7 @@ fn register_dispatches_custom_expanders() {
         vec![Node::Error {
             message: None,
             content: "handled".to_string(),
+            inline: false,
         }]
     }
 
@@ -33,6 +34,7 @@ fn register_dispatches_custom_expanders() {
         vec![&Node::Error {
             message: None,
             content: "handled".to_string(),
+            inline: false,
         }]
     );
 }
@@ -43,6 +45,7 @@ fn register_overrides_builtin_meta_blocks() {
         vec![Node::Error {
             message: None,
             content: "replaced".to_string(),
+            inline: false,
         }]
     }
 
@@ -61,6 +64,7 @@ fn register_overrides_builtin_meta_blocks() {
         vec![&Node::Error {
             message: None,
             content: "replaced".to_string(),
+            inline: false,
         }]
     );
 }
@@ -72,6 +76,7 @@ fn max_depth_limits_expansion() {
         let Node::UnexpandedBlock {
             kind: BlockKind::Call(header),
             content,
+            expected,
         } = node
         else {
             panic!("expected an unexpanded call block");
@@ -79,6 +84,7 @@ fn max_depth_limits_expansion() {
         vec![Node::UnexpandedBlock {
             kind: BlockKind::Call(header.clone()),
             content: format!("{content}x"),
+            expected: *expected,
         }]
     }
 
@@ -99,6 +105,7 @@ fn max_depth_limits_expansion() {
         vec![&Node::UnexpandedBlock {
             kind: BlockKind::Call(parse_header("::loop:").expect("valid header")),
             content: "::loop:\nxx".to_string(),
+            expected: ExpansionShape::Block,
         }]
     );
 }

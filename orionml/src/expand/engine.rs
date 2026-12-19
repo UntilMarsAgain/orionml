@@ -5,13 +5,15 @@ use std::collections::VecDeque;
 
 use indextree::NodeId;
 
-use crate::syntax::ast::Node;
+use crate::syntax::ast::{BlockKind, Fragment, Node};
 use crate::syntax::tree::Tree;
 
 use super::block::expand_block;
 use super::context::ExpandContext;
 use super::document::expand_document;
+use super::natural::expand_natural;
 use super::registry::ExpanderRegistry;
+use super::shape::align_result;
 
 /// The default maximum expansion depth.
 pub const DEFAULT_MAX_DEPTH: usize = 64;
@@ -49,8 +51,8 @@ pub(crate) fn expand_tree(tree: &mut Tree, registry: &ExpanderRegistry, max_dept
 
 /// Expands a single node one level and splices the result into the tree.
 ///
-/// Returns the ids of the newly created nodes (already in the tree, in
-/// order), which the caller pushes back onto the queue.
+/// Returns the ids of all newly created nodes (including descendants of
+/// produced fragments), which the caller pushes back onto the queue.
 pub(super) fn expand_node(tree: &mut Tree, id: NodeId, registry: &ExpanderRegistry) -> Vec<NodeId> {
     let Some(node) = tree.arena.get(id) else {
         // The node was removed from the arena: nothing to expand.
@@ -65,30 +67,65 @@ pub(super) fn expand_node(tree: &mut Tree, id: NodeId, registry: &ExpanderRegist
 
     // Dispatch by kind: the expander only reads the tree and returns the
     // payloads of the replacement nodes.
-    let produced: Vec<Node> = match node.get() {
-        Node::UnsegmentedDocument { .. } => expand_document(&ctx),
-        Node::UnexpandedBlock { .. } => expand_block(&ctx),
-        // The root is structural and an error node is terminal: neither is
-        // expanded or replaced, so return early to keep it in the tree.
-        Node::Root | Node::Error { .. } => return Vec::new(),
+    let produced: Vec<Fragment> = match node.get() {
+        Node::UnsegmentedDocument { .. } => expand_document(&ctx)
+            .into_iter()
+            .map(Fragment::leaf)
+            .collect(),
+        Node::UnexpandedBlock {
+            kind: BlockKind::Natural,
+            expected,
+            content,
+        } => {
+            let produced = expand_natural(&ctx);
+            align_result(produced, *expected, content)
+        }
+        Node::UnexpandedBlock {
+            expected, content, ..
+        } => {
+            let produced = expand_block(&ctx).into_iter().map(Fragment::leaf).collect();
+            align_result(produced, *expected, content)
+        }
+        // The root is structural, an error node is terminal, and the inline
+        // nodes (paragraph and inline subtree) are final: none is expanded
+        // or replaced.
+        _ => return Vec::new(),
     };
 
     replace(tree, id, produced)
 }
 
-/// Replaces `id` with the produced payloads, in order, and returns the ids
-/// of the newly created nodes.
+/// Replaces `id` with the produced fragments, in order, and returns the ids
+/// of all newly created nodes (top-level and descendants).
 ///
-/// Each payload becomes a new node inserted at the position of `id`; `id`
-/// itself is then detached from the tree (it keeps no children -- the
-/// produced nodes are its replacements, not its descendants).
-pub(super) fn replace(tree: &mut Tree, id: NodeId, produced: Vec<Node>) -> Vec<NodeId> {
+/// Each fragment's root payload becomes a new node inserted at the position
+/// of `id`; its children are attached underneath it. `id` itself is then
+/// detached from the tree (it keeps no children -- the produced nodes are
+/// its replacements, not its descendants).
+pub(super) fn replace(tree: &mut Tree, id: NodeId, produced: Vec<Fragment>) -> Vec<NodeId> {
     let mut created = Vec::with_capacity(produced.len());
-    for payload in produced {
-        let new_id = tree.arena.new_node(payload);
+    for fragment in produced {
+        let new_id = tree.arena.new_node(fragment.node);
         id.insert_before(new_id, &mut tree.arena);
         created.push(new_id);
+        append_children(tree, new_id, fragment.children, &mut created);
     }
     id.detach(&mut tree.arena);
     created
+}
+
+/// Attaches child fragments under `parent`, recursively, recording every
+/// created node id.
+fn append_children(
+    tree: &mut Tree,
+    parent: NodeId,
+    children: Vec<Fragment>,
+    created: &mut Vec<NodeId>,
+) {
+    for child in children {
+        let child_id = tree.arena.new_node(child.node);
+        parent.append(child_id, &mut tree.arena);
+        created.push(child_id);
+        append_children(tree, child_id, child.children, created);
+    }
 }

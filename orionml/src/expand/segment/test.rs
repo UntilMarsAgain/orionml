@@ -17,7 +17,12 @@ fn seg(content: &str) -> Vec<(Kind, String)> {
     segment(content)
         .into_iter()
         .map(|node| match node {
-            Node::UnexpandedBlock { kind, content } => {
+            Node::UnexpandedBlock {
+                kind,
+                content,
+                expected,
+            } => {
+                assert_eq!(expected, ExpansionShape::Block);
                 let kind = match kind {
                     BlockKind::Natural => Kind::Natural,
                     BlockKind::Call(_) => Kind::Call,
@@ -210,10 +215,12 @@ fn call_block_carries_the_parsed_header() {
     let Node::UnexpandedBlock {
         kind: BlockKind::Call(header),
         content,
+        expected,
     } = &blocks[0]
     else {
         panic!("expected a call block");
     };
+    assert_eq!(*expected, ExpansionShape::Block);
     assert_eq!(header.name, "name");
     assert_eq!(
         header.args,

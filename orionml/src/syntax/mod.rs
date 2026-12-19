@@ -4,6 +4,8 @@
 //!   (`Node`) and, for blocks, their kind (`BlockKind`);
 //! - [`call`]: call syntax -- parsing of call block headers (`CallHeader`,
 //!   `CallArg`), whose parsed form is carried by call blocks;
+//! - [`inline`]: inline syntax -- parses a natural block's text content
+//!   into inline syntax tree fragments;
 //! - [`tree`]: the arena container (`Tree`) that holds the nodes, plus its
 //!   construction.
 //!
@@ -12,4 +14,5 @@
 
 pub mod ast;
 pub mod call;
+pub mod inline;
 pub mod tree;

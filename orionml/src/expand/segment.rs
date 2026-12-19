@@ -2,7 +2,7 @@
 //! blocks. One pass over the lines of the document content, producing
 //! blocks in source order; see [`segment`] for the rules.
 
-use crate::syntax::ast::{BlockKind, Node};
+use crate::syntax::ast::{BlockKind, ExpansionShape, Node};
 use crate::syntax::call::{parse_header, CallHeader};
 
 /// The segmentation state machine: one pass over the lines of `content`,
@@ -80,6 +80,7 @@ pub(super) fn segment(content: &str) -> Vec<Node> {
                     blocks.push(Node::UnexpandedBlock {
                         kind: BlockKind::Call(header),
                         content: content[start..end].to_string(),
+                        expected: ExpansionShape::Block,
                     });
                     if let Some(header) = parse_header(text) {
                         call = Some((offset, indent, line_end, header));
@@ -118,6 +119,7 @@ pub(super) fn segment(content: &str) -> Vec<Node> {
         blocks.push(Node::UnexpandedBlock {
             kind: BlockKind::Call(header),
             content: content[start..end].to_string(),
+            expected: ExpansionShape::Block,
         });
     }
     close_natural_run(&mut blocks, &mut natural, content);
@@ -135,6 +137,7 @@ fn close_natural_run(blocks: &mut Vec<Node>, natural: &mut Option<(usize, usize)
         blocks.push(Node::UnexpandedBlock {
             kind: BlockKind::Natural,
             content: content[start..end].to_string(),
+            expected: ExpansionShape::Block,
         });
     }
 }

@@ -4,4 +4,6 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+entities = "1.0.1"
 indextree = "4.9.2"
+unicode-general-category = "0.6"

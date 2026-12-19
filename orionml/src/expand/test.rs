@@ -3,11 +3,12 @@ use super::*;
 use indextree::NodeId;
 
 use crate::syntax::ast::BlockKind::Natural;
-use crate::syntax::ast::{BlockKind, Node};
+use crate::syntax::ast::{BlockKind, ExpansionShape, Fragment, Node};
 use crate::syntax::tree::Tree;
 
 use super::engine::{expand_node, replace};
 use super::registry::ExpanderRegistry;
+use super::shape::align_result;
 
 #[test]
 fn document_expansion_splices_blocks_under_root() {
@@ -27,6 +28,7 @@ fn document_expansion_splices_blocks_under_root() {
         Some(&Node::UnexpandedBlock {
             kind: Natural,
             content: "one\n".to_string(),
+            expected: ExpansionShape::Block,
         })
     );
     assert_eq!(
@@ -34,6 +36,7 @@ fn document_expansion_splices_blocks_under_root() {
         Some(&Node::UnexpandedBlock {
             kind: Natural,
             content: "two\n".to_string(),
+            expected: ExpansionShape::Block,
         })
     );
 }
@@ -55,10 +58,12 @@ fn call_blocks_dispatch_by_template_name() {
         let Node::UnexpandedBlock {
             kind: BlockKind::Call(header),
             content,
+            expected,
         } = node
         else {
             panic!("expected an unexpanded call block");
         };
+        assert_eq!(*expected, ExpansionShape::Block);
         assert_eq!(header.name.as_str(), "custom");
         assert_eq!(header.args.len(), 1);
         assert_eq!(header.args[0].key.as_str(), "key");
@@ -124,6 +129,37 @@ fn later_registration_overrides_an_earlier_one() {
 }
 
 #[test]
+fn natural_block_expands_into_paragraph_with_inline_children() {
+    let mut tree = Tree::build("*hi*".to_string());
+    expand_tree(&mut tree, &ExpanderRegistry::new(), DEFAULT_MAX_DEPTH);
+
+    let blocks: Vec<NodeId> = tree.root.children(&tree.arena).collect();
+    assert_eq!(blocks.len(), 1);
+    let paragraph = blocks[0];
+    assert_eq!(
+        tree.arena.get(paragraph).map(|n| n.get()),
+        Some(&Node::Paragraph)
+    );
+
+    let inline: Vec<NodeId> = paragraph.children(&tree.arena).collect();
+    assert_eq!(inline.len(), 1);
+    let emphasis = inline[0];
+    assert_eq!(
+        tree.arena.get(emphasis).map(|n| n.get()),
+        Some(&Node::Emphasis)
+    );
+
+    let content: Vec<NodeId> = emphasis.children(&tree.arena).collect();
+    assert_eq!(content.len(), 1);
+    assert_eq!(
+        tree.arena.get(content[0]).map(|n| n.get()),
+        Some(&Node::Text {
+            content: "hi".to_string(),
+        })
+    );
+}
+
+#[test]
 fn expand_tree_dispatches_through_the_given_registry() {
     fn consume(_ctx: &ExpandContext) -> Vec<Node> {
         Vec::new()
@@ -152,6 +188,7 @@ fn unregistered_template_names_produce_error_nodes_with_block_source() {
         vec![&Node::Error {
             message: Some("no expander registered for template `mystery`".to_string()),
             content: "::mystery key=value:\n  body\n".to_string(),
+            inline: false,
         }]
     );
 }
@@ -171,6 +208,7 @@ fn error_meta_template_produces_error_node_with_block_source() {
         vec![&Node::Error {
             message: None,
             content: "::error:\n  detail\n".to_string(),
+            inline: false,
         }]
     );
 }
@@ -190,6 +228,7 @@ fn error_meta_template_uses_the_message_argument() {
         vec![&Node::Error {
             message: Some("something went wrong".to_string()),
             content: "::error message=\"something went wrong\":\n".to_string(),
+            inline: false,
         }]
     );
 }
@@ -209,6 +248,7 @@ fn unregistered_templates_go_through_the_error_meta_block() {
         vec![Node::Error {
             message: header.args[0].value.clone(),
             content: "replaced".to_string(),
+            inline: false,
         }]
     }
 
@@ -227,6 +267,198 @@ fn unregistered_templates_go_through_the_error_meta_block() {
         vec![&Node::Error {
             message: Some("no expander registered for template `mystery`".to_string()),
             content: "replaced".to_string(),
+            inline: false,
         }]
+    );
+}
+
+#[test]
+fn block_expected_inline_result_is_wrapped_in_paragraph() {
+    fn inline_expander(_ctx: &ExpandContext) -> Vec<Node> {
+        vec![Node::Text {
+            content: "hello".to_string(),
+        }]
+    }
+
+    let mut registry = ExpanderRegistry::new();
+    registry.register("inline_result", inline_expander);
+    let mut tree = Tree::build("::inline_result:".to_string());
+    expand_tree(&mut tree, &registry, DEFAULT_MAX_DEPTH);
+
+    let blocks: Vec<NodeId> = tree.root.children(&tree.arena).collect();
+    assert_eq!(blocks.len(), 1);
+    assert_eq!(
+        tree.arena.get(blocks[0]).map(|n| n.get()),
+        Some(&Node::Paragraph)
+    );
+    let children: Vec<NodeId> = blocks[0].children(&tree.arena).collect();
+    assert_eq!(children.len(), 1);
+    assert_eq!(
+        tree.arena.get(children[0]).map(|n| n.get()),
+        Some(&Node::Text {
+            content: "hello".to_string(),
+        })
+    );
+}
+
+#[test]
+fn inline_call_expands_inside_its_paragraph() {
+    fn custom(ctx: &ExpandContext) -> Vec<Node> {
+        let node = ctx.arena.get(ctx.id).expect("node exists").get();
+        let Node::UnexpandedBlock {
+            kind: BlockKind::Call(header),
+            content,
+            expected,
+        } = node
+        else {
+            panic!("expected an unexpanded call block");
+        };
+        assert_eq!(header.name.as_str(), "custom");
+        assert_eq!(content, "body");
+        assert_eq!(*expected, ExpansionShape::Inline);
+        vec![Node::Text {
+            content: "X".to_string(),
+        }]
+    }
+
+    let mut registry = ExpanderRegistry::new();
+    registry.register("custom", custom);
+    let mut tree = Tree::build("a ::custom[]{body} b".to_string());
+    expand_tree(&mut tree, &registry, DEFAULT_MAX_DEPTH);
+
+    let blocks: Vec<NodeId> = tree.root.children(&tree.arena).collect();
+    assert_eq!(blocks.len(), 1);
+    let paragraph = blocks[0];
+    assert_eq!(
+        tree.arena.get(paragraph).map(|n| n.get()),
+        Some(&Node::Paragraph)
+    );
+    let inline: Vec<NodeId> = paragraph.children(&tree.arena).collect();
+    assert_eq!(inline.len(), 3);
+    assert_eq!(
+        tree.arena.get(inline[0]).map(|n| n.get()),
+        Some(&Node::Text {
+            content: "a ".to_string(),
+        })
+    );
+    assert_eq!(
+        tree.arena.get(inline[1]).map(|n| n.get()),
+        Some(&Node::Text {
+            content: "X".to_string(),
+        })
+    );
+    assert_eq!(
+        tree.arena.get(inline[2]).map(|n| n.get()),
+        Some(&Node::Text {
+            content: " b".to_string(),
+        })
+    );
+}
+
+#[test]
+fn inline_call_with_block_result_becomes_inline_error() {
+    fn blocky(_ctx: &ExpandContext) -> Vec<Node> {
+        vec![Node::UnsegmentedDocument {
+            content: "block".to_string(),
+        }]
+    }
+
+    let mut registry = ExpanderRegistry::new();
+    registry.register("blocky", blocky);
+    let mut tree = Tree::build("before ::blocky[]{body} after".to_string());
+    expand_tree(&mut tree, &registry, DEFAULT_MAX_DEPTH);
+
+    let blocks: Vec<NodeId> = tree.root.children(&tree.arena).collect();
+    assert_eq!(blocks.len(), 1);
+    let paragraph = blocks[0];
+    let inline: Vec<NodeId> = paragraph.children(&tree.arena).collect();
+    assert_eq!(inline.len(), 3);
+    assert_eq!(
+        tree.arena.get(inline[1]).map(|n| n.get()),
+        Some(&Node::Error {
+            message: Some("inline call returned block-level output".to_string()),
+            content: "body".to_string(),
+            inline: true,
+        })
+    );
+}
+
+#[test]
+fn unregistered_inline_call_becomes_inline_error() {
+    let mut tree = Tree::build("::missing[]{body}\n".to_string());
+    expand_tree(&mut tree, &ExpanderRegistry::new(), DEFAULT_MAX_DEPTH);
+
+    let blocks: Vec<NodeId> = tree.root.children(&tree.arena).collect();
+    assert_eq!(blocks.len(), 1);
+    let paragraph = blocks[0];
+    assert_eq!(
+        tree.arena.get(paragraph).map(|n| n.get()),
+        Some(&Node::Paragraph)
+    );
+    let inline: Vec<NodeId> = paragraph.children(&tree.arena).collect();
+    assert_eq!(inline.len(), 1);
+    assert_eq!(
+        tree.arena.get(inline[0]).map(|n| n.get()),
+        Some(&Node::Error {
+            message: Some("no expander registered for template `missing`".to_string()),
+            content: "body".to_string(),
+            inline: true,
+        })
+    );
+}
+
+#[test]
+fn inline_error_meta_template_is_inline() {
+    let mut tree = Tree::build("::error[message=\"oops\"]{detail}".to_string());
+    expand_tree(&mut tree, &ExpanderRegistry::new(), DEFAULT_MAX_DEPTH);
+
+    let blocks: Vec<NodeId> = tree.root.children(&tree.arena).collect();
+    assert_eq!(blocks.len(), 1);
+    let paragraph = blocks[0];
+    let inline: Vec<NodeId> = paragraph.children(&tree.arena).collect();
+    assert_eq!(inline.len(), 1);
+    assert_eq!(
+        tree.arena.get(inline[0]).map(|n| n.get()),
+        Some(&Node::Error {
+            message: Some("oops".to_string()),
+            content: "detail".to_string(),
+            inline: true,
+        })
+    );
+}
+
+#[test]
+fn alignment_unwraps_a_single_paragraph() {
+    let paragraph = Fragment::new(
+        Node::Paragraph,
+        vec![Fragment::leaf(Node::Text {
+            content: "x".to_string(),
+        })],
+    );
+    let aligned = align_result(vec![paragraph], ExpansionShape::Inline, "");
+    assert_eq!(
+        aligned,
+        vec![Fragment::leaf(Node::Text {
+            content: "x".to_string(),
+        })]
+    );
+}
+
+#[test]
+fn alignment_rejects_a_paragraph_with_block_descendant() {
+    let paragraph = Fragment::new(
+        Node::Paragraph,
+        vec![Fragment::leaf(Node::UnsegmentedDocument {
+            content: "block".to_string(),
+        })],
+    );
+    let aligned = align_result(vec![paragraph], ExpansionShape::Inline, "src");
+    assert_eq!(
+        aligned,
+        vec![Fragment::leaf(Node::Error {
+            message: Some("inline call returned block-level output".to_string()),
+            content: "src".to_string(),
+            inline: true,
+        })]
     );
 }

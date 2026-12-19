@@ -10,11 +10,13 @@
 //!   content
 //! ```
 //!
-//! Inline calls use a bracket-and-brace form (not implemented yet):
+//! Inline calls use a bracket-and-brace form:
 //!
 //! ```text
 //! ::name[key1=value1 "key 2"="value 2"]{content}
 //! ::name[]{content}
+//! ::name{a}
+//! ::name[]
 //! ```
 //!
 //! A header line is `::`, a template name, zero or more whitespace-separated
@@ -22,6 +24,12 @@
 //! `=value` part (a key without `=` is a valueless flag); keys and values
 //! may be quoted with `"..."`, in which case they may contain whitespace
 //! and use the escapes `\"` and `\\`.
+//!
+//! An inline call is `::`, a template name, then one or both of an optional
+//! `[args]` group and an optional `{body}` group, immediately following the
+//! name. Arguments inside `[...]` use exactly the same rules as block header
+//! arguments. Braces in the body may nest; `\{` and `\}` stand for literal
+//! braces, and other backslashes are kept as-is.
 
 /// A parsed call header line (`::name ...:`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,6 +49,186 @@ pub struct CallArg {
     /// `Some(value)` for `key=value`. An explicitly quoted empty value
     /// (`key=""`) is `Some("")`.
     pub value: Option<String>,
+}
+
+/// The result of scanning an inline call (`::name[args]{body}`) at the
+/// start of some text.
+pub(crate) enum InlineCallScan {
+    /// The text does not start with an inline call.
+    NotCall,
+    /// A well-formed inline call was parsed.
+    Parsed {
+        /// The parsed name and arguments.
+        header: CallHeader,
+        /// The body source (brace escapes already decoded).
+        body: String,
+        /// Bytes consumed from the input.
+        consumed: usize,
+    },
+    /// An inline call started here but its syntax is malformed.
+    Malformed {
+        /// Why the inline call is malformed.
+        message: String,
+        /// Bytes consumed from the input (the rest of the line).
+        consumed: usize,
+    },
+}
+
+/// Scans an inline call at the start of `input`.
+pub(crate) fn scan_inline_call(input: &str) -> InlineCallScan {
+    let Some(after) = input.strip_prefix("::") else {
+        return InlineCallScan::NotCall;
+    };
+    let Some((name, rest)) = parse_name(after) else {
+        return InlineCallScan::NotCall;
+    };
+    let Some(first) = rest.chars().next() else {
+        return InlineCallScan::NotCall;
+    };
+    if first != '[' && first != '{' {
+        return InlineCallScan::NotCall;
+    }
+
+    let line_end = input.find('\n').unwrap_or(input.len());
+    let mut pos = input.len() - rest.len();
+    let mut args = Vec::new();
+    let mut body = String::new();
+
+    if input[pos..].starts_with('[') {
+        let start = pos;
+        let Some((inner, used)) = scan_bracket_group(&input[pos..]) else {
+            return InlineCallScan::Malformed {
+                message: "inline call arguments are missing the closing `]`".to_string(),
+                consumed: line_end.max(start),
+            };
+        };
+        let Some(parsed) = parse_args(inner) else {
+            return InlineCallScan::Malformed {
+                message: "inline call arguments are invalid".to_string(),
+                consumed: line_end.max(start + used),
+            };
+        };
+        args = parsed;
+        pos += used;
+    }
+
+    if input[pos..].starts_with('{') {
+        let start = pos;
+        let Some((parsed_body, used)) = scan_brace_body(&input[pos..]) else {
+            return InlineCallScan::Malformed {
+                message: "inline call body is missing the closing `}`".to_string(),
+                consumed: line_end.max(start),
+            };
+        };
+        body = parsed_body;
+        pos += used;
+    }
+
+    InlineCallScan::Parsed {
+        header: CallHeader {
+            name: name.to_string(),
+            args,
+        },
+        body,
+        consumed: pos,
+    }
+}
+
+/// Scans a `[...]` group (starting at `[`) with nested brackets, quotes and
+/// backslash escapes; returns the inner text and consumed bytes.
+fn scan_bracket_group(input: &str) -> Option<(&str, usize)> {
+    let mut depth = 1usize;
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    for (offset, ch) in input[1..].char_indices() {
+        let index = 1 + offset;
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if ch == '\\' {
+            escaped = true;
+            continue;
+        }
+        if let Some(active) = quote {
+            if ch == active {
+                quote = None;
+            }
+            continue;
+        }
+        if ch == '"' || ch == '\'' {
+            quote = Some(ch);
+            continue;
+        }
+        if ch == '[' {
+            depth += 1;
+        } else if ch == ']' {
+            depth -= 1;
+            if depth == 0 {
+                return Some((&input[1..index], index + 1));
+            }
+        }
+    }
+    None
+}
+
+/// Scans a `{...}` body (starting at `{`) with nested braces; `\{` and `\}`
+/// become literal braces, other backslashes are kept. Returns the decoded
+/// body and consumed bytes.
+fn scan_brace_body(input: &str) -> Option<(String, usize)> {
+    let mut depth = 1usize;
+    let mut out = String::new();
+    let mut chars = input[1..].char_indices().peekable();
+    while let Some((offset, ch)) = chars.next() {
+        let index = 1 + offset;
+        if ch == '\\' {
+            if let Some(&(_, next)) = chars.peek() {
+                if next == '{' || next == '}' {
+                    out.push(next);
+                    chars.next();
+                    continue;
+                }
+            }
+            out.push('\\');
+            continue;
+        }
+        match ch {
+            '{' => {
+                depth += 1;
+                out.push('{');
+            }
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some((out, index + 1));
+                }
+                out.push('}');
+            }
+            _ => out.push(ch),
+        }
+    }
+    None
+}
+
+/// Parses zero or more whitespace-separated arguments.
+fn parse_args(input: &str) -> Option<Vec<CallArg>> {
+    let mut rest = input;
+    let mut args = Vec::new();
+    loop {
+        rest = rest.trim_start();
+        if rest.is_empty() {
+            break;
+        }
+
+        let (arg, next) = parse_arg(rest)?;
+        args.push(arg);
+        rest = next;
+
+        if !rest.is_empty() && !starts_with_whitespace(rest) {
+            return None;
+        }
+    }
+    Some(args)
 }
 
 /// Parses a call block header line (without its line terminator),
@@ -74,30 +262,14 @@ pub fn parse_header(line: &str) -> Option<CallHeader> {
     }
 
     // Template name.
-    let (name, mut rest) = parse_name(body)?;
+    let (name, rest) = parse_name(body)?;
     let name = name.to_string();
 
-    // Arguments are separated from the name and from each other by
-    // whitespace.
+    // Arguments are separated from the name by whitespace.
     if !rest.is_empty() && !starts_with_whitespace(rest) {
         return None;
     }
-
-    let mut args = Vec::new();
-    loop {
-        rest = rest.trim_start();
-        if rest.is_empty() {
-            break;
-        }
-
-        let (arg, next) = parse_arg(rest)?;
-        args.push(arg);
-        rest = next;
-
-        if !rest.is_empty() && !starts_with_whitespace(rest) {
-            return None;
-        }
-    }
+    let args = parse_args(rest)?;
 
     Some(CallHeader { name, args })
 }

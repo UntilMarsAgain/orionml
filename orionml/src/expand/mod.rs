@@ -33,7 +33,8 @@
 //! - `context`: [`ExpandContext`], the read-only view handed to expanders;
 //! - `document`: the document expander (segmentation);
 //! - `block`: the block expander (natural vs. call dispatch);
-//! - `natural`: the natural block expander (not designed yet);
+//! - `natural`: the natural block expander (parses inline syntax into a
+//!   paragraph);
 //! - `segment`: the document segmentation state machine;
 //! - [`registry`]: the block expander registry (call blocks dispatch by
 //!   template name; unregistered names are routed through the built-in
@@ -46,6 +47,7 @@ mod engine;
 mod natural;
 pub mod registry;
 mod segment;
+mod shape;
 
 pub use context::ExpandContext;
 pub(crate) use engine::expand_tree;

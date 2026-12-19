@@ -3,6 +3,12 @@
 version = 4
 
 [[package]]
+name = "entities"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b5320ae4c3782150d900b79807611a59a99fc9a1d61d686faafc24b93fc8d7ca"
+
+[[package]]
 name = "indextree"
 version = "4.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -27,7 +33,9 @@ dependencies = [
 name = "orionml"
 version = "0.1.0"
 dependencies = [
+ "entities",
  "indextree",
+ "unicode-general-category",
 ]
 
 [[package]]
@@ -95,6 +103,12 @@ dependencies = [
  "quote",
  "unicode-ident",
 ]
+
+[[package]]
+name = "unicode-general-category"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2281c8c1d221438e373249e065ca4989c4c36952c211ff21a0ee91c44a3869e7"
 
 [[package]]
 name = "unicode-ident"
