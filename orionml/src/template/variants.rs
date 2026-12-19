@@ -16,7 +16,7 @@ pub(super) fn expand_variants(ctx: &ExpandContext) -> Vec<Fragment> {
     };
     match build_variants(ctx, header.args.as_slice(), &body) {
         Ok(fragments) => fragments,
-        Err(message) => args::error_fragments(message),
+        Err(message) => args::error_fragments(ctx, message),
     }
 }
 

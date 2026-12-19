@@ -50,16 +50,19 @@ fn expand_page(
     let page_source = match page {
         TemplatePage::Ready(text) => text,
         TemplatePage::Unreadable { reason } => {
-            return args::error_fragments(format!("template page `{key}` is unreadable: {reason}"));
+            return args::error_fragments(
+                ctx,
+                format!("template page `{key}` is unreadable: {reason}"),
+            );
         }
     };
     let kind = match resolve_kind(ctx, header, expected) {
         Ok(kind) => kind,
-        Err(message) => return args::error_fragments(message),
+        Err(message) => return args::error_fragments(ctx, message),
     };
     let params = match collect_params(header) {
         Ok(params) => params,
-        Err(message) => return args::error_fragments(message),
+        Err(message) => return args::error_fragments(ctx, message),
     };
     let scope = match Scope::new(
         raw_name.to_string(),
@@ -69,7 +72,7 @@ fn expand_page(
         Some(ctx.env.scope.clone()),
     ) {
         Ok(scope) => scope,
-        Err(message) => return args::error_fragments(message),
+        Err(message) => return args::error_fragments(ctx, message),
     };
     let env = ExpansionEnv::new(scope, true);
     let content = Fragment::leaf(Node::UnsegmentedDocument {

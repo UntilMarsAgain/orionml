@@ -17,7 +17,7 @@ pub(super) fn expand_rows(ctx: &ExpandContext) -> Vec<Fragment> {
     };
     match build_rows(ctx, header.args.as_slice(), &body) {
         Ok(fragments) => fragments,
-        Err(message) => args::error_fragments(message),
+        Err(message) => args::error_fragments(ctx, message),
     }
 }
 

@@ -1,15 +1,15 @@
 //! `::problem`: the diagnostic meta-block.
 
 use crate::expand::ExpandContext;
-use crate::syntax::ast::ExpansionShape;
+use crate::syntax::ast::{DiagnosticKind, ExpansionShape, Fragment, Node};
 
 use super::args::{self, call_parts};
 
-pub(super) fn expand_problem(ctx: &ExpandContext) -> Vec<crate::syntax::ast::Fragment> {
+pub(super) fn expand_problem(ctx: &ExpandContext) -> Vec<Fragment> {
     let Some((header, body, expected)) = call_parts(ctx) else {
         return Vec::new();
     };
-    let result = (|| -> Result<Vec<crate::syntax::ast::Fragment>, String> {
+    let result = (|| -> Result<Vec<Fragment>, String> {
         let mut name: Option<String> = None;
         let mut why: Option<String> = None;
         for arg in args::unique_args(header)? {
@@ -24,17 +24,23 @@ pub(super) fn expand_problem(ctx: &ExpandContext) -> Vec<crate::syntax::ast::Fra
             }
         }
         let body = body.trim();
-        let reason = why.filter(|value| !value.trim().is_empty()).or_else(|| {
-            if expected == ExpansionShape::Inline && !body.is_empty() {
-                Some(body.to_string())
-            } else {
-                None
-            }
-        });
-        let message = reason
-            .or_else(|| name.filter(|value| !value.trim().is_empty()))
-            .unwrap_or_else(|| "problem".to_string());
-        Ok(args::error_fragments(message))
+        let why = why
+            .filter(|value| !value.trim().is_empty())
+            .or_else(|| {
+                if expected == ExpansionShape::Inline && !body.is_empty() {
+                    Some(body.to_string())
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_default();
+        Ok(vec![Fragment::leaf(Node::Diagnostic {
+            kind: DiagnosticKind::Misused,
+            name,
+            params: Vec::new(),
+            why,
+            content: None,
+        })])
     })();
-    result.unwrap_or_else(args::error_fragments)
+    result.unwrap_or_else(|message| args::error_fragments(ctx, message))
 }

@@ -140,20 +140,45 @@ fn block_errors_render_as_diagnostic_box() {
     assert_eq!(
         render("::missing:"),
         concat!(
-            "<div class=\"mdpp-template mdpp-template--problem\">\n",
-            "<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">块的用法有问题</span></p>\n",
-            "<p class=\"mdpp-template__why\">no expander registered for template `missing`</p>\n",
+            "<div class=\"mdpp-template mdpp-template--unknown\">\n",
+            "<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">未知块</span><code class=\"mdpp-template__name\">missing</code></p>\n",
+            "<p class=\"mdpp-template__why\"></p>\n",
             "<pre><code>::missing:</code></pre>\n",
             "</div>\n",
         )
     );
+    let unknown = render("::unknown a=1 b=\"x y\":\n  hidden\n");
+    assert!(unknown.contains("mdpp-template--unknown"), "{unknown}");
+    assert!(
+        unknown.contains("<code class=\"mdpp-template__name\">unknown</code>"),
+        "{unknown}"
+    );
+    assert!(
+        unknown.contains("<code class=\"mdpp-template__param\">a=1</code>"),
+        "{unknown}"
+    );
+    assert!(
+        unknown.contains("<code class=\"mdpp-template__param\">b=x y</code>"),
+        "{unknown}"
+    );
+    let problem = render("::problem name=example why=bad:\n  hidden\n");
+    assert!(problem.contains("mdpp-template--problem"), "{problem}");
+    assert!(
+        problem.contains("<code class=\"mdpp-template__name\">example</code>"),
+        "{problem}"
+    );
+    assert!(
+        problem.contains("<p class=\"mdpp-template__why\">bad</p>"),
+        "{problem}"
+    );
+    assert!(!problem.contains("hidden"), "{problem}");
 }
 
 #[test]
 fn inline_errors_render_as_inline_span() {
     assert_eq!(
         render("x ::missing[]{body} y"),
-        "<p>x <span class=\"mdpp-inline-error\">行内内容有问题：no expander registered for template `missing`</span> y</p>\n"
+        "<p>x <span class=\"mdpp-inline-error\">行内内容有问题：missing</span> y</p>\n"
     );
     assert_eq!(
         render("::problem{detail}"),

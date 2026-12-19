@@ -206,10 +206,5 @@ pub(super) fn expand_disclose(ctx: &ExpandContext) -> Vec<Fragment> {
             Ok(vec![paragraph, body_doc])
         }
     })();
-    result.unwrap_or_else(|message| {
-        vec![Fragment::leaf(Node::Error {
-            message: Some(message),
-            content: String::new(),
-        })]
-    })
+    result.unwrap_or_else(|message| args::error_fragments_echo(ctx, message, Some(&body)))
 }

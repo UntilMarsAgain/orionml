@@ -35,12 +35,12 @@ use markup5ever_rcdom::{Handle, NodeData, RcDom};
 
 use crate::parser::Parser;
 use crate::sanitize::{escape_script_end, sanitize, take_scripts};
-use crate::syntax::ast::{Node, TableAlignment};
+use crate::syntax::ast::{DiagnosticKind, Node, TableAlignment};
 use crate::syntax::tree::Tree;
 use format::{
     escape_attribute, escape_text, normalize_url, render_code_block, render_code_template,
-    render_error, render_image, render_link, render_math, render_math_block, render_mermaid,
-    render_named_problem, slugify, wrap, CodeTemplateMeta,
+    render_diagnostic, render_error, render_image, render_link, render_math, render_math_block,
+    render_mermaid, render_named_problem, slugify, wrap, CodeTemplateMeta,
 };
 
 mod asset;
@@ -341,6 +341,23 @@ impl Renderer<'_, '_> {
                 self.record_error(message.as_deref());
                 render_error(message.as_deref(), content, inline)
             }
+            Node::Diagnostic {
+                kind,
+                name,
+                params,
+                why,
+                content,
+            } => {
+                self.record_diagnostic(*kind);
+                render_diagnostic(
+                    *kind,
+                    name.as_deref(),
+                    params,
+                    why,
+                    content.as_deref(),
+                    inline,
+                )
+            }
             Node::Element {
                 tag,
                 attrs,
@@ -527,6 +544,13 @@ impl Renderer<'_, '_> {
             Node::Math { tex, .. } => tex.clone(),
             Node::HardBreak | Node::SoftBreak => " ".to_string(),
             Node::Error { content, .. } => content.clone(),
+            Node::Diagnostic { why, content, .. } => {
+                if !why.is_empty() {
+                    why.clone()
+                } else {
+                    content.clone().unwrap_or_default()
+                }
+            }
             _ => {
                 let mut out = String::new();
                 for child in id.children(&self.tree.arena) {
@@ -642,6 +666,14 @@ impl Renderer<'_, '_> {
             state.problems.unknown += 1;
         } else {
             state.problems.misused += 1;
+        }
+    }
+
+    fn record_diagnostic(&self, kind: DiagnosticKind) {
+        let mut state = self.state.borrow_mut();
+        match kind {
+            DiagnosticKind::Unknown => state.problems.unknown += 1,
+            DiagnosticKind::Misused => state.problems.misused += 1,
         }
     }
 

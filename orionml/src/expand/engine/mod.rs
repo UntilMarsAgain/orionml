@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use indextree::NodeId;
 
-use crate::syntax::ast::{BlockKind, ExpansionShape, Fragment, Node};
+use crate::syntax::ast::{BlockKind, DiagnosticKind, ExpansionShape, Fragment, Node};
 use crate::syntax::scope::{ExpansionEnv, Scope};
 use crate::syntax::tree::Tree;
 
@@ -55,7 +55,34 @@ pub(crate) fn expand_tree_with_env(
 
     while let Some((id, depth, env)) = queue.pop_front() {
         if depth >= max_depth {
-            // Depth limit reached: leave this node unexpanded.
+            if env.scope.in_template() {
+                let why = format!(
+                    "block nesting exceeds {max_depth} layers (is a template calling itself?)"
+                );
+                let diagnostic = match tree.arena.get(id).map(|node| node.get()) {
+                    Some(Node::UnexpandedBlock {
+                        kind: BlockKind::Call(_),
+                        ..
+                    }) => {
+                        let ctx = ExpandContext {
+                            arena: &tree.arena,
+                            id,
+                            registry,
+                            env: &env,
+                        };
+                        crate::template::call_diagnostic(&ctx, DiagnosticKind::Misused, why, None)
+                    }
+                    _ => Fragment::leaf(Node::Diagnostic {
+                        kind: DiagnosticKind::Misused,
+                        name: env.scope.template_name().map(str::to_string),
+                        params: Vec::new(),
+                        why,
+                        content: None,
+                    }),
+                };
+                replace_with_env(tree, id, vec![diagnostic], &env);
+            }
+            // Depth limit reached: leave non-template nodes unexpanded.
             continue;
         }
         let produced = expand_node_with_env(tree, id, registry, &env);
@@ -251,7 +278,10 @@ fn classify_boundary(tree: &Tree, children: &[NodeId]) -> BoundaryShape {
     if nodes.is_empty() {
         return BoundaryShape::Inline;
     }
-    if nodes.iter().all(|node| matches!(node, Node::Error { .. })) {
+    if nodes
+        .iter()
+        .all(|node| matches!(node, Node::Error { .. } | Node::Diagnostic { .. }))
+    {
         return BoundaryShape::Error;
     }
     if nodes.len() == 1
@@ -297,6 +327,7 @@ fn node_is_inline(node: &Node) -> bool {
             | Node::HardBreak
             | Node::SoftBreak
             | Node::Error { .. }
+            | Node::Diagnostic { .. }
             | Node::InlineContent
             | Node::Element { inline: true, .. }
             | Node::UnexpandedBlock {

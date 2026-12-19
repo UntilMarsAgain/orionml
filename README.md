@@ -52,6 +52,7 @@ OrionML is a Rust library and command-line renderer for a Markdown-like document
 - Root global variables for document-level placeholders through `Parser::define_variable`.
 - Custom Rust block expanders through `Parser::register` and `ExpanderRegistry`.
 - Built-in meta-templates: `element`, `style`, `text`, `inline`, `if`, `each`, `rows`, `problem`, `guard` and `variants`.
+- Diagnostic boxes distinguish unknown blocks (`mdpp-template--unknown`) from usage problems (`mdpp-template--problem`), and echo template names and resolved parameters.
 - Generated error nodes for unregistered templates.
 - Transactional `guard` blocks, structured `problem` diagnostics and choice/theme `variants` groups.
 - Recursive expansion depth limit (default 64, configurable).
@@ -82,7 +83,8 @@ Documentation and wiki components built on the meta-templates:
 
 ### Template pages
 
-- `TemplateSource` / `TemplatePage` / `TemplatePages` API with normalized page keys (`template:` prefix and case-insensitive names).
+- `TemplateSource` / `TemplatePage` / `TemplatePages` API with normalized page keys (`template:` prefix and case-insensitive names); explicit `::template:name` calls are accepted.
+- Template recursion uses the global `max_depth` limit and emits an explicit block-nesting diagnostic when exceeded.
 - `MemoryTemplates` for host pages and tests; `Parser::set_templates` replaces the page source, while `Parser::layer_templates` / `Parser::with_templates` layers host pages in front of the embedded standard library.
 - Native blocks and meta-templates always take priority over template pages; `src=` on `::css` / `::js` / `::html` reads template page source.
 - All template placeholders (`{{name}}`, `{{?name}}`, `{{@name}}` and `{{?@name}}`) are late-bound through lexical scopes; block/inline shape alignment and recursion limits apply after expansion.
@@ -111,10 +113,11 @@ Documentation and wiki components built on the meta-templates:
 - Whitelist HTML sanitization with safe URL schemes, per-tag attributes and `target="_blank"` link hardening.
 - Script and style resources: inline or linked mode, content-hash asset names, variant-scoped deferred resources and page-level assembly.
 - CLI options:
-  - `-f`, `--full`: complete HTML document with embedded default stylesheet/script plus collected page styles and scripts. External CDN runtime assets are mounted only when needed: KaTeX CSS/JS for math, Mermaid JS for diagrams, and highlight.js JS plus light/dark themes for language-tagged code blocks.
+  - `-f`, `--full`: complete HTML document with embedded default stylesheet/script plus collected page styles and scripts, using the first level-1 heading as the document title and including a `<noscript>` fallback. External CDN runtime assets are mounted only when needed: KaTeX CSS/JS for math, Mermaid JS for diagrams, and highlight.js JS plus light/dark themes for language-tagged code blocks.
   - `-o`, `--output <FILE>`: write to a file (`-` means standard output).
   - `--link-prefix <PATH>`: resolve `[[target]]` links to `PATH + target`.
   - `--template-dir <DIR>`: load custom `*.orionml` template pages from `DIR` (repeatable; layered over the embedded standard library).
+  - `--external-script <cdn|none>`: mount or disable external CDN runtime scripts in `--full` output (default `cdn`).
   - `-D`, `--define <NAME=VALUE>`: define root global variables for `{{NAME}}`.
   - `-h`, `--help`; `-V`, `--version`; `--` for end of options.
 - Reads standard input or one or more files; multiple files are concatenated before parsing.

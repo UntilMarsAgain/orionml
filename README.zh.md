@@ -52,6 +52,7 @@ OrionML 是一个 Rust 库与命令行渲染器，面向类 Markdown 的文档�
 - 通过 `Parser::define_variable` 定义根全局变量，用于文档级占位符。
 - 通过 `Parser::register` 与 `ExpanderRegistry` 注册自定义 Rust 块展开器。
 - 内置元模板：`element`、`style`、`text`、`inline`、`if`、`each`、`rows`、`problem`、`guard` 与 `variants`。
+- 诊断框区分未知块（`mdpp-template--unknown`）与用法问题（`mdpp-template--problem`），并回显模板名与解析后的参数。
 - 为未注册模板生成错误节点。
 - 事务性 `guard` 块、结构化 `problem` 诊断，以及 choice/theme `variants` 分组。
 - 可配置的递归展开深度上限（默认 64）。
@@ -82,7 +83,8 @@ OrionML 是一个 Rust 库与命令行渲染器，面向类 Markdown 的文档�
 
 ### 模板页
 
-- 提供 `TemplateSource` / `TemplatePage` / `TemplatePages` 接口，页名会归一化（`template:` 前缀、大小写不敏感）。
+- 提供 `TemplateSource` / `TemplatePage` / `TemplatePages` 接口，页名会归一化（`template:` 前缀、大小写不敏感）；支持显式 `::template:名称` 调用。
+- 模板递归统一使用全局 `max_depth` 限制，超限时输出明确的块嵌套诊断框。
 - `MemoryTemplates` 可用于宿主页面与测试；`Parser::set_templates` 替换模板来源，`Parser::layer_templates` / `Parser::with_templates` 可把宿主页面叠加在内置标准库之前。
 - 原生块与元模板始终优先于模板页；`::css` / `::js` / `::html` 的 `src=` 可读取模板页源码。
 - 所有模板占位符（`{{name}}`、`{{?name}}`、`{{@name}}`、`{{?@name}}`）统一通过词法作用域晚绑定；展开后执行块级/行内形态对齐与递归深度限制。
@@ -111,10 +113,11 @@ OrionML 是一个 Rust 库与命令行渲染器，面向类 Markdown 的文档�
 - 白名单 HTML 净化，支持安全 URL 协议、逐标签属性白名单以及 `target="_blank"` 链接加固。
 - 脚本与样式资源：内联或外链模式、按内容哈希命名资源、变体作用域延迟资源以及页面级资源拼装。
 - 命令行选项：
-  - `-f`、`--full`：输出包含内嵌默认样式表/脚本以及已收集页面样式与脚本的完整 HTML 文档。按需挂载外部 CDN 运行时资源：数学公式使用 KaTeX CSS/JS，图表使用 Mermaid JS，带语言标记的代码块使用 highlight.js JS 与深浅两套主题。
+  - `-f`、`--full`：输出包含内嵌默认样式表/脚本以及已收集页面样式与脚本的完整 HTML 文档。页面标题优先取第一个一级标题，并包含 `<noscript>` 降级样式。按需挂载外部 CDN 运行时资源：数学公式使用 KaTeX CSS/JS，图表使用 Mermaid JS，带语言标记的代码块使用 highlight.js JS 与深浅两套主题。
   - `-o`、`--output <FILE>`：写入文件（`-` 表示标准输出）。
   - `--link-prefix <PATH>`：把 `[[target]]` 解析为 `PATH + target`。
   - `--template-dir <DIR>`：从 `DIR` 加载自定义 `*.orionml` 模板页（可重复，叠加在内置标准库之上）。
+  - `--external-script <cdn|none>`：控制 `--full` 输出是否挂载外部 CDN 运行时脚本（默认 `cdn`）。
   - `-D`、`--define <NAME=VALUE>`：为 `{{NAME}}` 定义根全局变量。
   - `-h`、`--help`；`-V`、`--version`；`--` 结束选项解析。
 - 支持标准输入或一个或多个文件；多个文件会在解析前拼接。

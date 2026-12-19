@@ -88,12 +88,23 @@ pub(super) fn optional_text(ctx: &ExpandContext, arg: &CallArg) -> Result<Option
     Ok((!trimmed.is_empty()).then(|| trimmed.to_string()))
 }
 
-/// Turns the first syntax error or placeholder error into an error fragment.
-pub(super) fn error_fragments(message: impl Into<String>) -> Vec<Fragment> {
-    vec![Fragment::leaf(Node::Error {
-        message: Some(message.into()),
-        content: String::new(),
-    })]
+/// Turns a usage error into a structured block diagnostic fragment.
+pub(super) fn error_fragments(ctx: &ExpandContext, message: impl Into<String>) -> Vec<Fragment> {
+    error_fragments_echo(ctx, message, None)
+}
+
+/// Like [`error_fragments`], with an optional echoed body.
+pub(super) fn error_fragments_echo(
+    ctx: &ExpandContext,
+    message: impl Into<String>,
+    content: Option<&str>,
+) -> Vec<Fragment> {
+    vec![crate::template::call_diagnostic(
+        ctx,
+        crate::syntax::ast::DiagnosticKind::Misused,
+        message,
+        content.map(str::to_string),
+    )]
 }
 
 /// Validates a data-variable prefix such as `as=item`.

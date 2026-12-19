@@ -120,6 +120,15 @@ pub enum BlockKind {
     Call(CallHeader),
 }
 
+/// Classification of a structured block diagnostic.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DiagnosticKind {
+    /// Unknown template/block name.
+    Unknown,
+    /// Known template/block with invalid parameters or content.
+    Misused,
+}
+
 /// A syntax tree node (the payload stored on an `indextree` tree node).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Node {
@@ -161,6 +170,21 @@ pub enum Node {
         message: Option<String>,
         /// The source text that could not be expanded.
         content: String,
+    },
+
+    /// A structured block diagnostic with optional template name, echoed
+    /// parameters, reason text and echoed source body.
+    Diagnostic {
+        /// Unknown block or usage problem.
+        kind: DiagnosticKind,
+        /// Template/block name shown in the diagnostic head.
+        name: Option<String>,
+        /// Resolved call parameters echoed in source order.
+        params: Vec<(String, String)>,
+        /// Human-readable reason (empty for unknown blocks).
+        why: String,
+        /// Optional echoed source content.
+        content: Option<String>,
     },
 
     /// A wrapper around a template page expansion whose output shape is

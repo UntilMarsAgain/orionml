@@ -71,10 +71,10 @@ pub fn parse(source: &str) -> Tree {
 mod tests {
     use super::*;
 
-    use crate::syntax::ast::Node;
+    use crate::syntax::ast::{DiagnosticKind, Node};
 
     #[test]
-    fn parse_reports_unregistered_templates_as_error_nodes() {
+    fn parse_reports_unregistered_templates_as_diagnostics() {
         let tree = parse("::missing:\n");
         let children: Vec<&Node> = tree
             .root
@@ -83,9 +83,12 @@ mod tests {
             .collect();
         assert_eq!(
             children,
-            vec![&Node::Error {
-                message: Some("no expander registered for template `missing`".to_string()),
-                content: "::missing:\n".to_string(),
+            vec![&Node::Diagnostic {
+                kind: DiagnosticKind::Unknown,
+                name: Some("missing".to_string()),
+                params: Vec::new(),
+                why: String::new(),
+                content: Some("::missing:\n".to_string()),
             }]
         );
     }

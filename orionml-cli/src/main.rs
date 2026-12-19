@@ -11,7 +11,7 @@ use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use clap::Parser;
+use clap::{Parser, ValueEnum};
 
 const DEFAULT_CSS: &str = include_str!("../assets/orionml.css");
 const DEFAULT_JS: &str = include_str!("../assets/orionml.js");
@@ -26,6 +26,14 @@ const HLJS_LIGHT_CSS: &str =
 const HLJS_DARK_CSS: &str =
     "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.7.0/build/styles/github-dark.min.css";
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum ExternalScript {
+    /// Mount KaTeX/Mermaid/highlight.js from jsDelivr when needed.
+    Cdn,
+    /// Do not mount external runtime assets.
+    None,
+}
+
 /// Render OrionML markup as HTML.
 #[derive(Debug, Parser)]
 #[command(
@@ -38,6 +46,15 @@ struct Cli {
     /// Output a complete HTML document with the default CSS
     #[arg(short = 'f', long = "full")]
     full: bool,
+
+    /// Control external runtime scripts in `--full` output
+    #[arg(
+        long = "external-script",
+        value_enum,
+        default_value_t = ExternalScript::Cdn,
+        value_name = "MODE"
+    )]
+    external_script: ExternalScript,
 
     /// Write HTML to FILE instead of standard output
     #[arg(
@@ -150,7 +167,7 @@ fn run(cli: &Cli) -> Result<(), String> {
     let tree = parser.parse(&input);
     let rendered = render_tree(cli, parser, &tree);
     let html = if cli.full {
-        full_document(&rendered)
+        full_document(&rendered, cli.external_script)
     } else {
         rendered.html_with_styles()
     };
@@ -230,22 +247,39 @@ fn render_tree(
 
 /// Wraps a rendered product in a complete document with the default
 /// stylesheet and script.
-fn full_document(rendered: &orionml::render::Rendered) -> String {
+fn escape_title(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+fn full_document(rendered: &orionml::render::Rendered, external: ExternalScript) -> String {
+    let mount_external = external == ExternalScript::Cdn;
     let mut out = String::new();
     out.push_str("<!DOCTYPE html>\n<html>\n<head>\n");
     out.push_str("<meta charset=\"utf-8\">\n");
     out.push_str("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
-    out.push_str("<title>OrionML</title>\n");
+    out.push_str("<title>");
+    out.push_str(&escape_title(rendered.title().unwrap_or("OrionML")));
+    out.push_str("</title>\n");
+    out.push_str("<noscript>\n<style>\n");
+    out.push_str(".mdpp-tabs__bar { display: none; }\n");
+    out.push_str(".mdpp-tabs__panel[hidden] { display: block !important; }\n");
+    out.push_str(".mdpp-tabs__panel::before { content: attr(data-mdpp-label); display: block; margin: 0.8em 0 0.3em; font-weight: 600; }\n");
+    out.push_str(".mdpp-navbox__body[hidden], .mdpp-navbox[data-mdpp-state='collapsed'] > .mdpp-navbox__body { display: block !important; }\n");
+    out.push_str(".mdpp-navbox__toggle { display: none; }\n");
+    out.push_str("</style>\n</noscript>\n");
     out.push_str("<style>\n");
     out.push_str(DEFAULT_CSS);
     if !DEFAULT_CSS.ends_with('\n') {
         out.push('\n');
     }
     out.push_str("</style>\n");
-    if rendered.features.math {
+    if mount_external && rendered.features.math {
         out.push_str(&format!("<link rel=\"stylesheet\" href=\"{KATEX_CSS}\">\n"));
     }
-    if rendered.features.highlight {
+    if mount_external && rendered.features.highlight {
         out.push_str(&format!(
             "<link rel=\"stylesheet\" href=\"{HLJS_LIGHT_CSS}\" media=\"(prefers-color-scheme: light)\">\n"
         ));
@@ -263,19 +297,19 @@ fn full_document(rendered: &orionml::render::Rendered) -> String {
     if !rendered.html.is_empty() && !rendered.html.ends_with('\n') {
         out.push('\n');
     }
-    if rendered.features.mermaid {
+    if mount_external && rendered.features.mermaid {
         out.push_str(&format!(
             "<script src=\"{MERMAID_JS}\" data-mdpp-version=\"{}\" data-mdpp-mode=\"cdn\" data-mdpp-runtime=\"mermaid\"></script>\n",
             orionml::VERSION
         ));
     }
-    if rendered.features.math {
+    if mount_external && rendered.features.math {
         out.push_str(&format!(
             "<script src=\"{KATEX_JS}\" data-mdpp-version=\"{}\" data-mdpp-mode=\"cdn\" data-mdpp-runtime=\"katex\"></script>\n",
             orionml::VERSION
         ));
     }
-    if rendered.features.highlight {
+    if mount_external && rendered.features.highlight {
         out.push_str(&format!(
             "<script src=\"{HLJS_JS}\" data-mdpp-version=\"{}\" data-mdpp-mode=\"cdn\" data-mdpp-runtime=\"highlight\"></script>\n",
             orionml::VERSION
@@ -366,7 +400,7 @@ mod tests {
             features: Default::default(),
             problems: Default::default(),
         };
-        let html = full_document(&rendered);
+        let html = full_document(&rendered, ExternalScript::Cdn);
         assert!(html.starts_with("<!DOCTYPE html>\n<html>\n<head>\n"));
         assert!(html.contains("<meta charset=\"utf-8\">"));
         assert!(html.contains("<style>\n"));
@@ -391,7 +425,7 @@ mod tests {
             },
             problems: Default::default(),
         };
-        let html = full_document(&rendered);
+        let html = full_document(&rendered, ExternalScript::Cdn);
         assert!(html.contains("katex.min.css"), "{html}");
         assert!(html.contains("katex.min.js"), "{html}");
         assert!(html.contains("mermaid.min.js"), "{html}");
@@ -402,6 +436,46 @@ mod tests {
         assert!(html.contains("data-mdpp-runtime=\"mermaid\""), "{html}");
         assert!(html.contains("data-mdpp-runtime=\"highlight\""), "{html}");
         assert!(html.contains("window.OrionML"), "{html}");
+    }
+
+    #[test]
+    fn full_document_uses_document_title_and_can_disable_external_scripts() {
+        let rendered = orionml::render::Rendered {
+            html: "<h1>Hello &amp; 世界</h1>\n".to_string(),
+            assets: Vec::new(),
+            styles: Vec::new(),
+            scripts: Vec::new(),
+            outline: vec![orionml::render::Heading {
+                level: 1,
+                text: "Hello & 世界".to_string(),
+                id: Some("hello".to_string()),
+            }],
+            features: orionml::render::Features {
+                highlight: true,
+                math: true,
+                mermaid: true,
+            },
+            problems: Default::default(),
+        };
+        let html = full_document(&rendered, ExternalScript::None);
+        assert!(html.contains("<title>Hello &amp; 世界</title>"), "{html}");
+        assert!(html.contains("<noscript>"), "{html}");
+        assert!(!html.contains("cdn.jsdelivr.net"), "{html}");
+    }
+
+    #[test]
+    fn parses_external_script_mode() {
+        assert_eq!(
+            parse_args(&["--full"]).unwrap().external_script,
+            ExternalScript::Cdn
+        );
+        assert_eq!(
+            parse_args(&["--external-script", "none"])
+                .unwrap()
+                .external_script,
+            ExternalScript::None
+        );
+        assert!(parse_args(&["--external-script", "wat"]).is_err());
     }
 
     #[test]

@@ -615,3 +615,21 @@ fn body_is_late_bound_with_the_caller_lexical_environment() {
     assert!(varied.contains("value Caller"), "{varied}");
     assert!(!varied.contains("value Template"), "{varied}");
 }
+
+#[test]
+fn template_prefix_and_global_recursion_limit_are_diagnosed() {
+    let html = render_html(&parse("::template:note:\n  prefixed call\n"));
+    assert!(html.contains("mdpp-callout--note"), "{html}");
+    assert!(html.contains("prefixed call"), "{html}");
+
+    let mut pages = MemoryTemplates::new();
+    pages.insert("loop", "::loop:\n");
+    let parser = Parser::new().with_templates(pages.into_pages());
+    let rec = render_html(&parser.parse("::loop:\n"));
+    assert!(rec.contains("mdpp-template--problem"), "{rec}");
+    assert!(rec.contains("block nesting exceeds 64 layers"), "{rec}");
+    assert!(
+        rec.contains("<code class=\"mdpp-template__name\">loop</code>"),
+        "{rec}"
+    );
+}

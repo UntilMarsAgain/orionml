@@ -36,6 +36,52 @@ use crate::expand::registry::ExpanderRegistry;
 pub(crate) use guard::collapse_guards;
 pub(crate) use page::expand_unregistered;
 
+/// Builds a structured block diagnostic for the call node currently expanded.
+pub(crate) fn call_diagnostic(
+    ctx: &crate::expand::ExpandContext,
+    kind: crate::syntax::ast::DiagnosticKind,
+    why: impl Into<String>,
+    content: Option<String>,
+) -> crate::syntax::ast::Fragment {
+    use crate::syntax::ast::{BlockKind, Fragment, Node};
+    let header = match ctx.arena.get(ctx.id).map(|node| node.get()) {
+        Some(Node::UnexpandedBlock {
+            kind: BlockKind::Call(header),
+            ..
+        }) => Some(header),
+        _ => None,
+    };
+    let name = header.map(|header| header.name.clone());
+    let params = header
+        .map(|header| echo_params(ctx, header))
+        .unwrap_or_default();
+    Fragment::leaf(Node::Diagnostic {
+        kind,
+        name,
+        params,
+        why: why.into(),
+        content,
+    })
+}
+
+/// Resolves call arguments for diagnostic parameter echo.
+pub(crate) fn echo_params(
+    ctx: &crate::expand::ExpandContext,
+    header: &crate::syntax::call::CallHeader,
+) -> Vec<(String, String)> {
+    header
+        .args
+        .iter()
+        .map(|arg| {
+            let value = match &arg.value {
+                None => "on".to_string(),
+                Some(value) => value.resolve(&ctx.env.scope).unwrap_or_default(),
+            };
+            (arg.key.clone(), value)
+        })
+        .collect()
+}
+
 /// Registers the built-in meta-blocks in `registry`.
 ///
 /// Called first when an [`ExpanderRegistry`] is created: meta-blocks are in

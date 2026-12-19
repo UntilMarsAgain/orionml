@@ -1,7 +1,7 @@
 use super::*;
 
 use crate::expand::ExpandContext;
-use crate::syntax::ast::{BlockKind, ExpansionShape, Node};
+use crate::syntax::ast::{BlockKind, DiagnosticKind, ExpansionShape, Node};
 use crate::syntax::call::parse_header;
 use crate::syntax::scope::Value;
 
@@ -310,9 +310,12 @@ fn problem_meta_template_resolves_placeholder_arguments() {
         .collect();
     assert_eq!(
         children,
-        vec![&Node::Error {
-            message: Some("undefined template variable `missing`".to_string()),
-            content: String::new(),
+        vec![&Node::Diagnostic {
+            kind: DiagnosticKind::Misused,
+            name: Some("problem".to_string()),
+            params: vec![("why".to_string(), String::new())],
+            why: "undefined template variable `missing`".to_string(),
+            content: None,
         }]
     );
 
@@ -328,9 +331,12 @@ fn problem_meta_template_resolves_placeholder_arguments() {
             &Node::Text {
                 content: "x ".to_string()
             },
-            &Node::Error {
-                message: Some("detail".to_string()),
-                content: String::new(),
+            &Node::Diagnostic {
+                kind: DiagnosticKind::Misused,
+                name: None,
+                params: Vec::new(),
+                why: "detail".to_string(),
+                content: None,
             },
             &Node::Text {
                 content: " y".to_string()

@@ -85,7 +85,7 @@ fn classify(fragments: &[Fragment]) -> ActualShape {
     }
     if fragments
         .iter()
-        .all(|fragment| matches!(fragment.node, Node::Error { .. }))
+        .all(|fragment| matches!(fragment.node, Node::Error { .. } | Node::Diagnostic { .. }))
     {
         return ActualShape::Error;
     }
@@ -129,6 +129,7 @@ fn is_inline(fragment: &Fragment) -> bool {
             | Node::HardBreak
             | Node::SoftBreak
             | Node::Error { .. }
+            | Node::Diagnostic { .. }
             | Node::UnexpandedBlock {
                 expected: ExpansionShape::Inline,
                 ..

@@ -74,7 +74,7 @@ fn expand_wrapper(ctx: &ExpandContext, style_mode: bool) -> Vec<Fragment> {
     };
     match build_wrapper(ctx, header.args.as_slice(), &body, expected, style_mode) {
         Ok(fragments) => fragments,
-        Err(message) => args::error_fragments(message),
+        Err(message) => args::error_fragments(ctx, message),
     }
 }
 

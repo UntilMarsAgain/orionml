@@ -7,6 +7,8 @@
 - Unified all template placeholders (`{{name}}`, `{{?name}}`, `{{@name}}`, `{{?@name}}`) to late lexical binding.
 - Added `--full` CDN mounting for KaTeX, Mermaid and highlight.js based on rendered features.
 - Synced default `orionml.css`/`orionml.js` with deferred assets, explicit themes, code line numbers/highlights and optional Mermaid/KaTeX/highlight.js integration.
+- Added structured diagnostics with unknown/problem classes, template names, parameter echo and explicit template-recursion diagnostics; added `::template:name` block names.
+- Added CLI `--external-script cdn|none`, document-title detection and `<noscript>` fallback in `--full`; completed the demo with all built-in blocks and standard templates.
 - Switched CLI argument parsing to clap.
 - Added the `Rendered` render product with resource collection (`styles`, `scripts`, `assets`), outline, feature flags and problem counts.
 - Added built-in content and resource blocks: code, mermaid, math, demo, image, video, audio, css, js, html and ignore-heading.

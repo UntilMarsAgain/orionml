@@ -1,5 +1,7 @@
 //! Formatting helpers for the HTML renderer.
 
+use crate::syntax::ast::DiagnosticKind;
+
 /// Wraps rendered children in an attribute-less element.
 pub(super) fn wrap(tag: &str, inner: String) -> String {
     format!("<{tag}>{inner}</{tag}>")
@@ -220,6 +222,72 @@ pub(super) fn render_error(message: Option<&str>, content: &str, inline: bool) -
         out.push_str("</div>\n");
         out
     }
+}
+
+/// Renders a structured block diagnostic or an inline error span.
+pub(super) fn render_diagnostic(
+    kind: DiagnosticKind,
+    name: Option<&str>,
+    params: &[(String, String)],
+    why: &str,
+    content: Option<&str>,
+    inline: bool,
+) -> String {
+    if inline {
+        let _ = (kind, content);
+        let mut text = String::from("行内内容有问题");
+        if let Some(name) = name.filter(|name| !name.is_empty()) {
+            text.push('：');
+            text.push_str(name);
+        }
+        if !why.is_empty() {
+            if text.contains('：') {
+                text.push('。');
+            } else {
+                text.push('：');
+            }
+            text.push_str(why);
+        }
+        return format!(
+            "<span class=\"mdpp-inline-error\">{}</span>",
+            escape_text(&text)
+        );
+    }
+
+    let (badge, class) = match kind {
+        DiagnosticKind::Unknown => ("未知块", "mdpp-template--unknown"),
+        DiagnosticKind::Misused => ("块的用法有问题", "mdpp-template--problem"),
+    };
+    let mut out = format!("<div class=\"mdpp-template {class}\">\n");
+    out.push_str("<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">");
+    out.push_str(badge);
+    out.push_str("</span>");
+    if let Some(name) = name.filter(|name| !name.is_empty()) {
+        out.push_str("<code class=\"mdpp-template__name\">");
+        out.push_str(&escape_text(name));
+        out.push_str("</code>");
+    }
+    for (key, value) in params {
+        out.push_str("<code class=\"mdpp-template__param\">");
+        if value.is_empty() {
+            out.push_str(&escape_text(key));
+        } else {
+            out.push_str(&escape_text(&format!("{key}={value}")));
+        }
+        out.push_str("</code>");
+    }
+    out.push_str("</p>\n");
+    out.push_str(&format!(
+        "<p class=\"mdpp-template__why\">{}</p>\n",
+        escape_text(why)
+    ));
+    if let Some(content) = content.filter(|content| !content.is_empty()) {
+        out.push_str("<pre><code>");
+        out.push_str(&escape_text(content));
+        out.push_str("</code></pre>\n");
+    }
+    out.push_str("</div>\n");
+    out
 }
 
 /// Whether a link target is an external link (`http://`, `https://`, `//`).

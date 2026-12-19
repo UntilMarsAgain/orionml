@@ -114,6 +114,46 @@ fn main() {
 
 ---
 
+## 核心元模板
+
+::style class=demo-box color=#0055a4 rounded=off:
+  这是经过颜色与参数校验的 `::style` 样式盒。
+
+::element tag=aside class=demo-element:
+  `::element` 负责白名单标签与受控属性。
+
+::text:
+  <b>**原样输出**</b> 不会被解析为 HTML 或 Markdown。
+
+::inline:
+  **行内解析** 与 `code` 不会产生 `<p>` 外壳。
+
+::if condition-exist=yes:
+  [then]
+    `::if` 命中了 `[then]` 分支。
+  [else]
+    不会显示。
+
+::each as=item:
+  [__template__]
+    **{{@item.label}}**：{{@item.body}}
+  [__data__]
+    [甲]
+      第一项
+    [乙]
+      第二项
+
+::rows as=cell max=2:
+  [__template__]
+    {{@cell.0}} | {{@cell.1}}（共 {{@cell.count}} 格）
+  [__data__]
+    甲 | 乙 | 丙
+    丁 | 戊
+
+::guard:
+  ::note:
+    `::guard` 内没有错误时保持透明，有错误则收敛为单个诊断框。
+
 ## 提示框与折叠
 
 ::note title=说明:
@@ -168,6 +208,23 @@ fn main() {
   * 甲
   * 乙
   * 丙
+
+## 披露、标题过滤与包含控制
+
+::callout tone=info mark=◆ default=提示 collapsible=off:
+  直接调用 `::callout` 底模板，可自定义 tone / mark / default 与 collapsible。
+
+::disclose title=原生披露框 open=open:
+  `::disclose` 是 `fold` 与可折叠提示框共用的底层原语。
+
+::ignore-heading class=demo-ignore-heading:
+  ## 这个标题不会进入大纲
+
+::noinclude:
+  这段只在页面直接渲染时显示。
+
+::includeonly:
+  这段只在模板页内部显示，因此直接阅读页面时不会出现。
 
 ## 分栏与键值表
 
@@ -227,6 +284,15 @@ fn main() {
     完整语法与示例
   [below]
     更多内容见 [[首页]]
+
+## 自定义模板页
+
+模板页是 OrionML 文本文件，通过 `--template-dir` 加载，可覆盖内置标准模板。完整示例见 `examples/template-demo.orionml`。
+
+```orionml
+::style class="card {{?class}}":
+  {{body}}
+```
 
 ## 行内调用与错误
 

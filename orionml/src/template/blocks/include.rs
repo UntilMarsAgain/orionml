@@ -22,10 +22,13 @@ fn expand_include(ctx: &ExpandContext, wanted: bool) -> Vec<Fragment> {
         return Vec::new();
     };
     if let Some(arg) = header.args.first() {
-        return args::error_fragments(format!(
-            "`::{}` does not accept parameters (got `{}`)",
-            header.name, arg.key
-        ));
+        return args::error_fragments(
+            ctx,
+            format!(
+                "`::{}` does not accept parameters (got `{}`)",
+                header.name, arg.key
+            ),
+        );
     }
     let inside_template = ctx.env.scope.in_template();
     if inside_template != wanted || body.trim().is_empty() {

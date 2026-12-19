@@ -36,6 +36,8 @@ pub(super) fn parse_name(input: &str) -> Option<(&str, &str)> {
     for (i, c) in input.char_indices() {
         let allowed = if i == 0 {
             is_name_start(c)
+        } else if c == ':' {
+            input[i + 1..].chars().next().is_some_and(is_name_continue)
         } else {
             is_name_continue(c)
         };
@@ -56,9 +58,9 @@ fn is_name_start(c: char) -> bool {
 }
 
 /// Whether `c` can continue a template name: a (Unicode) letter or digit,
-/// `_`, or `-`.
+/// `_`, `-`, or `:` (used by explicit `template:name` calls).
 fn is_name_continue(c: char) -> bool {
-    c.is_alphanumeric() || c == '_' || c == '-'
+    c.is_alphanumeric() || c == '_' || c == '-' || c == ':'
 }
 
 /// Parses one argument from the start of `input`; returns the argument and

@@ -15,10 +15,10 @@ pub(super) fn expand_guard(ctx: &ExpandContext) -> Vec<Fragment> {
         return Vec::new();
     };
     if let Some(arg) = header.args.first() {
-        return args::error_fragments(format!(
-            "`::guard` does not accept parameters (got `{}`)",
-            arg.key
-        ));
+        return args::error_fragments(
+            ctx,
+            format!("`::guard` does not accept parameters (got `{}`)", arg.key),
+        );
     }
     vec![Fragment::new(
         Node::Guard,
@@ -28,8 +28,7 @@ pub(super) fn expand_guard(ctx: &ExpandContext) -> Vec<Fragment> {
 
 #[derive(Clone)]
 struct ErrorInfo {
-    message: Option<String>,
-    content: String,
+    node: Node,
 }
 
 /// Collapses all `Guard` nodes in the expanded tree.
@@ -57,10 +56,9 @@ fn process_children(tree: &mut Tree, parent: indextree::NodeId) -> Option<ErrorI
 fn process_node(tree: &mut Tree, id: indextree::NodeId) -> Option<ErrorInfo> {
     let is_guard = matches!(tree.arena.get(id).map(|node| node.get()), Some(Node::Guard));
     let own_error = match tree.arena.get(id).map(|node| node.get()) {
-        Some(Node::Error { message, content }) => Some(ErrorInfo {
-            message: message.clone(),
-            content: content.clone(),
-        }),
+        Some(node @ (Node::Error { .. } | Node::Diagnostic { .. })) => {
+            Some(ErrorInfo { node: node.clone() })
+        }
         _ => None,
     };
     let child_error = process_children(tree, id);
@@ -84,10 +82,7 @@ fn collapse_guard(tree: &mut Tree, guard_id: indextree::NodeId, info: ErrorInfo)
     for child in children {
         child.detach(&mut tree.arena);
     }
-    let error_id = tree.arena.new_node(Node::Error {
-        message: info.message,
-        content: info.content,
-    });
+    let error_id = tree.arena.new_node(info.node);
     guard_id.insert_before(error_id, &mut tree.arena);
     guard_id.detach(&mut tree.arena);
 }

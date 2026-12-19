@@ -5,7 +5,7 @@
 //! unregistered template names produce an error node directly.
 
 use super::super::ExpandContext;
-use crate::syntax::ast::{BlockKind, Fragment, Node};
+use crate::syntax::ast::{BlockKind, DiagnosticKind, Fragment, Node};
 
 /// Block expander: expands a call block one level.
 ///
@@ -27,13 +27,15 @@ pub(crate) fn expand_block(ctx: &ExpandContext) -> Vec<Fragment> {
         Some(expander) => expander.expand(ctx),
         None => match crate::template::expand_unregistered(ctx) {
             Some(fragments) => fragments,
-            None => vec![Fragment::leaf(Node::Error {
-                message: Some(format!(
-                    "no expander registered for template `{}`",
-                    header.name
-                )),
-                content: content.clone(),
-            })],
+            None => {
+                let diagnostic = crate::template::call_diagnostic(
+                    ctx,
+                    DiagnosticKind::Unknown,
+                    "",
+                    Some(content.clone()),
+                );
+                vec![diagnostic]
+            }
         },
     }
 }

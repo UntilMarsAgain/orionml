@@ -7,11 +7,13 @@ use crate::syntax::call::CallHeader;
 use super::super::args::{self, call_parts};
 use super::super::style;
 
-fn error(message: impl Into<String>, body: &str) -> Vec<Fragment> {
-    vec![Fragment::leaf(Node::Error {
-        message: Some(message.into()),
-        content: body.to_string(),
-    })]
+fn error(
+    ctx: &ExpandContext,
+    _header: &CallHeader,
+    message: impl Into<String>,
+    body: &str,
+) -> Vec<Fragment> {
+    args::error_fragments_echo(ctx, message, Some(body))
 }
 
 fn raw_named(
@@ -191,7 +193,7 @@ pub(super) fn expand_image(ctx: &ExpandContext) -> Vec<Fragment> {
             children,
         )])
     })();
-    result.unwrap_or_else(|message| error(message, &body))
+    result.unwrap_or_else(|message| error(ctx, header, message, &body))
 }
 
 pub(super) fn expand_video(ctx: &ExpandContext) -> Vec<Fragment> {
@@ -244,5 +246,5 @@ fn expand_media(ctx: &ExpandContext, kind: &str) -> Vec<Fragment> {
             children,
         )])
     })();
-    result.unwrap_or_else(|message| error(message, &body))
+    result.unwrap_or_else(|message| error(ctx, header, message, &body))
 }

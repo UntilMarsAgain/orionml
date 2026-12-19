@@ -94,7 +94,8 @@ fn render_inline_element_children(renderer: &Renderer<'_, '_>, id: NodeId) -> Op
             | Node::Math { .. }
             | Node::HardBreak
             | Node::SoftBreak
-            | Node::Error { .. } => out.push_str(&renderer.render_node(child, true)),
+            | Node::Error { .. }
+            | Node::Diagnostic { .. } => out.push_str(&renderer.render_node(child, true)),
             Node::Element { inline: true, .. } => out.push_str(&renderer.render_node(child, true)),
             _ => return None,
         }

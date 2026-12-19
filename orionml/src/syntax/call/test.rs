@@ -149,6 +149,10 @@ fn names_allow_unicode_letters_digits_and_separators() {
         parse_header("::_private:").map(|h| h.name),
         Some("_private".to_string())
     );
+    assert_eq!(
+        parse_header("::template:note:").map(|h| h.name),
+        Some("template:note".to_string())
+    );
 }
 
 #[test]

@@ -127,6 +127,11 @@ impl Scope {
         self.template.is_some()
     }
 
+    /// The template name when this frame is a template-page invocation.
+    pub(crate) fn template_name(&self) -> Option<&str> {
+        self.template.as_deref()
+    }
+
     /// Resolves variable `name` at this scope, applying optional semantics.
     pub fn resolve_name(&self, name: &str, optional: bool) -> Result<String, String> {
         self.resolve_name_with_depth(name, optional, 0)

@@ -1,4 +1,5 @@
 use super::*;
+use crate::syntax::ast::DiagnosticKind;
 
 #[test]
 fn document_expansion_splices_blocks_under_root() {
@@ -175,9 +176,12 @@ fn unregistered_template_names_produce_error_nodes_with_block_source() {
         .collect();
     assert_eq!(
         children,
-        vec![&Node::Error {
-            message: Some("no expander registered for template `mystery`".to_string()),
-            content: "::mystery key=value:\n  body\n".to_string(),
+        vec![&Node::Diagnostic {
+            kind: DiagnosticKind::Unknown,
+            name: Some("mystery".to_string()),
+            params: vec![("key".to_string(), "value".to_string())],
+            why: String::new(),
+            content: Some("::mystery key=value:\n  body\n".to_string()),
         }]
     );
 }
@@ -195,9 +199,12 @@ fn problem_meta_template_produces_error_node_without_echoing_body() {
         .collect();
     assert_eq!(
         children,
-        vec![&Node::Error {
-            message: Some("something went wrong".to_string()),
-            content: String::new(),
+        vec![&Node::Diagnostic {
+            kind: DiagnosticKind::Misused,
+            name: Some("sample".to_string()),
+            params: Vec::new(),
+            why: "something went wrong".to_string(),
+            content: None,
         }]
     );
 }
@@ -214,9 +221,12 @@ fn problem_meta_template_falls_back_to_its_name() {
         .collect();
     assert_eq!(
         children,
-        vec![&Node::Error {
-            message: Some("sample".to_string()),
-            content: String::new(),
+        vec![&Node::Diagnostic {
+            kind: DiagnosticKind::Misused,
+            name: Some("sample".to_string()),
+            params: Vec::new(),
+            why: String::new(),
+            content: None,
         }]
     );
 }
@@ -242,9 +252,12 @@ fn unregistered_templates_do_not_route_through_problem() {
         .collect();
     assert_eq!(
         children,
-        vec![&Node::Error {
-            message: Some("no expander registered for template `mystery`".to_string()),
-            content: "::mystery:\n".to_string(),
+        vec![&Node::Diagnostic {
+            kind: DiagnosticKind::Unknown,
+            name: Some("mystery".to_string()),
+            params: Vec::new(),
+            why: String::new(),
+            content: Some("::mystery:\n".to_string()),
         }]
     );
 }
@@ -375,9 +388,12 @@ fn unregistered_inline_call_becomes_error() {
     assert_eq!(inline.len(), 1);
     assert_eq!(
         tree.arena.get(inline[0]).map(|n| n.get()),
-        Some(&Node::Error {
-            message: Some("no expander registered for template `missing`".to_string()),
-            content: "body".to_string(),
+        Some(&Node::Diagnostic {
+            kind: DiagnosticKind::Unknown,
+            name: Some("missing".to_string()),
+            params: Vec::new(),
+            why: String::new(),
+            content: Some("body".to_string()),
         })
     );
 }
@@ -394,9 +410,12 @@ fn inline_problem_meta_template_produces_error() {
     assert_eq!(inline.len(), 1);
     assert_eq!(
         tree.arena.get(inline[0]).map(|n| n.get()),
-        Some(&Node::Error {
-            message: Some("oops".to_string()),
-            content: String::new(),
+        Some(&Node::Diagnostic {
+            kind: DiagnosticKind::Misused,
+            name: None,
+            params: Vec::new(),
+            why: "oops".to_string(),
+            content: None,
         })
     );
 }

@@ -9,11 +9,13 @@ use crate::template::pages::{self, TemplatePage};
 
 use super::super::args::{self, call_parts};
 
-fn error(message: impl Into<String>, body: &str) -> Vec<Fragment> {
-    vec![Fragment::leaf(Node::Error {
-        message: Some(message.into()),
-        content: body.to_string(),
-    })]
+fn error(
+    ctx: &ExpandContext,
+    _header: &CallHeader,
+    message: impl Into<String>,
+    body: &str,
+) -> Vec<Fragment> {
+    args::error_fragments_echo(ctx, message, Some(body))
 }
 
 /// Resolves a named argument exactly as written (empty strings preserved).
@@ -119,7 +121,7 @@ pub(super) fn expand_code(ctx: &ExpandContext) -> Vec<Fragment> {
             content: body.clone(),
         })])
     })();
-    result.unwrap_or_else(|message| error(message, &body))
+    result.unwrap_or_else(|message| error(ctx, header, message, &body))
 }
 
 fn safe_source(value: &str) -> bool {
@@ -178,13 +180,13 @@ fn parse_line_number(value: &str, what: &str) -> Result<usize, String> {
 }
 
 pub(super) fn expand_mermaid(ctx: &ExpandContext) -> Vec<Fragment> {
-    let Some((_header, body, _)) = call_parts(ctx) else {
+    let Some((header, body, _)) = call_parts(ctx) else {
         return Vec::new();
     };
     let body = body.trim_end().to_string();
     let source = body.trim();
     if source.is_empty() {
-        return error("里面还没有图 —— 写一段 mermaid 定义", &body);
+        return error(ctx, header, "里面还没有图 —— 写一段 mermaid 定义", &body);
     }
     vec![Fragment::leaf(Node::Mermaid {
         source: source.to_string(),
@@ -192,13 +194,13 @@ pub(super) fn expand_mermaid(ctx: &ExpandContext) -> Vec<Fragment> {
 }
 
 pub(super) fn expand_math(ctx: &ExpandContext) -> Vec<Fragment> {
-    let Some((_header, body, _)) = call_parts(ctx) else {
+    let Some((header, body, _)) = call_parts(ctx) else {
         return Vec::new();
     };
     let body = body.trim_end().to_string();
     let tex = body.trim();
     if tex.is_empty() {
-        return error("里面还没有公式 —— 写一段 TeX", &body);
+        return error(ctx, header, "里面还没有公式 —— 写一段 TeX", &body);
     }
     vec![Fragment::leaf(Node::MathBlock {
         tex: tex.to_string(),
@@ -206,12 +208,12 @@ pub(super) fn expand_math(ctx: &ExpandContext) -> Vec<Fragment> {
 }
 
 pub(super) fn expand_demo(ctx: &ExpandContext) -> Vec<Fragment> {
-    let Some((_header, body, _)) = call_parts(ctx) else {
+    let Some((header, body, _)) = call_parts(ctx) else {
         return Vec::new();
     };
     let body = body.trim_end().to_string();
     if body.trim().is_empty() {
-        return error("内容是空的：::demo 要演示点东西", &body);
+        return error(ctx, header, "内容是空的：::demo 要演示点东西", &body);
     }
     vec![Fragment::leaf(Node::Demo { content: body })]
 }
@@ -243,7 +245,7 @@ pub(super) fn expand_css(ctx: &ExpandContext) -> Vec<Fragment> {
         let css = sanitize_css(&filled);
         Ok(vec![Fragment::leaf(Node::CssResource { content: css })])
     })();
-    result.unwrap_or_else(|message| error(message, &body))
+    result.unwrap_or_else(|message| error(ctx, header, message, &body))
 }
 
 pub(super) fn expand_js(ctx: &ExpandContext) -> Vec<Fragment> {
@@ -260,7 +262,7 @@ pub(super) fn expand_js(ctx: &ExpandContext) -> Vec<Fragment> {
             once,
         })])
     })();
-    result.unwrap_or_else(|message| error(message, &body))
+    result.unwrap_or_else(|message| error(ctx, header, message, &body))
 }
 
 pub(super) fn expand_html(ctx: &ExpandContext) -> Vec<Fragment> {
@@ -279,7 +281,7 @@ pub(super) fn expand_html(ctx: &ExpandContext) -> Vec<Fragment> {
             once,
         })])
     })();
-    result.unwrap_or_else(|message| error(message, &body))
+    result.unwrap_or_else(|message| error(ctx, header, message, &body))
 }
 
 /// Substitutes `{{name}}`, `{{?name}}` and `{{body}}` in raw block bodies.
@@ -389,5 +391,5 @@ pub(super) fn expand_ignore_heading(ctx: &ExpandContext) -> Vec<Fragment> {
             })],
         )])
     })();
-    result.unwrap_or_else(|message| error(message, &body))
+    result.unwrap_or_else(|message| error(ctx, header, message, &body))
 }

@@ -12,14 +12,14 @@ pub(super) fn expand_text(ctx: &ExpandContext) -> Vec<Fragment> {
         return Vec::new();
     };
     if let Some(arg) = header.args.first() {
-        return args::error_fragments(format!(
-            "`::text` does not accept parameters (got `{}`)",
-            arg.key
-        ));
+        return args::error_fragments(
+            ctx,
+            format!("`::text` does not accept parameters (got `{}`)", arg.key),
+        );
     }
     let text = body.trim();
     if text.is_empty() {
-        return args::error_fragments("content is empty: `::text` needs some text");
+        return args::error_fragments(ctx, "content is empty: `::text` needs some text");
     }
     let content = resolve_placeholders_literal(text, &ctx.env.scope);
     vec![Fragment::new(
@@ -33,17 +33,18 @@ pub(super) fn expand_inline(ctx: &ExpandContext) -> Vec<Fragment> {
         return Vec::new();
     };
     if let Some(arg) = header.args.first() {
-        return args::error_fragments(format!(
-            "`::inline` does not accept parameters (got `{}`)",
-            arg.key
-        ));
+        return args::error_fragments(
+            ctx,
+            format!("`::inline` does not accept parameters (got `{}`)", arg.key),
+        );
     }
     let text = body.trim();
     if text.is_empty() {
-        return args::error_fragments("content is empty: `::inline` needs some text");
+        return args::error_fragments(ctx, "content is empty: `::inline` needs some text");
     }
     if text.contains("\n\n") {
         return args::error_fragments(
+            ctx,
             "`::inline` only accepts a single paragraph of inline content",
         );
     }
