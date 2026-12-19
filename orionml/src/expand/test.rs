@@ -445,20 +445,11 @@ fn alignment_unwraps_a_single_paragraph() {
 }
 
 #[test]
-fn alignment_rejects_a_paragraph_with_block_descendant() {
-    let paragraph = Fragment::new(
-        Node::Paragraph,
-        vec![Fragment::leaf(Node::UnsegmentedDocument {
-            content: "block".to_string(),
-        })],
-    );
+fn alignment_unwraps_a_paragraph_without_descending() {
+    let child = Fragment::leaf(Node::UnsegmentedDocument {
+        content: "block".to_string(),
+    });
+    let paragraph = Fragment::new(Node::Paragraph, vec![child.clone()]);
     let aligned = align_result(vec![paragraph], ExpansionShape::Inline, "src");
-    assert_eq!(
-        aligned,
-        vec![Fragment::leaf(Node::Error {
-            message: Some("inline call returned block-level output".to_string()),
-            content: "src".to_string(),
-            inline: true,
-        })]
-    );
+    assert_eq!(aligned, vec![child]);
 }
