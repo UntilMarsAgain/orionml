@@ -223,6 +223,7 @@
   .mdpp-navbox__cell > ul > li,
   .mdpp-navbox__cell > ol > li {
     display: inline-block;
+    margin-top: 0;
   }
 
   .mdpp-navbox__cell > ul > li:not(:last-child)::after,
