@@ -8,6 +8,7 @@ use crate::syntax::call::CallArg;
 use crate::syntax::scope::{ExpansionEnv, Scope, Value};
 
 use super::args::{self, call_parts};
+use super::body;
 use super::sections;
 
 pub(super) fn expand_rows(ctx: &ExpandContext) -> Vec<Fragment> {
@@ -71,14 +72,18 @@ fn build_rows(
             "`::rows` only accepts `[__template__]` and `[__data__]` in that order, got {labels:?}"
         ));
     }
-    let template = parsed[0].body.as_str();
-    let data = parsed[1].body.as_str();
+    let template = parsed[0].body.clone();
     if template.trim().is_empty() {
         return Err(
             "`::rows` `[__template__]` is empty: template content must be indented below it"
                 .to_string(),
         );
     }
+    let (data, data_env) = match body::resolve_source_placeholder(ctx, &parsed[1].body) {
+        Some(Ok((source, env))) => (source, env),
+        Some(Err(message)) => return Err(message),
+        None => (parsed[1].body.clone(), ctx.env.clone()),
+    };
     let rows: Vec<Vec<String>> = data
         .lines()
         .filter(|line| !line.trim().is_empty())
@@ -95,7 +100,7 @@ fn build_rows(
         for (cell_index, cell) in cells.iter().enumerate() {
             vars.push((
                 format!("{}.{cell_index}", as_name),
-                Value::text(cell.clone()),
+                Value::source(cell.clone(), data_env.clone()),
             ));
         }
         vars.push((
@@ -116,7 +121,7 @@ fn build_rows(
         let env = ExpansionEnv::new(scope, ctx.env.recognize_placeholders);
         out.push(
             Fragment::leaf(Node::UnsegmentedDocument {
-                content: template.to_string(),
+                content: template.clone(),
             })
             .with_env(env),
         );

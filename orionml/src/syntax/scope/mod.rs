@@ -118,6 +118,15 @@ impl Scope {
         self.lookup_scoped(name).map(|(_, value)| value)
     }
 
+    /// Whether this scope frame is a template-page invocation frame.
+    ///
+    /// Loop child scopes created by `::each`/`::rows` are variable scopes,
+    /// not template-page frames, so inclusion blocks placed inside a loop
+    /// template follow the directly enclosing frame.
+    pub(crate) fn in_template(&self) -> bool {
+        self.template.is_some()
+    }
+
     /// Resolves variable `name` at this scope, applying optional semantics.
     pub fn resolve_name(&self, name: &str, optional: bool) -> Result<String, String> {
         self.resolve_name_with_depth(name, optional, 0)
@@ -182,12 +191,29 @@ pub enum Value {
     },
     /// A concatenation of values (a template string with placeholders).
     Concat(Vec<Value>),
+    /// Source text captured from a caller environment. Resolves to its text
+    /// for interpolation, while block/source insertion uses the captured
+    /// environment instead of the current template scope.
+    Source {
+        /// Captured source text.
+        content: String,
+        /// Caller environment used to expand inserted block source.
+        env: Arc<ExpansionEnv>,
+    },
 }
 
 impl Value {
     /// Creates a literal text value.
     pub fn text(text: impl Into<String>) -> Self {
         Self::Text(text.into())
+    }
+
+    /// Creates a source value tied to its defining expansion environment.
+    pub(crate) fn source(content: impl Into<String>, env: Arc<ExpansionEnv>) -> Self {
+        Self::Source {
+            content: content.into(),
+            env,
+        }
     }
 
     /// Creates an unbound variable reference.
@@ -213,6 +239,7 @@ impl Value {
                     part.bind_scope(scope);
                 }
             }
+            Self::Source { .. } => {}
         }
     }
 
@@ -242,6 +269,7 @@ impl Value {
                 }
                 Ok(out)
             }
+            Self::Source { content, .. } => Ok(content.clone()),
         }
     }
 }

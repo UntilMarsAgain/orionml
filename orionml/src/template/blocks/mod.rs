@@ -1,6 +1,7 @@
 //! Built-in content, media and resource blocks.
 
 mod disclose;
+mod include;
 mod media;
 mod raw;
 
@@ -19,4 +20,6 @@ pub(super) fn register(registry: &mut ExpanderRegistry) {
     registry.register_fragments("audio", media::expand_audio);
     registry.register_fragments("ignore-heading", raw::expand_ignore_heading);
     registry.register_fragments("disclose", disclose::expand_disclose);
+    registry.register_fragments("includeonly", include::expand_includeonly);
+    registry.register_fragments("noinclude", include::expand_noinclude);
 }

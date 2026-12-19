@@ -76,6 +76,7 @@ Documentation and wiki components built on the meta-templates:
 - `::css` and `::js`: page-level style and script collection with placeholder substitution, content sanitization, script-end escaping and deduplication.
 - `::html`: whitelist-sanitized raw HTML with `<markdown>` slots (nested rendering limit 8), plus opt-in `js` mode that extracts scripts into page resources.
 - `::disclose`: shared native `<details>`/plain disclosure primitive used by standard templates.
+- `::includeonly` / `::noinclude`: context-sensitive inclusion inside template-page expansions versus direct page rendering.
 - `::ignore-heading`: wraps headings and excludes them from the document outline.
 - Resource collection: `Rendered` carries `html`, `assets`, `styles`, `scripts`, `outline`, `features` and `problems`; styles, scripts and assets are deduplicated, and variants can emit deferred CSS/JS placeholders.
 
@@ -84,7 +85,8 @@ Documentation and wiki components built on the meta-templates:
 - `TemplateSource` / `TemplatePage` / `TemplatePages` API with normalized page keys (`template:` prefix and case-insensitive names).
 - `MemoryTemplates` for host pages and tests; `Parser::set_templates` replaces the page source, while `Parser::layer_templates` / `Parser::with_templates` layers host pages in front of the embedded standard library.
 - Native blocks and meta-templates always take priority over template pages; `src=` on `::css` / `::js` / `::html` reads template page source.
-- Template pages support early `{{name}}` / `{{?name}}` / `{{body}}` substitution with multiline reindentation and late `{{@name}}` / `{{?@name}}` lexical references, plus block/inline shape alignment and recursion limits.
+- Template pages support early `{{name}}` / `{{?name}}` substitution with multiline reindentation and late `{{@name}}` / `{{?@name}}` lexical references, plus block/inline shape alignment and recursion limits.
+- `{{body}}` is late-bound through the template scope as source text carrying the caller lexical environment, so body content is not shadowed by template parameters.
 
 ### Built-in meta-templates
 

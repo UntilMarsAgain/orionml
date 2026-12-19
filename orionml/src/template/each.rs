@@ -8,6 +8,7 @@ use crate::syntax::call::CallArg;
 use crate::syntax::scope::{ExpansionEnv, Scope, Value};
 
 use super::args::{self, call_parts};
+use super::body;
 use super::sections::{self, Section};
 
 pub(super) fn expand_each(ctx: &ExpandContext) -> Vec<Fragment> {
@@ -230,10 +231,24 @@ fn build_each(
         ));
     }
 
-    let raw_items = if templates.data.trim().is_empty() {
-        Vec::new()
-    } else {
-        sections::parse(&templates.data)?
+    let (raw_items, data_env) = match body::resolve_source_placeholder(ctx, &templates.data) {
+        Some(Ok((source, env))) => {
+            let sections = if source.trim().is_empty() {
+                Vec::new()
+            } else {
+                sections::parse(&source)?
+            };
+            (sections, env)
+        }
+        Some(Err(message)) => return Err(message),
+        None => {
+            let sections = if templates.data.trim().is_empty() {
+                Vec::new()
+            } else {
+                sections::parse(&templates.data)?
+            };
+            (sections, ctx.env.clone())
+        }
     };
     let mut items: Vec<Item> = Vec::new();
     for raw in raw_items {
@@ -303,7 +318,7 @@ fn build_each(
         let vars = vec![
             (
                 format!("{}.label", params.as_name),
-                Value::text(item.label.clone()),
+                Value::source(item.label.clone(), data_env.clone()),
             ),
             (
                 format!("{}.type", params.as_name),
@@ -311,7 +326,7 @@ fn build_each(
             ),
             (
                 format!("{}.body", params.as_name),
-                Value::text(item.body.clone()),
+                Value::source(item.body.clone(), data_env.clone()),
             ),
             (
                 format!("{}.empty", params.as_name),

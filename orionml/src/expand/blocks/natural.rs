@@ -4,7 +4,7 @@
 
 use crate::syntax::ast::{Fragment, Node};
 use crate::syntax::inline::parse_inline_with_scope;
-use crate::syntax::scope::{parse_placeholder_body, ExpansionEnv};
+use crate::syntax::scope::{parse_placeholder_body, ExpansionEnv, Value};
 
 use super::super::ExpandContext;
 
@@ -34,6 +34,15 @@ fn expand_sole_placeholder(ctx: &ExpandContext, text: &str) -> Option<Vec<Fragme
     let trimmed = text.trim();
     let inner = trimmed.strip_prefix("{{")?.strip_suffix("}}")?;
     let placeholder = parse_placeholder_body(inner).ok()?;
+
+    if let Some(Value::Source { content, env }) = ctx.env.scope.lookup(&placeholder.name) {
+        if content.is_empty() {
+            return Some(Vec::new());
+        }
+        return Some(vec![
+            Fragment::leaf(Node::UnsegmentedDocument { content }).with_env(env)
+        ]);
+    }
 
     match ctx
         .env

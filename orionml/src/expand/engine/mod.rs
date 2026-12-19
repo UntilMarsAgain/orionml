@@ -97,7 +97,7 @@ pub(super) fn expand_node_with_env(
         arena: &tree.arena,
         id,
         registry,
-        env: env.as_ref(),
+        env,
     };
 
     // Dispatch by kind: the expander only reads the tree and returns the

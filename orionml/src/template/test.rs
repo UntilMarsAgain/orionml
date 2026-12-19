@@ -528,3 +528,90 @@ fn standard_template_css_is_collected_once_in_first_use_order() {
     assert!(fold_pos < callout_pos, "{:?}", rendered.styles);
     assert_eq!(rendered.html.matches("mdpp-callout--note").count(), 2);
 }
+
+#[test]
+fn includeonly_and_noinclude_follow_template_context() {
+    let source = concat!(
+        "::noinclude:\n",
+        "  page-only\n\n",
+        "::includeonly:\n",
+        "  template-only\n\n",
+        "shared\n",
+    );
+    let direct = render_html(&parse(source));
+    assert!(direct.contains("page-only"), "{direct}");
+    assert!(!direct.contains("template-only"), "{direct}");
+    assert!(direct.contains("shared"), "{direct}");
+
+    let mut pages = MemoryTemplates::new();
+    pages.insert("panel", source);
+    let parser = Parser::new().with_templates(pages.into_pages());
+    let included = render_html(&parser.parse("::panel:\n"));
+    assert!(!included.contains("page-only"), "{included}");
+    assert!(included.contains("template-only"), "{included}");
+    assert!(included.contains("shared"), "{included}");
+
+    let top_level_each = render_html(&parse(
+        "::each:\n  [__template__]\n    ::includeonly:\n      hidden\n    ::noinclude:\n      visible\n  [__data__]\n    [a]\n      x\n",
+    ));
+    assert!(!top_level_each.contains("hidden"), "{top_level_each}");
+    assert!(top_level_each.contains("visible"), "{top_level_each}");
+
+    let mut pages = MemoryTemplates::new();
+    pages.insert(
+        "looped",
+        "::each:\n  [__template__]\n    ::includeonly:\n      loop-hidden\n    ::noinclude:\n      loop-visible\n  [__data__]\n    [a]\n      x\n",
+    );
+    let parser = Parser::new().with_templates(pages.into_pages());
+    let loops = render_html(&parser.parse("::looped:\n"));
+    assert!(!loops.contains("loop-hidden"), "{loops}");
+    assert!(loops.contains("loop-visible"), "{loops}");
+
+    let bad = render_html(&parse("::noinclude why=x:\n  body\n"));
+    assert!(bad.contains("mdpp-template--problem"), "{bad}");
+}
+
+#[test]
+fn body_is_late_bound_with_the_caller_lexical_environment() {
+    let mut pages = MemoryTemplates::new();
+    pages.insert("card", "{{name}} / {{body}} / {{@name}}");
+    pages.insert("inline-card", "Prefix: {{body}}");
+    pages.insert(
+        "loop-card",
+        "::each:\n  [__template__]\n    {{@item.body}}\n  [__data__]\n    [row]\n      {{body}}\n",
+    );
+    pages.insert(
+        "row-card",
+        "::rows:\n  [__template__]\n    {{@row.0}}\n  [__data__]\n    {{body}}\n",
+    );
+    pages.insert(
+        "variant-card",
+        "::variants control=choice group=x:\n  {{body}}\n",
+    );
+    let mut parser = Parser::new().with_templates(pages.into_pages());
+    parser.define_variable("name", "Caller").unwrap();
+
+    let html = render_html(&parser.parse("::card name=Template:\n  body {{name}}\n"));
+    assert!(html.contains("Template /"), "{html}");
+    assert!(html.contains("body Caller"), "{html}");
+    assert!(!html.contains("body Template"), "{html}");
+    assert!(html.contains("/ Template"), "{html}");
+    assert!(html.contains("body Caller"), "{html}");
+
+    let inline = render_html(&parser.parse("::inline-card name=Template:\n  body {{name}}\n"));
+    assert!(inline.contains("Prefix: body Caller"), "{inline}");
+    assert!(!inline.contains("body Template"), "{inline}");
+
+    let looped = render_html(&parser.parse("::loop-card name=Template:\n  value {{name}}\n"));
+    assert!(looped.contains("value Caller"), "{looped}");
+    assert!(!looped.contains("value Template"), "{looped}");
+
+    let rowed = render_html(&parser.parse("::row-card name=Template:\n  row {{name}}\n"));
+    assert!(rowed.contains("row Caller"), "{rowed}");
+    assert!(!rowed.contains("row Template"), "{rowed}");
+
+    let varied =
+        render_html(&parser.parse("::variant-card name=Template:\n  [A]\n    value {{name}}\n"));
+    assert!(varied.contains("value Caller"), "{varied}");
+    assert!(!varied.contains("value Template"), "{varied}");
+}

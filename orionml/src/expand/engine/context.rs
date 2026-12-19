@@ -2,6 +2,8 @@
 
 use indextree::{Arena, NodeId};
 
+use std::sync::Arc;
+
 use crate::syntax::ast::Node;
 use crate::syntax::scope::ExpansionEnv;
 
@@ -20,5 +22,5 @@ pub struct ExpandContext<'a> {
     /// The registered block expanders.
     pub registry: &'a ExpanderRegistry,
     /// The lexical expansion environment captured by this node/task.
-    pub env: &'a ExpansionEnv,
+    pub env: &'a Arc<ExpansionEnv>,
 }

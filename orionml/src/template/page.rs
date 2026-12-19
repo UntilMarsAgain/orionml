@@ -1,5 +1,7 @@
 //! Expansion of template page calls.
 
+use std::sync::Arc;
+
 use crate::expand::ExpandContext;
 use crate::syntax::ast::{BlockKind, ExpansionShape, Fragment, Node};
 use crate::syntax::call::CallHeader;
@@ -59,7 +61,7 @@ fn expand_page(
         Ok(params) => params,
         Err(message) => return args::error_fragments(message),
     };
-    let early = match substitute_early(&page_source, ctx, &params, kind, raw_name, &body) {
+    let early = match substitute_early(&page_source, ctx, &params, kind, raw_name) {
         Ok(text) => text,
         Err(message) => return args::error_fragments(message),
     };
@@ -71,7 +73,7 @@ fn expand_page(
         raw_name.to_string(),
         kind,
         params,
-        Value::text(body),
+        Value::source(body, Arc::clone(ctx.env)),
         Some(ctx.env.scope.clone()),
     ) {
         Ok(scope) => scope,
@@ -147,7 +149,6 @@ fn substitute_early(
     params: &[(String, Value)],
     kind: ExpansionShape,
     template_name: &str,
-    body: &str,
 ) -> Result<String, String> {
     let mut out = String::with_capacity(source.len());
     let mut rest = source;
@@ -165,14 +166,12 @@ fn substitute_early(
         if raw.is_empty() {
             return Err("占位符的名字不能为空".to_string());
         }
-        if raw.starts_with('@') {
+        if raw.starts_with('@') || raw == "body" {
             out.push_str(&rest[start..start + 2 + end + 2]);
             rest = &after[end + 2..];
             continue;
         }
-        let value = if raw == "body" {
-            Some(body.to_string())
-        } else if raw == "type" {
+        let value = if raw == "type" {
             Some(kind_name(kind).to_string())
         } else if raw == "template" {
             Some(template_name.to_string())
@@ -184,11 +183,7 @@ fn substitute_early(
         match value {
             Some(value) => {
                 let at = source.len() - rest.len() + start;
-                let value = if raw == "body" {
-                    value
-                } else {
-                    escape_inserted(&value)
-                };
+                let value = escape_inserted(&value);
                 out.push_str(&reindent(&value, line_indent(source, at)));
             }
             None if optional => {}

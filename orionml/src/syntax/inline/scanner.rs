@@ -5,10 +5,10 @@ use super::links;
 use super::util::{
     decode_entity, find_closing_delimiter, parse_math, scan_code_span, scan_wikilink,
 };
-use super::{parse_span, parse_span_value};
+use super::{parse_span, parse_span_value, parse_span_with_options};
 use crate::syntax::ast::{BlockKind, ExpansionShape, Fragment, Node};
 use crate::syntax::call::{scan_inline_call, InlineCallScan};
-use crate::syntax::scope::{parse_placeholder_body, Scope};
+use crate::syntax::scope::{parse_placeholder_body, Scope, Value};
 
 pub(super) struct Scanner<'a> {
     text: &'a str,
@@ -262,14 +262,26 @@ impl<'a> Scanner<'a> {
         let used = 2 + end + 2;
         let raw = &rest[2..2 + end];
         let result = parse_placeholder_body(raw).and_then(|placeholder| {
+            if let Some(Value::Source { content, env }) = self.scope.lookup(&placeholder.name) {
+                return Ok((Some(env), content));
+            }
             self.scope
                 .resolve_name(&placeholder.name, placeholder.optional)
-                .map(|value| (placeholder, value))
+                .map(|value| (None, value))
         });
         match result {
-            Ok((_, value)) => {
+            Ok((source_env, value)) => {
                 if !value.is_empty() {
-                    let fragments = parse_span_value(&value, self.allow_links, self.scope);
+                    let fragments = match source_env {
+                        Some(env) => parse_span_with_options(
+                            &value,
+                            self.allow_links,
+                            env.scope.as_ref(),
+                            env.recognize_placeholders,
+                            false,
+                        ),
+                        None => parse_span_value(&value, self.allow_links, self.scope),
+                    };
                     for fragment in fragments {
                         self.push_fragment(fragment);
                     }

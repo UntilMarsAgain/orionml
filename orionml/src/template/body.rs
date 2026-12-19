@@ -41,3 +41,29 @@ fn leading_whitespace_bytes(line: &str) -> usize {
         .map(|(index, _)| index)
         .unwrap_or(line.len())
 }
+
+use std::sync::Arc;
+
+use crate::expand::ExpandContext;
+use crate::syntax::scope::{parse_placeholder_body, ExpansionEnv, Value};
+
+/// If `source` is a whole-body source placeholder such as `{{body}}`, returns
+/// its text together with the caller environment captured on the value.
+pub(super) fn resolve_source_placeholder(
+    ctx: &ExpandContext,
+    source: &str,
+) -> Option<Result<(String, Arc<ExpansionEnv>), String>> {
+    let trimmed = source.trim();
+    let inner = trimmed.strip_prefix("{{")?.strip_suffix("}}")?;
+    let placeholder = parse_placeholder_body(inner).ok()?;
+    match ctx.env.scope.lookup(&placeholder.name) {
+        Some(Value::Source { content, env }) => Some(Ok((content, env))),
+        Some(Value::Text(content)) => Some(Ok((content, Arc::clone(ctx.env)))),
+        Some(_) => None,
+        None if placeholder.optional => Some(Ok((String::new(), Arc::clone(ctx.env)))),
+        None => Some(Err(format!(
+            "undefined template variable `{}`",
+            placeholder.name
+        ))),
+    }
+}

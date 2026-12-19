@@ -7,6 +7,7 @@ use crate::syntax::ast::{Fragment, Node, VariantControl};
 use crate::syntax::call::CallArg;
 
 use super::args::{self, call_parts};
+use super::body;
 use super::sections;
 
 pub(super) fn expand_variants(ctx: &ExpandContext) -> Vec<Fragment> {
@@ -112,7 +113,11 @@ fn build_variants(
     body: &str,
 ) -> Result<Vec<Fragment>, String> {
     let params = parse_params(ctx, arguments)?;
-    let sections = sections::parse(body)?;
+    let (sections, panel_env) = match body::resolve_source_placeholder(ctx, body) {
+        Some(Ok((source, env))) => (sections::parse(&source)?, Some(env)),
+        Some(Err(message)) => return Err(message),
+        None => (sections::parse(body)?, None),
+    };
     if sections.is_empty() {
         return Err(format!(
             "{} is empty: add at least one section",
@@ -190,14 +195,18 @@ fn build_variants(
     let panel_fragments = panels
         .into_iter()
         .map(|panel| {
+            let mut document = Fragment::leaf(Node::UnsegmentedDocument {
+                content: panel.body,
+            });
+            if let Some(env) = &panel_env {
+                document = document.with_env(env.clone());
+            }
             Fragment::new(
                 Node::VariantPanel {
                     value: panel.value,
                     label: panel.label,
                 },
-                vec![Fragment::leaf(Node::UnsegmentedDocument {
-                    content: panel.body,
-                })],
+                vec![document],
             )
         })
         .collect();

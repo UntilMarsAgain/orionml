@@ -76,6 +76,7 @@ OrionML 是一个 Rust 库与命令行渲染器，面向类 Markdown 的文档�
 - `::css` 与 `::js`：页级样式与脚本收集，支持占位符替换、内容净化、脚本闭合转义与去重。
 - `::html`：白名单净化的受控 HTML，支持 `<markdown>` 插槽（嵌套上限 8 层）；显式 `js` 模式会把脚本抽取为页面资源。
 - `::disclose`：标准模板共用的原生 `<details>`/静态披露原语。
+- `::includeonly` / `::noinclude`：根据当前是否处于模板页展开语境，控制正文只在模板内或直接页面渲染时显示。
 - `::ignore-heading`：包裹标题并让这些标题不进入文档大纲。
 - 资源收集：`Rendered` 包含 `html`、`assets`、`styles`、`scripts`、`outline`、`features` 与 `problems`；样式、脚本和资源会去重，变体组可以输出延迟 CSS/JS 占位符。
 
@@ -84,7 +85,8 @@ OrionML 是一个 Rust 库与命令行渲染器，面向类 Markdown 的文档�
 - 提供 `TemplateSource` / `TemplatePage` / `TemplatePages` 接口，页名会归一化（`template:` 前缀、大小写不敏感）。
 - `MemoryTemplates` 可用于宿主页面与测试；`Parser::set_templates` 替换模板来源，`Parser::layer_templates` / `Parser::with_templates` 可把宿主页面叠加在内置标准库之前。
 - 原生块与元模板始终优先于模板页；`::css` / `::js` / `::html` 的 `src=` 可读取模板页源码。
-- 模板页支持早绑定 `{{name}}` / `{{?name}}` / `{{body}}`（多行按缩进重排）与晚绑定 `{{@name}}` / `{{?@name}}` 词法引用，并支持块级/行内形态对齐与递归深度限制。
+- 模板页支持早绑定 `{{name}}` / `{{?name}}`（多行按缩进重排）与晚绑定 `{{@name}}` / `{{?@name}}` 词法引用，并支持块级/行内形态对齐与递归深度限制。
+- `{{body}}` 作为携带调用处词法环境的源码文本通过模板作用域晚绑定传入，正文内容不会被模板参数遮蔽。
 
 ### 内置元模板
 
