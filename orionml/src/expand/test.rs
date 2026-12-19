@@ -582,3 +582,28 @@ fn error_output_is_accepted_in_both_shapes() {
         vec![error]
     );
 }
+
+#[test]
+fn alignment_unwrapping_preserves_the_paragraph_environment() {
+    let env = ExpansionEnv::new(
+        Scope::new(
+            "T",
+            ExpansionShape::Block,
+            vec![("x".to_string(), Value::text("from-template"))],
+            Value::text(""),
+            None,
+        )
+        .expect("valid scope"),
+        true,
+    );
+    let paragraph = Fragment::new(
+        Node::Paragraph,
+        vec![Fragment::leaf(Node::Text {
+            content: "x".to_string(),
+        })],
+    )
+    .with_env(env.clone());
+    let aligned = align_result(vec![paragraph], ExpansionShape::Inline, "");
+    assert_eq!(aligned.len(), 1);
+    assert_eq!(aligned[0].env, Some(env));
+}

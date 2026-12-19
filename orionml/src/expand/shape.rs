@@ -51,7 +51,17 @@ pub(super) fn align_result(
             ActualShape::Inline | ActualShape::Error => produced,
             ActualShape::Paragraph => {
                 let paragraph = produced.into_iter().next().expect("one paragraph");
-                paragraph.children
+                let env = paragraph.env;
+                paragraph
+                    .children
+                    .into_iter()
+                    .map(|mut child| {
+                        if child.env.is_none() {
+                            child.env = env.clone();
+                        }
+                        child
+                    })
+                    .collect()
             }
             ActualShape::Block => vec![Fragment::leaf(Node::Error {
                 message: Some("inline call returned block-level output".to_string()),

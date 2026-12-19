@@ -475,6 +475,18 @@ fn highlight_basics() {
 }
 
 #[test]
+fn escaped_delimiters_and_code_spans_do_not_close_inline_markers() {
+    assert_inline("_a\\_b_", vec![sub(vec![text("a_b")])]);
+    assert_inline("^a\\^b^", vec![sup(vec![text("a^b")])]);
+    assert_inline(
+        "==a `==` b==",
+        vec![highlight(vec![text("a "), code("=="), text(" b")])],
+    );
+    assert_inline("==a \\== b==", vec![highlight(vec![text("a == b")])]);
+    assert_inline("$a\\$b$", vec![math("a\\$b", false)]);
+}
+
+#[test]
 fn highlight_triple_and_edge_cases() {
     assert_inline(
         "===a===",
@@ -658,6 +670,14 @@ fn inline_call_forms() {
             vec![arg("key1", Some("value1")), arg("key 2", Some("value 2"))],
             "content",
         )],
+    );
+}
+
+#[test]
+fn inline_call_bare_arguments_may_contain_apostrophes() {
+    assert_inline(
+        "::x[it's]{body}",
+        vec![inline_call("x", vec![arg("it's", None)], "body")],
     );
 }
 

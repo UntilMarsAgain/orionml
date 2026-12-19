@@ -380,7 +380,7 @@ impl<'a> Scanner<'a> {
             self.pos += 1;
             return;
         }
-        if let Some(end) = after.find("==") {
+        if let Some(end) = find_closing_delimiter(after, "==", true) {
             let inner = &after[..end];
             if !inner.is_empty()
                 && !inner.starts_with(char::is_whitespace)
@@ -422,7 +422,7 @@ impl<'a> Scanner<'a> {
 
         if let Some(after) = rest.strip_prefix("__") {
             if !after.starts_with('_') {
-                if let Some(end) = after.find("__") {
+                if let Some(end) = find_closing_delimiter(after, "__", true) {
                     let inner = &after[..end];
                     if !inner.is_empty()
                         && !inner.starts_with(char::is_whitespace)
@@ -444,7 +444,7 @@ impl<'a> Scanner<'a> {
         }
 
         let after = &rest[1..];
-        if let Some(end) = after.find('_') {
+        if let Some(end) = find_closing_delimiter(after, "_", true) {
             let inner = &after[..end];
             if !inner.is_empty() && !inner.chars().any(char::is_whitespace) {
                 let children = parse_span(inner, self.allow_links, self.scope, self.placeholders);
@@ -472,7 +472,7 @@ impl<'a> Scanner<'a> {
             self.pos += 1;
             return;
         }
-        if let Some(end) = after.find('^') {
+        if let Some(end) = find_closing_delimiter(after, "^", true) {
             let inner = &after[..end];
             if !inner.is_empty() && !inner.chars().any(char::is_whitespace) {
                 let children = parse_span(inner, self.allow_links, self.scope, self.placeholders);
@@ -561,7 +561,7 @@ fn scan_wikilink(rest: &str) -> Option<(Fragment, usize)> {
 /// Parses `$…$` or `$$…$$` at the start of `rest`.
 fn parse_math(rest: &str) -> Option<(String, bool, usize)> {
     if let Some(body) = rest.strip_prefix("$$") {
-        if let Some(end) = body.find("$$") {
+        if let Some(end) = find_closing_delimiter(body, "$$", false) {
             let raw = &body[..end];
             let tex = raw.trim();
             if !tex.is_empty() {
@@ -571,13 +571,50 @@ fn parse_math(rest: &str) -> Option<(String, bool, usize)> {
     }
 
     let body = rest.strip_prefix('$')?;
-    let end = body.find('$')?;
+    let end = find_closing_delimiter(body, "$", false)?;
     let tex = &body[..end];
     if tex.is_empty() || tex.starts_with(char::is_whitespace) || tex.ends_with(char::is_whitespace)
     {
         return None;
     }
     Some((tex.to_string(), false, 2 + end))
+}
+
+/// Finds the next unescaped occurrence of `needle` in `haystack`.
+///
+/// A backslash followed by ASCII punctuation escapes the next character.
+/// When `skip_code` is true, code spans are skipped as well: their contents
+/// are literal text and cannot close an enclosing inline construct.
+fn find_closing_delimiter(haystack: &str, needle: &str, skip_code: bool) -> Option<usize> {
+    let mut i = 0usize;
+    while i < haystack.len() {
+        let rest = &haystack[i..];
+        let ch = rest.chars().next()?;
+        if ch == '\\' {
+            if let Some(next) = rest[1..].chars().next() {
+                if next.is_ascii_punctuation() {
+                    i += 1 + next.len_utf8();
+                    continue;
+                }
+            }
+            i += 1;
+            continue;
+        }
+        if skip_code && ch == '`' {
+            let n = rest.bytes().take_while(|&b| b == b'`').count();
+            if let Some((_, used)) = scan_code_span(rest, n) {
+                i += used;
+            } else {
+                i += n;
+            }
+            continue;
+        }
+        if rest.starts_with(needle) {
+            return Some(i);
+        }
+        i += ch.len_utf8();
+    }
+    None
 }
 
 /// Decodes an HTML entity at the start of `rest` (`&name;`, `&#123;`,

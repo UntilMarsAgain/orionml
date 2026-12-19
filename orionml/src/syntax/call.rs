@@ -170,7 +170,7 @@ fn scan_bracket_group(input: &str) -> Option<(&str, usize)> {
             }
             continue;
         }
-        if ch == '"' || ch == '\'' {
+        if ch == '"' {
             quote = Some(ch);
             continue;
         }
