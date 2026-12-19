@@ -37,7 +37,7 @@ dependencies = [
 
 [[package]]
 name = "orionml"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "entities",
  "html-escape",
@@ -47,7 +47,7 @@ dependencies = [
 
 [[package]]
 name = "orionml-cli"
-version = "0.1.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "orionml",
 ]
