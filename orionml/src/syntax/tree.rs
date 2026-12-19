@@ -2,7 +2,7 @@
 
 use indextree::{Arena, NodeId};
 
-use crate::ast::Node;
+use crate::syntax::ast::Node;
 
 /// The syntax tree: an `indextree` arena plus its entry points.
 pub struct Tree {
@@ -47,7 +47,7 @@ impl Tree {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ast::Node;
+    use crate::syntax::ast::Node;
 
     #[test]
     fn build_creates_root_with_document_underneath() {

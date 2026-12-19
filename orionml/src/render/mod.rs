@@ -2,7 +2,7 @@
 //!
 //! Intentionally left untouched for now.
 
-use crate::tree::Tree;
+use crate::syntax::tree::Tree;
 
 /// Renders the expanded syntax tree to HTML.
 ///

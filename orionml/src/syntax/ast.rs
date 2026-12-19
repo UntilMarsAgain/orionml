@@ -37,8 +37,9 @@
 //!
 //! Source-derived nodes hold a copy of the (preprocessed) source text they
 //! cover; synthesized nodes will hold the text produced by expansion.
-//! Line-based tools (`lines` module) remain available for line-oriented
-//! recognition and diagnostics, but are not the unit of storage.
+//! Line-based tools (the [`crate::source::lines`] module) remain available
+//! for line-oriented recognition and diagnostics, but are not the unit of
+//! storage.
 
 /// The kind of an unexpanded block, determined at segmentation time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

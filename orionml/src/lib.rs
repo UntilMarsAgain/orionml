@@ -5,27 +5,36 @@
 //! Parsing pipeline:
 //!
 //! ```text
-//! source text -> preprocessing
-//!              -> build syntax tree (one document node carrying the whole text)
-//!              -> BFS expansion (until the queue is empty)
-//!              -> render HTML
+//! source text -> preprocessing            (source::preprocess)
+//!              -> build syntax tree       (syntax::tree)
+//!              -> BFS expansion           (expand)
+//!              -> render HTML             (render)
 //! ```
 //!
+//! Module layout:
+//!
+//! - [`source`]: source text handling -- preprocessing and the auxiliary
+//!   line tool;
+//! - [`syntax`]: the syntax tree -- node payloads ([`syntax::ast`]) and the
+//!   arena container ([`syntax::tree`]);
+//! - [`expand`]: breadth-first expansion of the syntax tree;
+//! - [`render`]: HTML rendering of the expanded tree;
+//! - [`template`]: implementations of the built-in call templates.
+//!
 //! Nodes carry their own content, so expansion is content-driven; the
-//! `lines` module is an auxiliary tool (line-oriented recognition and
-//! diagnostics), not the unit of storage.
+//! [`source::lines`] module is an auxiliary tool (line-oriented recognition
+//! and diagnostics), not the unit of storage.
 //!
 //! The stages are wired together by [`parse`]; HTML rendering is a separate
 //! stage (see [`render::render_html`]) and is left for later.
 
-pub mod ast;
 pub mod expand;
-pub mod lines;
-pub mod preprocess;
 pub mod render;
-pub mod tree;
+pub mod source;
+pub mod syntax;
+pub mod template;
 
-use crate::tree::Tree;
+use crate::syntax::tree::Tree;
 
 /// Runs the pipeline from source text up to (but not including) HTML
 /// rendering:
@@ -38,7 +47,7 @@ use crate::tree::Tree;
 /// Returns the expanded syntax tree.
 pub fn parse(source: &str) -> Tree {
     // 1. Preprocessing.
-    let cleaned = preprocess::preprocess(source);
+    let cleaned = crate::source::preprocess::preprocess(source);
 
     // 2. Build the syntax tree: the document node takes ownership of the
     //    whole cleaned text.
