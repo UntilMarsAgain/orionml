@@ -51,6 +51,55 @@
   }
 }
 
+
+/* Explicit theme overrides set by scripts or the host document. */
+:root[data-mdpp-theme='light'] {
+  color-scheme: light;
+  --orionml-bg: #ffffff;
+  --orionml-text: #1a1c1f;
+  --orionml-dim: #5c636b;
+  --orionml-border: #d8dce1;
+  --orionml-surface: #f6f7f9;
+  --orionml-code-bg: #f1f3f5;
+  --orionml-link: #1f5fb0;
+  --orionml-danger: #b4302a;
+  --orionml-mark: #fff2a8;
+  --orionml-radius: 6px;
+  --orionml-note-bg: #eaf1fb;
+  --orionml-note-fg: #24487f;
+  --orionml-tip-bg: #e9f6ee;
+  --orionml-tip-fg: #1f6b40;
+  --orionml-warning-bg: #fdf3df;
+  --orionml-warning-fg: #7a5606;
+  --orionml-danger-bg: #fbe9e8;
+  --orionml-danger-fg: #8f211c;
+  --orionml-error-bg: #f3e7f7;
+  --orionml-error-fg: #6d2a86;
+}
+
+:root[data-mdpp-theme='dark'] {
+  color-scheme: dark;
+  --orionml-bg: #16181c;
+  --orionml-text: #e6e8eb;
+  --orionml-dim: #a0a7b0;
+  --orionml-border: #333941;
+  --orionml-surface: #1e2126;
+  --orionml-code-bg: #242830;
+  --orionml-link: #7cb3ff;
+  --orionml-danger: #ff7b72;
+  --orionml-mark: #5c4a10;
+  --orionml-note-bg: #16283f;
+  --orionml-note-fg: #a9c9f5;
+  --orionml-tip-bg: #12321f;
+  --orionml-tip-fg: #8fd6ab;
+  --orionml-warning-bg: #362a0d;
+  --orionml-warning-fg: #f0c96a;
+  --orionml-danger-bg: #3a1a19;
+  --orionml-danger-fg: #ffa39c;
+  --orionml-error-bg: #2e1a36;
+  --orionml-error-fg: #d9a6e8;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -429,6 +478,38 @@ tbody tr:nth-child(even) {
   padding-left: 1.35rem;
 }
 
+/* Line numbers and highlight bands are produced by orionml.js. */
+pre.mdpp-template-code .mdpp-code__line {
+  display: block;
+  position: relative;
+  min-height: 1.5em;
+}
+
+pre.mdpp-template-code[data-mdpp-lines='on'] code {
+  counter-reset: mdpp-line var(--mdpp-line-start, 0);
+}
+
+pre.mdpp-template-code[data-mdpp-lines='on'] .mdpp-code__line {
+  counter-increment: mdpp-line;
+  padding-left: 3.2rem;
+}
+
+pre.mdpp-template-code[data-mdpp-lines='on'] .mdpp-code__line::before {
+  content: counter(mdpp-line);
+  position: absolute;
+  left: 0;
+  width: 2.4rem;
+  text-align: right;
+  color: var(--orionml-dim);
+  opacity: 0.7;
+  user-select: none;
+}
+
+.mdpp-code__line--highlight {
+  background: rgba(30, 120, 255, 0.12);
+  background: color-mix(in srgb, var(--orionml-link) 14%, transparent);
+}
+
 .mdpp-diagram,
 .mdpp-image,
 .mdpp-media {
@@ -438,6 +519,12 @@ tbody tr:nth-child(even) {
 .mdpp-diagram pre.mdpp-mermaid {
   margin: 0;
   white-space: pre;
+  text-align: center;
+}
+
+.mdpp-diagram .mdpp-mermaid svg {
+  max-width: 100%;
+  height: auto;
 }
 
 .mdpp-image img,

@@ -1,107 +1,669 @@
-/* OrionML standard browser behavior for tabs and collapsible navboxes. */
+/* OrionML default browser behavior.
+ *
+ * Covers variant groups, deferred variant CSS/JS assets, theme following,
+ * collapsible navboxes, numbered/highlighted code blocks, and optional
+ * integrations with window.mermaid, window.katex and window.hljs.
+ *
+ * The script is designed to be safe to run more than once and to run before
+ * or after DOMContentLoaded.
+ */
 (function () {
-  if (typeof document === 'undefined') return;
+  "use strict";
 
-  function closestGroup(element) {
-    var current = element.parentElement;
-    while (current) {
-      if (current.hasAttribute && current.hasAttribute('data-mdpp-group')) {
-        return current;
-      }
-      current = current.parentElement;
+  var PAGE_MARK = "data-mdpp-page-bound";
+  var THEME_ATTR = "data-mdpp-theme";
+  var THEME_KEY = "mdpp-theme";
+  var THEME_TOGGLE_BOUND = "data-mdpp-theme-toggle-bound";
+  var MOUNTED = "data-mdpp-mounted";
+  var GROUP_BOUND = "data-mdpp-group-bound";
+  var NAVBOX_BOUND = "data-mdpp-navbox-bound";
+  var CODE_BOUND = "data-mdpp-code-bound";
+
+  var self = typeof document !== "undefined" ? document.currentScript : null;
+  var ENV = {
+    version: (self && self.getAttribute("data-mdpp-version")) || "",
+    mode: (self && self.getAttribute("data-mdpp-mode")) || ""
+  };
+
+  var groupEls = Object.create(null);
+  var active = Object.create(null);
+  var runs = Object.create(null);
+  var listeners = [];
+
+  function currentTheme() {
+    var html = document.documentElement;
+    var attr = html.getAttribute(THEME_ATTR);
+    if (attr === "light" || attr === "dark") {
+      return attr;
     }
-    return null;
+    return window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
   }
 
-  function initVariantsGroup(group) {
-    if (group.dataset.mdppBound === 'true') return;
-    group.dataset.mdppBound = 'true';
-    if (group.dataset.mdppControl !== 'choice') return;
+  function groupId(group) {
+    return group.getAttribute("data-mdpp-group") || "";
+  }
 
-    var buttons = Array.prototype.slice.call(
-      group.querySelectorAll('[data-mdpp-option]')
-    ).filter(function (button) {
-      return closestGroup(button) === group;
-    });
-    var panels = Array.prototype.slice.call(
-      group.querySelectorAll('[data-mdpp-panel]')
-    ).filter(function (panel) {
-      return closestGroup(panel) === group;
-    });
-    var onClass = group.dataset.mdppOnClass || '';
+  function groupOf(el) {
+    if (!el || !el.closest) {
+      return null;
+    }
+    return el.closest("[data-mdpp-group]");
+  }
 
-    function select(value, silent) {
-      var changed = group.dataset.mdppValue !== value;
-      group.dataset.mdppValue = value;
-      buttons.forEach(function (button) {
-        var selected = button.dataset.mdppOption === value;
-        button.setAttribute('aria-selected', selected ? 'true' : 'false');
-        if (onClass) button.classList.toggle(onClass, selected);
+  function ownElements(group, attribute) {
+    var out = [];
+    group.querySelectorAll("[" + attribute + "]").forEach(function (el) {
+      if (groupOf(el) === group) {
+        out.push(el);
+      }
+    });
+    return out;
+  }
+
+  function optionValue(el) {
+    return el.getAttribute("data-mdpp-option") || "";
+  }
+
+  function panelValue(el) {
+    return el.getAttribute("data-mdpp-panel") || "";
+  }
+
+  function emitEvent(name, detail) {
+    var event = new CustomEvent(name, { detail: detail });
+    document.dispatchEvent(event);
+    if (name.indexOf("orionml:") === 0) {
+      document.dispatchEvent(new CustomEvent("mdpp:" + name.slice("orionml:".length), {
+        detail: detail
+      }));
+    }
+  }
+
+  function emitChange(group, value, previous) {
+    var detail = { group: group, value: value, previous: previous };
+    emitEvent("orionml:variantchange", detail);
+    listeners.forEach(function (listener) {
+      listener(detail);
+    });
+  }
+
+  function emitAsset(kind, asset, run, mounted) {
+    emitEvent(kind, {
+      group: asset.getAttribute("data-mdpp-group") || "",
+      value: asset.getAttribute("data-mdpp-value") || "",
+      key: asset.getAttribute("data-mdpp-key") || "",
+      run: run,
+      mounted: mounted
+    });
+  }
+
+  function setGroupState(group, value, silent) {
+    var id = groupId(group);
+    var previous = active[id];
+    active[id] = value;
+    var onClass = group.getAttribute("data-mdpp-on-class") || "";
+
+    ownElements(group, "data-mdpp-option").forEach(function (el) {
+      var on = optionValue(el) === value;
+      if (el.getAttribute("role") === "tab") {
+        el.setAttribute("aria-selected", on ? "true" : "false");
+      }
+      if (onClass) {
+        el.classList.toggle(onClass, on);
+      } else if (el.classList.contains("mdpp-tabs__tab")) {
+        el.classList.toggle("mdpp-tabs__tab--on", on);
+      }
+    });
+
+    ownElements(group, "data-mdpp-panel").forEach(function (el) {
+      if (panelValue(el) === value) {
+        el.removeAttribute("hidden");
+      } else {
+        el.setAttribute("hidden", "hidden");
+      }
+    });
+
+    if (!silent && previous !== value) {
+      emitChange(id, value, previous);
+    }
+  }
+
+  function resolveInitial(group) {
+    var control = group.getAttribute("data-mdpp-control") || "manual";
+    if (control === "theme") {
+      return currentTheme();
+    }
+    var declared = group.getAttribute("data-mdpp-default");
+    if (declared !== null) {
+      return declared;
+    }
+    var first = ownElements(group, "data-mdpp-option")[0];
+    return first ? optionValue(first) : "";
+  }
+
+  function scanGroups(root) {
+    root.querySelectorAll("[data-mdpp-group]").forEach(function (group) {
+      var id = groupId(group);
+      if (!id) {
+        return;
+      }
+      groupEls[id] = group;
+      if (!(id in active)) {
+        active[id] = resolveInitial(group);
+      }
+      setGroupState(group, active[id], true);
+
+      if (group.getAttribute("data-mdpp-control") === "theme" || group.hasAttribute(GROUP_BOUND)) {
+        return;
+      }
+      group.setAttribute(GROUP_BOUND, "");
+      ownElements(group, "data-mdpp-option").forEach(function (el) {
+        el.addEventListener("click", function () {
+          setGroupState(group, optionValue(el), false);
+          refreshAssets();
+        });
       });
-      panels.forEach(function (panel) {
-        if (panel.dataset.mdppPanel === value) {
-          panel.removeAttribute('hidden');
-        } else {
-          panel.setAttribute('hidden', 'hidden');
+    });
+  }
+
+  // ---- deferred assets -------------------------------------------------
+
+  function ancestorPanelsActive(asset) {
+    var node = asset.parentElement;
+    while (node) {
+      if (node.hasAttribute && node.hasAttribute("data-mdpp-panel")) {
+        var group = groupOf(node);
+        if (!group || active[groupId(group)] !== panelValue(node)) {
+          return false;
+        }
+      }
+      node = node.parentElement;
+    }
+    return true;
+  }
+
+  function assetActive(asset) {
+    var id = asset.getAttribute("data-mdpp-group") || "";
+    var value = asset.getAttribute("data-mdpp-value") || "";
+    if (id) {
+      if (!groupEls[id]) {
+        return false;
+      }
+      if (value !== "*" && active[id] !== value) {
+        return false;
+      }
+    }
+    return ancestorPanelsActive(asset);
+  }
+
+  function assetContent(asset) {
+    if (asset.content && typeof asset.content.textContent === "string") {
+      return asset.content.textContent;
+    }
+    return asset.textContent || "";
+  }
+
+  function copyEnv(node, asset) {
+    ["data-mdpp-version", "data-mdpp-group", "data-mdpp-value", "data-mdpp-key", "data-mdpp-runtime"].forEach(function (name) {
+      var value = asset.getAttribute(name);
+      if (value !== null) {
+        node.setAttribute(name, value);
+      }
+    });
+    node.setAttribute(MOUNTED, "");
+  }
+
+  function runRecord(key) {
+    if (!runs[key]) {
+      runs[key] = { count: 0, done: false };
+    }
+    return runs[key];
+  }
+
+  function hasRun(key) {
+    return !!key && !!runs[key] && runs[key].done;
+  }
+
+  function runCount(key) {
+    return key && runs[key] ? runs[key].count : 0;
+  }
+
+  function markRun(key) {
+    if (key) {
+      runRecord(key).done = true;
+    }
+  }
+
+  function bumpRun(key) {
+    var record = runRecord(key);
+    record.count += 1;
+    return record.count;
+  }
+
+  function mountAsset(asset) {
+    var kind = asset.getAttribute("data-mdpp-asset");
+    if (kind !== "css" && kind !== "js") {
+      return;
+    }
+    var href = asset.getAttribute("data-mdpp-href");
+    var key = asset.getAttribute("data-mdpp-key") || "";
+    var once = asset.hasAttribute("data-mdpp-once");
+    if (kind === "js" && once && hasRun(key)) {
+      return;
+    }
+
+    var node;
+    var run = 0;
+    if (kind === "css") {
+      if (href) {
+        node = document.createElement("link");
+        node.rel = "stylesheet";
+        node.href = href;
+        node.setAttribute("data-mdpp-mode", "linked");
+      } else {
+        node = document.createElement("style");
+        node.textContent = assetContent(asset);
+        node.setAttribute("data-mdpp-mode", "inline");
+      }
+      document.head.appendChild(node);
+    } else {
+      node = document.createElement("script");
+      node.async = false;
+      if (href) {
+        node.src = href;
+        node.setAttribute("data-mdpp-mode", "linked");
+      } else {
+        node.textContent = assetContent(asset);
+        node.setAttribute("data-mdpp-mode", "inline");
+      }
+      run = bumpRun(key);
+      node.setAttribute("data-mdpp-run", String(run));
+      copyEnv(node, asset);
+      asset.__orionmlMounted = node;
+      if (href) {
+        node.addEventListener("load", function () {
+          markRun(key);
+        });
+        document.head.appendChild(node);
+      } else {
+        document.head.appendChild(node);
+        markRun(key);
+      }
+      emitAsset("orionml:variantmount", asset, run, node);
+      return;
+    }
+
+    copyEnv(node, asset);
+    asset.__orionmlMounted = node;
+    emitAsset("orionml:variantmount", asset, run, node);
+  }
+
+  function unmountAsset(asset) {
+    var node = asset.__orionmlMounted;
+    if (node && node.parentNode) {
+      node.parentNode.removeChild(node);
+    }
+    asset.__orionmlMounted = null;
+    emitAsset("orionml:variantunmount", asset, 0, node || null);
+  }
+
+  function refreshAssets() {
+    document.querySelectorAll("[data-mdpp-asset]").forEach(function (asset) {
+      var shouldMount = assetActive(asset);
+      var mounted = asset.__orionmlMounted;
+      if (shouldMount && !mounted) {
+        mountAsset(asset);
+      } else if (!shouldMount && mounted) {
+        unmountAsset(asset);
+      }
+    });
+  }
+
+  // ---- theme -----------------------------------------------------------
+
+  function refreshTheme() {
+    var value = currentTheme();
+    document.querySelectorAll('[data-mdpp-group][data-mdpp-control="theme"]').forEach(function (group) {
+      var id = groupId(group);
+      var previous = active[id];
+      active[id] = value;
+      setGroupState(group, value, true);
+      if (previous !== value) {
+        emitChange(id, value, previous);
+      }
+    });
+    refreshAssets();
+  }
+
+  function storedTheme() {
+    try {
+      var value = window.localStorage.getItem(THEME_KEY);
+      return value === "light" || value === "dark" ? value : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function applyStoredTheme() {
+    if (!document.querySelector("[data-mdpp-theme-toggle]")) {
+      return;
+    }
+    var value = storedTheme();
+    if (value) {
+      document.documentElement.setAttribute(THEME_ATTR, value);
+    }
+  }
+
+  function bindThemeToggles() {
+    document.querySelectorAll("[data-mdpp-theme-toggle]").forEach(function (button) {
+      if (button.hasAttribute(THEME_TOGGLE_BOUND)) {
+        return;
+      }
+      button.setAttribute(THEME_TOGGLE_BOUND, "");
+      button.addEventListener("click", function () {
+        var next = currentTheme() === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute(THEME_ATTR, next);
+        try {
+          window.localStorage.setItem(THEME_KEY, next);
+        } catch (err) {
+          // Ignore storage errors in private mode.
+        }
+        refreshTheme();
+      });
+    });
+  }
+
+  function bindThemeWatchers() {
+    var html = document.documentElement;
+    if (window.MutationObserver) {
+      var observer = new MutationObserver(function (mutations) {
+        for (var i = 0; i < mutations.length; i += 1) {
+          if (mutations[i].type === "attributes") {
+            refreshTheme();
+            break;
+          }
         }
       });
-      if (changed && !silent) {
-        group.dispatchEvent(new CustomEvent('orionml:variantchange', {
-          bubbles: true,
-          detail: { group: group.dataset.mdppGroup, value: value }
-        }));
-      }
+      observer.observe(html, { attributes: true, attributeFilter: [THEME_ATTR] });
     }
-
-    buttons.forEach(function (button) {
-      button.addEventListener('click', function () {
-        select(button.dataset.mdppOption, false);
+    var media = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+    if (media && media.addEventListener) {
+      media.addEventListener("change", function () {
+        var pinned = html.getAttribute(THEME_ATTR);
+        if (pinned !== "light" && pinned !== "dark") {
+          refreshTheme();
+        }
       });
-    });
-
-    var initial = group.dataset.mdppDefault || (buttons[0] && buttons[0].dataset.mdppOption) || '';
-    select(initial, true);
+    }
   }
+
+  // ---- navbox ----------------------------------------------------------
 
   function initNavbox(navbox) {
-    if (navbox.dataset.mdppNavboxBound === 'true') return;
-    var toggle = navbox.querySelector(':scope > .mdpp-navbox__bar > .mdpp-navbox__toggle');
-    if (!toggle) return;
-    navbox.dataset.mdppNavboxBound = 'true';
-    var body = navbox.querySelector(':scope > .mdpp-navbox__body');
+    if (navbox.hasAttribute(NAVBOX_BOUND)) {
+      return;
+    }
+    var toggle = navbox.querySelector(":scope > .mdpp-navbox__bar > .mdpp-navbox__toggle");
+    if (!toggle) {
+      return;
+    }
+    navbox.setAttribute(NAVBOX_BOUND, "");
+    var body = navbox.querySelector(":scope > .mdpp-navbox__body");
 
     function apply(collapsed) {
-      navbox.dataset.mdppState = collapsed ? 'collapsed' : 'expanded';
-      toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-      var show = toggle.dataset.mdppLabelShow || '显示';
-      var hide = toggle.dataset.mdppLabelHide || '隐藏';
+      navbox.dataset.mdppState = collapsed ? "collapsed" : "expanded";
+      toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      var show = toggle.dataset.mdppLabelShow || "显示";
+      var hide = toggle.dataset.mdppLabelHide || "隐藏";
       toggle.textContent = collapsed ? show : hide;
       if (body) {
-        if (collapsed) body.setAttribute('hidden', 'hidden');
-        else body.removeAttribute('hidden');
+        if (collapsed) {
+          body.setAttribute("hidden", "hidden");
+        } else {
+          body.removeAttribute("hidden");
+        }
       }
     }
 
-    toggle.addEventListener('click', function () {
-      apply(navbox.dataset.mdppState !== 'collapsed');
+    toggle.addEventListener("click", function () {
+      apply(navbox.dataset.mdppState !== "collapsed");
     });
-    apply(navbox.dataset.mdppState === 'collapsed');
+    apply(navbox.dataset.mdppState === "collapsed");
   }
+
+  // ---- code blocks and optional external renderers ---------------------
+
+  function splitCodeLines(code) {
+    var fragment = document.createDocumentFragment();
+    var line = document.createElement("span");
+    line.className = "mdpp-code__line";
+    var stack = [];
+    var holder = line;
+
+    function newLine() {
+      fragment.appendChild(line);
+      line = document.createElement("span");
+      line.className = "mdpp-code__line";
+      holder = line;
+      for (var i = 0; i < stack.length; i += 1) {
+        var clone = stack[i].template.cloneNode(false);
+        holder.appendChild(clone);
+        holder = clone;
+        stack[i].clone = clone;
+      }
+    }
+
+    function appendText(text) {
+      var parts = text.split(/\r\n|\n|\r/);
+      for (var i = 0; i < parts.length; i += 1) {
+        if (parts[i]) {
+          holder.appendChild(document.createTextNode(parts[i]));
+        }
+        if (i < parts.length - 1) {
+          newLine();
+        }
+      }
+    }
+
+    function walk(node) {
+      if (node.nodeType === 3) {
+        appendText(node.nodeValue || "");
+        return;
+      }
+      if (node.nodeType !== 1) {
+        return;
+      }
+      var clone = node.cloneNode(false);
+      holder.appendChild(clone);
+      stack.push({ template: node, clone: clone });
+      holder = clone;
+      for (var child = node.firstChild; child; child = child.nextSibling) {
+        walk(child);
+      }
+      stack.pop();
+      holder = stack.length ? stack[stack.length - 1].clone : line;
+    }
+
+    for (var child = code.firstChild; child; child = child.nextSibling) {
+      walk(child);
+    }
+    fragment.appendChild(line);
+    code.textContent = "";
+    code.appendChild(fragment);
+  }
+
+  function applyCodeHighlights(pre, code) {
+    var spec = pre.getAttribute("data-mdpp-highlight");
+    var start = parseInt(pre.getAttribute("data-mdpp-line-start") || "1", 10);
+    if (!spec || !(start > 0)) {
+      return;
+    }
+    var lines = code.querySelectorAll(".mdpp-code__line");
+    spec.split(",").forEach(function (piece) {
+      var bounds = piece.trim().split("-");
+      var from = parseInt(bounds[0], 10);
+      var to = bounds.length > 1 ? parseInt(bounds[1], 10) : from;
+      if (!(from > 0) || !(to >= from)) {
+        return;
+      }
+      for (var number = from; number <= to; number += 1) {
+        var index = number - start;
+        if (index >= 0 && index < lines.length) {
+          lines[index].classList.add("mdpp-code__line--highlight");
+        }
+      }
+    });
+  }
+
+  function bindCodeBlocks(root) {
+    root.querySelectorAll("pre.mdpp-template-code").forEach(function (pre) {
+      if (pre.hasAttribute(CODE_BOUND)) {
+        return;
+      }
+      var linesOn = pre.getAttribute("data-mdpp-lines") === "on";
+      var highlight = pre.getAttribute("data-mdpp-highlight");
+      if (!linesOn && !highlight) {
+        return;
+      }
+      var code = pre.querySelector(":scope > code");
+      if (!code) {
+        return;
+      }
+      var start = parseInt(pre.getAttribute("data-mdpp-line-start") || "1", 10);
+      if (!(start > 0)) {
+        start = 1;
+      }
+      splitCodeLines(code);
+      code.style.setProperty("--mdpp-line-start", String(start - 1));
+      if (highlight) {
+        applyCodeHighlights(pre, code);
+      }
+      pre.setAttribute(CODE_BOUND, "");
+    });
+  }
+
+  function bindDiagrams() {
+    if (window.mermaid) {
+      window.mermaid.initialize({ startOnLoad: false });
+      window.mermaid.run({ querySelector: ".mdpp-mermaid" });
+    }
+    if (window.katex) {
+      document.querySelectorAll(".mdpp-math").forEach(function (el) {
+        var tex = el.getAttribute("data-mdpp-tex");
+        if (tex) {
+          window.katex.render(tex, el, {
+            throwOnError: false,
+            displayMode: el.classList.contains("mdpp-math--display")
+          });
+        }
+      });
+    }
+    if (window.hljs) {
+      window.hljs.highlightAll();
+    }
+    bindCodeBlocks(document);
+  }
+
+  // ---- public API ------------------------------------------------------
+
+  var api = {
+    get: function (group) {
+      return group in active ? active[group] : null;
+    },
+    set: function (group, value) {
+      var el = groupEls[group];
+      if (!el) {
+        return false;
+      }
+      setGroupState(el, value, false);
+      refreshAssets();
+      return true;
+    },
+    refresh: function (group) {
+      if (group) {
+        var el = groupEls[group];
+        if (el && el.getAttribute("data-mdpp-control") === "theme") {
+          var value = currentTheme();
+          var previous = active[group];
+          active[group] = value;
+          setGroupState(el, value, true);
+          if (previous !== value) {
+            emitChange(group, value, previous);
+          }
+        }
+      } else {
+        refreshTheme();
+        return;
+      }
+      refreshAssets();
+    },
+    rescan: function () {
+      scanGroups(document);
+      refreshTheme();
+    },
+    onChange: function (listener) {
+      if (typeof listener !== "function") {
+        return function () {};
+      }
+      listeners.push(listener);
+      return function () {
+        var at = listeners.indexOf(listener);
+        if (at >= 0) {
+          listeners.splice(at, 1);
+        }
+      };
+    },
+    hasRun: hasRun,
+    runCount: runCount,
+    markRun: markRun,
+    env: ENV
+  };
 
   function init(root) {
     var scope = root || document;
-    scope.querySelectorAll('[data-mdpp-group]').forEach(initVariantsGroup);
-    scope.querySelectorAll('.mdpp-navbox').forEach(initNavbox);
+    if (!scope || !scope.querySelectorAll) {
+      return;
+    }
+    applyStoredTheme();
+    scanGroups(scope);
+    scope.querySelectorAll(".mdpp-navbox").forEach(initNavbox);
+    bindThemeToggles();
+    if (!document.documentElement.hasAttribute(PAGE_MARK)) {
+      document.documentElement.setAttribute(PAGE_MARK, "");
+      bindThemeWatchers();
+      bindDiagrams();
+    } else {
+      bindCodeBlocks(scope);
+    }
+    refreshTheme();
   }
 
-  if (typeof window !== 'undefined') {
+  api.init = init;
+
+  if (typeof window !== "undefined") {
     window.OrionML = window.OrionML || {};
+    Object.keys(api).forEach(function (key) {
+      window.OrionML[key] = api[key];
+    });
     window.OrionML.init = init;
+    if (!window.mdppEnv) {
+      window.mdppEnv = ENV;
+    }
+    window.mdppVariants = api;
+    window.mdppThemeInject = function () {
+      refreshTheme();
+    };
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { init(document); });
-  } else {
-    init(document);
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", function () {
+        init(document);
+      });
+    } else {
+      init(document);
+    }
   }
 })();

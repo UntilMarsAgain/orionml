@@ -354,6 +354,10 @@ pub(crate) fn parse_placeholder_body(inner: &str) -> Result<Placeholder, String>
         Some(rest) => (true, rest.trim()),
         None => (false, raw),
     };
+    let rest = match rest.strip_prefix('@') {
+        Some(rest) => rest.trim(),
+        None => rest,
+    };
     if rest.is_empty() {
         return Err("placeholder name cannot be empty".to_string());
     }

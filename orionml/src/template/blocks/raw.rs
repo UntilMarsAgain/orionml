@@ -302,13 +302,12 @@ fn substitute_checked(
             Some(key) => (key.trim(), true),
             None => (raw, false),
         };
+        let key = match key.strip_prefix('@') {
+            Some(key) => key.trim(),
+            None => key,
+        };
         if key.is_empty() {
             return Err("占位符的名字不能为空".to_string());
-        }
-        if key.starts_with('@') {
-            out.push_str(&rest[start..start + 2 + end + 2]);
-            rest = &after[end + 2..];
-            continue;
         }
         let value = if key == "body" {
             Some(body.to_string())

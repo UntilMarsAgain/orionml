@@ -65,7 +65,7 @@ Documentation and wiki components built on the meta-templates:
 - Layout: `aside`, `banner`, `hatnote`, `quote`, `title`, `small`, `signature`, `indent`, `fold`, `flatlist`.
 - Collections and navigation: `columns`, `fields`, `tabs`, `theme`, `navbox`.
 - Each template page carries its own `::css` block; repeated calls register the same style once through the render collector.
-- Standard browser assets: `orionml.css` (base, theme and content/media styles) and `orionml.js` (tabs and navbox interaction), embedded by `--full`.
+- Standard browser assets: `orionml.css` (base, explicit light/dark theme, content/media, code line and math styles) and `orionml.js` (variants/tabs, deferred variant assets, navbox, theme following, numbered/highlighted code, and optional Mermaid/KaTeX/highlight.js integration), embedded by `--full`.
 
 ### Built-in content and resource blocks
 
@@ -85,8 +85,8 @@ Documentation and wiki components built on the meta-templates:
 - `TemplateSource` / `TemplatePage` / `TemplatePages` API with normalized page keys (`template:` prefix and case-insensitive names).
 - `MemoryTemplates` for host pages and tests; `Parser::set_templates` replaces the page source, while `Parser::layer_templates` / `Parser::with_templates` layers host pages in front of the embedded standard library.
 - Native blocks and meta-templates always take priority over template pages; `src=` on `::css` / `::js` / `::html` reads template page source.
-- Template pages support early `{{name}}` / `{{?name}}` substitution with multiline reindentation and late `{{@name}}` / `{{?@name}}` lexical references, plus block/inline shape alignment and recursion limits.
-- `{{body}}` is late-bound through the template scope as source text carrying the caller lexical environment, so body content is not shadowed by template parameters.
+- All template placeholders (`{{name}}`, `{{?name}}`, `{{@name}}` and `{{?@name}}`) are late-bound through lexical scopes; block/inline shape alignment and recursion limits apply after expansion.
+- `{{body}}` is late-bound as source text carrying the caller lexical environment, so body content is not shadowed by template parameters.
 
 ### Built-in meta-templates
 
@@ -111,7 +111,7 @@ Documentation and wiki components built on the meta-templates:
 - Whitelist HTML sanitization with safe URL schemes, per-tag attributes and `target="_blank"` link hardening.
 - Script and style resources: inline or linked mode, content-hash asset names, variant-scoped deferred resources and page-level assembly.
 - CLI options:
-  - `-f`, `--full`: complete HTML document with embedded default stylesheet/script plus collected page styles and scripts.
+  - `-f`, `--full`: complete HTML document with embedded default stylesheet/script plus collected page styles and scripts. External CDN runtime assets are mounted only when needed: KaTeX CSS/JS for math, Mermaid JS for diagrams, and highlight.js JS plus light/dark themes for language-tagged code blocks.
   - `-o`, `--output <FILE>`: write to a file (`-` means standard output).
   - `--link-prefix <PATH>`: resolve `[[target]]` links to `PATH + target`.
   - `--template-dir <DIR>`: load custom `*.orionml` template pages from `DIR` (repeatable; layered over the embedded standard library).

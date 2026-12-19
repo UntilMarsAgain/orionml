@@ -81,6 +81,45 @@ fn full_mode_outputs_a_complete_document_with_css() {
     assert!(html.contains("<body>\n<p><em>hi</em></p>\n<script>\n"));
     assert!(html.contains("window.OrionML"));
     assert!(html.contains("</script>\n</body>\n</html>\n"));
+    assert!(!html.contains("cdn.jsdelivr.net"), "{html}");
+}
+
+#[test]
+fn full_mode_mounts_external_runtime_assets_for_features() {
+    let source = concat!(
+        "```rust\nfn main() {}\n```\n\n",
+        "$E=mc^2$\n\n",
+        "::mermaid:\n  graph TD;\n    A-->B;\n",
+    );
+    let mut child = bin()
+        .arg("--full")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn orionml");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(source.as_bytes())
+        .expect("write stdin");
+    let output = child.wait_with_output().expect("wait for orionml");
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let html = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    assert!(html.contains("katex.min.css"), "{html}");
+    assert!(html.contains("katex.min.js"), "{html}");
+    assert!(html.contains("mermaid.min.js"), "{html}");
+    assert!(html.contains("highlight.min.js"), "{html}");
+    assert!(html.contains("github.min.css"), "{html}");
+    assert!(html.contains("github-dark.min.css"), "{html}");
+    assert!(html.contains("data-mdpp-runtime=\"mermaid\""), "{html}");
+    assert!(html.contains("data-mdpp-runtime=\"katex\""), "{html}");
+    assert!(html.contains("data-mdpp-runtime=\"highlight\""), "{html}");
 }
 
 #[test]

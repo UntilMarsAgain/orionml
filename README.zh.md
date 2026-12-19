@@ -65,7 +65,7 @@ OrionML 是一个 Rust 库与命令行渲染器，面向类 Markdown 的文档�
 - 排版布局：`aside`、`banner`、`hatnote`、`quote`、`title`、`small`、`signature`、`indent`、`fold`、`flatlist`。
 - 集合与导航：`columns`、`fields`、`tabs`、`theme`、`navbox`。
 - 每个模板页自带 `::css` 块；重复调用时由渲染收集器按内容去重，只登记一份样式。
-- 标准浏览器资源：`orionml.css`（基础、主题与内容/媒体块样式）和 `orionml.js`（标签页与导航框交互），`--full` 输出会自动内嵌。
+- 标准浏览器资源：`orionml.css`（基础、显式深浅主题、内容/媒体、代码行号与公式样式）和 `orionml.js`（变体/标签页、变体延迟资源、导航框、主题跟随、代码行号/高亮，以及可选的 Mermaid/KaTeX/highlight.js 集成），`--full` 输出会自动内嵌。
 
 ### 内置内容与资源块
 
@@ -85,8 +85,8 @@ OrionML 是一个 Rust 库与命令行渲染器，面向类 Markdown 的文档�
 - 提供 `TemplateSource` / `TemplatePage` / `TemplatePages` 接口，页名会归一化（`template:` 前缀、大小写不敏感）。
 - `MemoryTemplates` 可用于宿主页面与测试；`Parser::set_templates` 替换模板来源，`Parser::layer_templates` / `Parser::with_templates` 可把宿主页面叠加在内置标准库之前。
 - 原生块与元模板始终优先于模板页；`::css` / `::js` / `::html` 的 `src=` 可读取模板页源码。
-- 模板页支持早绑定 `{{name}}` / `{{?name}}`（多行按缩进重排）与晚绑定 `{{@name}}` / `{{?@name}}` 词法引用，并支持块级/行内形态对齐与递归深度限制。
-- `{{body}}` 作为携带调用处词法环境的源码文本通过模板作用域晚绑定传入，正文内容不会被模板参数遮蔽。
+- 所有模板占位符（`{{name}}`、`{{?name}}`、`{{@name}}`、`{{?@name}}`）统一通过词法作用域晚绑定；展开后执行块级/行内形态对齐与递归深度限制。
+- `{{body}}` 作为携带调用处词法环境的源码文本晚绑定传入，正文内容不会被模板参数遮蔽。
 
 ### 内置元模板
 
@@ -111,7 +111,7 @@ OrionML 是一个 Rust 库与命令行渲染器，面向类 Markdown 的文档�
 - 白名单 HTML 净化，支持安全 URL 协议、逐标签属性白名单以及 `target="_blank"` 链接加固。
 - 脚本与样式资源：内联或外链模式、按内容哈希命名资源、变体作用域延迟资源以及页面级资源拼装。
 - 命令行选项：
-  - `-f`、`--full`：输出包含内嵌默认样式表/脚本以及已收集页面样式与脚本的完整 HTML 文档。
+  - `-f`、`--full`：输出包含内嵌默认样式表/脚本以及已收集页面样式与脚本的完整 HTML 文档。按需挂载外部 CDN 运行时资源：数学公式使用 KaTeX CSS/JS，图表使用 Mermaid JS，带语言标记的代码块使用 highlight.js JS 与深浅两套主题。
   - `-o`、`--output <FILE>`：写入文件（`-` 表示标准输出）。
   - `--link-prefix <PATH>`：把 `[[target]]` 解析为 `PATH + target`。
   - `--template-dir <DIR>`：从 `DIR` 加载自定义 `*.orionml` 模板页（可重复，叠加在内置标准库之上）。

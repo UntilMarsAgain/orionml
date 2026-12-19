@@ -4,6 +4,9 @@
 - Added block/inline template shape alignment and template-page resource deduplication.
 - Added CLI `--template-dir` loading for custom template pages and a template-page example.
 - Added `::includeonly` / `::noinclude` context blocks and made template `{{body}}` a late-bound source value carrying the caller environment.
+- Unified all template placeholders (`{{name}}`, `{{?name}}`, `{{@name}}`, `{{?@name}}`) to late lexical binding.
+- Added `--full` CDN mounting for KaTeX, Mermaid and highlight.js based on rendered features.
+- Synced default `orionml.css`/`orionml.js` with deferred assets, explicit themes, code line numbers/highlights and optional Mermaid/KaTeX/highlight.js integration.
 - Switched CLI argument parsing to clap.
 - Added the `Rendered` render product with resource collection (`styles`, `scripts`, `assets`), outline, feature flags and problem counts.
 - Added built-in content and resource blocks: code, mermaid, math, demo, image, video, audio, css, js, html and ignore-heading.

@@ -16,6 +16,16 @@ use clap::Parser;
 const DEFAULT_CSS: &str = include_str!("../assets/orionml.css");
 const DEFAULT_JS: &str = include_str!("../assets/orionml.js");
 
+const KATEX_CSS: &str = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css";
+const KATEX_JS: &str = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js";
+const MERMAID_JS: &str = "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js";
+const HLJS_JS: &str =
+    "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.7.0/build/highlight.min.js";
+const HLJS_LIGHT_CSS: &str =
+    "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.7.0/build/styles/github.min.css";
+const HLJS_DARK_CSS: &str =
+    "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.7.0/build/styles/github-dark.min.css";
+
 /// Render OrionML markup as HTML.
 #[derive(Debug, Parser)]
 #[command(
@@ -232,6 +242,17 @@ fn full_document(rendered: &orionml::render::Rendered) -> String {
         out.push('\n');
     }
     out.push_str("</style>\n");
+    if rendered.features.math {
+        out.push_str(&format!("<link rel=\"stylesheet\" href=\"{KATEX_CSS}\">\n"));
+    }
+    if rendered.features.highlight {
+        out.push_str(&format!(
+            "<link rel=\"stylesheet\" href=\"{HLJS_LIGHT_CSS}\" media=\"(prefers-color-scheme: light)\">\n"
+        ));
+        out.push_str(&format!(
+            "<link rel=\"stylesheet\" href=\"{HLJS_DARK_CSS}\" media=\"(prefers-color-scheme: dark)\">\n"
+        ));
+    }
     for css in &rendered.styles {
         out.push_str("<style>\n");
         out.push_str(css);
@@ -241,6 +262,24 @@ fn full_document(rendered: &orionml::render::Rendered) -> String {
     out.push_str(&rendered.html);
     if !rendered.html.is_empty() && !rendered.html.ends_with('\n') {
         out.push('\n');
+    }
+    if rendered.features.mermaid {
+        out.push_str(&format!(
+            "<script src=\"{MERMAID_JS}\" data-mdpp-version=\"{}\" data-mdpp-mode=\"cdn\" data-mdpp-runtime=\"mermaid\"></script>\n",
+            orionml::VERSION
+        ));
+    }
+    if rendered.features.math {
+        out.push_str(&format!(
+            "<script src=\"{KATEX_JS}\" data-mdpp-version=\"{}\" data-mdpp-mode=\"cdn\" data-mdpp-runtime=\"katex\"></script>\n",
+            orionml::VERSION
+        ));
+    }
+    if rendered.features.highlight {
+        out.push_str(&format!(
+            "<script src=\"{HLJS_JS}\" data-mdpp-version=\"{}\" data-mdpp-mode=\"cdn\" data-mdpp-runtime=\"highlight\"></script>\n",
+            orionml::VERSION
+        ));
     }
     for script in &rendered.scripts {
         out.push_str(script);
@@ -335,6 +374,34 @@ mod tests {
         assert!(html.contains("<style>\n.x { color: red; }\n</style>\n</head>\n<body>\n<p>hi</p>\n<script>window.x = 1;</script>\n<script>\n"));
         assert!(html.contains("window.OrionML"));
         assert!(html.contains("</script>\n</body>\n</html>\n"));
+    }
+
+    #[test]
+    fn full_document_mounts_external_runtime_assets_by_feature() {
+        let rendered = orionml::render::Rendered {
+            html: "<div class=\"mdpp-math\" data-mdpp-tex=\"x\">x</div>\n".to_string(),
+            assets: Vec::new(),
+            styles: Vec::new(),
+            scripts: Vec::new(),
+            outline: Vec::new(),
+            features: orionml::render::Features {
+                highlight: true,
+                math: true,
+                mermaid: true,
+            },
+            problems: Default::default(),
+        };
+        let html = full_document(&rendered);
+        assert!(html.contains("katex.min.css"), "{html}");
+        assert!(html.contains("katex.min.js"), "{html}");
+        assert!(html.contains("mermaid.min.js"), "{html}");
+        assert!(html.contains("highlight.min.js"), "{html}");
+        assert!(html.contains("github.min.css"), "{html}");
+        assert!(html.contains("github-dark.min.css"), "{html}");
+        assert!(html.contains("data-mdpp-runtime=\"katex\""), "{html}");
+        assert!(html.contains("data-mdpp-runtime=\"mermaid\""), "{html}");
+        assert!(html.contains("data-mdpp-runtime=\"highlight\""), "{html}");
+        assert!(html.contains("window.OrionML"), "{html}");
     }
 
     #[test]

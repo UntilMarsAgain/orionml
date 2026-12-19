@@ -455,7 +455,7 @@ fn template_pages_support_parameters_body_types_and_late_refs() {
     );
 
     let missing = render_html(&parser.parse("::required:\n"));
-    assert!(missing.contains("mdpp-template--problem"), "{missing}");
+    assert!(missing.contains("mdpp-inline-error"), "{missing}");
     assert!(missing.contains("title"), "{missing}");
     let invalid_type = render_html(&parser.parse("::badge type=wat:\n  hi\n"));
     assert!(
