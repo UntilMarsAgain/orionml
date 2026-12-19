@@ -1,0 +1,120 @@
+use std::env;
+use std::fs;
+use std::io::Write;
+use std::process::{Command, Stdio};
+
+fn bin() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_orionml"))
+}
+
+#[test]
+fn renders_stdin_to_stdout() {
+    let mut child = bin()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn orionml");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(b"hello *world*\n")
+        .expect("write stdin");
+    let output = child.wait_with_output().expect("wait for orionml");
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8(output.stdout).expect("utf-8 stdout"),
+        "<p>hello <em>world</em></p>\n"
+    );
+}
+
+#[test]
+fn renders_file_to_output_file() {
+    let dir = env::temp_dir();
+    let input = dir.join(format!("orionml-cli-test-{}-in.mdpp", std::process::id()));
+    let output = dir.join(format!("orionml-cli-test-{}-out.html", std::process::id()));
+    fs::write(&input, "**bold**").expect("write input");
+
+    let result = bin()
+        .arg("-o")
+        .arg(&output)
+        .arg(&input)
+        .output()
+        .expect("run orionml");
+    let _ = fs::remove_file(&input);
+    assert!(
+        result.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let html = fs::read_to_string(&output).expect("read output");
+    let _ = fs::remove_file(&output);
+    assert_eq!(html, "<p><strong>bold</strong></p>\n");
+}
+
+#[test]
+fn full_mode_outputs_a_complete_document_with_css() {
+    let mut child = bin()
+        .arg("--full")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn orionml");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(b"*hi*")
+        .expect("write stdin");
+    let output = child.wait_with_output().expect("wait for orionml");
+    assert!(output.status.success());
+    let html = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    assert!(html.starts_with("<!DOCTYPE html>\n<html>\n<head>\n"));
+    assert!(html.contains("<style>\n"));
+    assert!(html.contains("--orionml-bg:"));
+    assert!(html.contains("<body>\n<p><em>hi</em></p>\n</body>\n</html>\n"));
+}
+
+#[test]
+fn link_prefix_resolves_wikilinks() {
+    let mut child = bin()
+        .args(["--link-prefix", "/notes/"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn orionml");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all("x [[目标|显示]] y".as_bytes())
+        .expect("write stdin");
+    let output = child.wait_with_output().expect("wait for orionml");
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8(output.stdout).expect("utf-8 stdout"),
+        "<p>x <a class=\"mdpp-wikilink\" data-mdpp-doc=\"目标\" href=\"/notes/%E7%9B%AE%E6%A0%87\" data-mdpp-doc-target=\"目标\">显示</a> y</p>\n"
+    );
+}
+
+#[test]
+fn help_version_and_errors() {
+    let help = bin().arg("--help").output().expect("run --help");
+    assert!(help.status.success());
+    assert!(String::from_utf8_lossy(&help.stdout).starts_with("Usage: orionml"));
+
+    let version = bin().arg("--version").output().expect("run --version");
+    assert!(version.status.success());
+    assert!(String::from_utf8_lossy(&version.stdout).starts_with("orionml "));
+
+    let unknown = bin().arg("--nope").output().expect("run --nope");
+    assert_eq!(unknown.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&unknown.stderr).contains("unknown option"));
+}

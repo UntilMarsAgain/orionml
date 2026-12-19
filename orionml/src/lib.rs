@@ -31,7 +31,7 @@
 //!
 //! The stages are wired together by [`parse`] (a shorthand for a default
 //! [`Parser`]); HTML rendering is a separate stage (see
-//! [`render::render_html`]) and is left for later.
+//! [`render::render_html`]).
 
 pub mod expand;
 pub mod parser;

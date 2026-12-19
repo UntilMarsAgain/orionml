@@ -1,3 +1,5 @@
 /target
 /.idea
 /opencode.json
+# Rendered HTML artifacts
+*.html

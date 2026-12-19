@@ -1,0 +1,184 @@
+/* OrionML default stylesheet (embedded into `orionml --full` output). */
+
+:root {
+  color-scheme: light dark;
+
+  --orionml-bg: #ffffff;
+  --orionml-text: #1a1c1f;
+  --orionml-dim: #5c636b;
+  --orionml-border: #d8dce1;
+  --orionml-surface: #f6f7f9;
+  --orionml-code-bg: #f1f3f5;
+  --orionml-link: #1f5fb0;
+  --orionml-danger: #b4302a;
+  --orionml-mark: #fff2a8;
+  --orionml-radius: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --orionml-bg: #16181c;
+    --orionml-text: #e6e8eb;
+    --orionml-dim: #a0a7b0;
+    --orionml-border: #333941;
+    --orionml-surface: #1e2126;
+    --orionml-code-bg: #242830;
+    --orionml-link: #7cb3ff;
+    --orionml-danger: #ff7b72;
+    --orionml-mark: #5c4a10;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--orionml-bg);
+}
+
+body {
+  margin: 0 auto;
+  max-width: 52rem;
+  padding: 2rem 1.25rem 3rem;
+  background: var(--orionml-bg);
+  color: var(--orionml-text);
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans CJK SC", sans-serif;
+  font-size: 16px;
+  line-height: 1.75;
+  overflow-wrap: break-word;
+}
+
+p {
+  margin: 0 0 1em;
+}
+
+a {
+  color: var(--orionml-link);
+}
+
+a.mdpp-external .mdpp-external__text {
+  text-decoration: underline;
+}
+
+a.mdpp-external::after {
+  content: "↗";
+  display: inline-block;
+  margin-left: 0.15em;
+  font-size: 0.8em;
+  text-decoration: none;
+}
+
+a.mdpp-wikilink {
+  color: var(--orionml-link);
+  text-decoration: underline;
+}
+
+a.mdpp-wikilink--missing {
+  color: var(--orionml-danger);
+  text-decoration: none;
+  border-bottom: 1px dashed currentColor;
+}
+
+strong {
+  font-weight: 650;
+}
+
+mark {
+  padding: 0 0.15em;
+  border-radius: 2px;
+  background: var(--orionml-mark);
+  color: inherit;
+}
+
+u {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+sub,
+sup {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
+code {
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+  background: var(--orionml-code-bg);
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: 0.92em;
+}
+
+pre code {
+  display: block;
+  padding: 1em;
+  overflow-x: auto;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--orionml-radius);
+}
+
+.mdpp-math {
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  font-size: 0.95em;
+}
+
+.mdpp-math--display {
+  display: block;
+  margin: 1em 0;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.mdpp-inline-error {
+  padding: 0 0.25em;
+  border-bottom: 1px dashed var(--orionml-danger);
+  background: var(--orionml-surface);
+  color: var(--orionml-danger);
+}
+
+.mdpp-template {
+  margin: 1em 0;
+  padding: 0.9em 1em;
+  border: 1px solid var(--orionml-border);
+  border-left: 4px solid var(--orionml-danger);
+  border-radius: var(--orionml-radius);
+  background: var(--orionml-surface);
+}
+
+.mdpp-template__head {
+  margin: 0 0 0.5em;
+  font-size: 0.92em;
+}
+
+.mdpp-template__badge {
+  color: var(--orionml-danger);
+  font-weight: 600;
+}
+
+.mdpp-template__why {
+  margin: 0 0 0.7em;
+  color: var(--orionml-dim);
+}
+
+.mdpp-template pre {
+  margin: 0;
+}
+
+.mdpp-template pre code {
+  padding: 0;
+  background: transparent;
+}
+
+@media print {
+  body {
+    max-width: none;
+    padding: 0;
+  }
+}
