@@ -13,14 +13,11 @@ with built-in template invocation and wiki-style links, generating complete, sec
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 ![Rust](https://img.shields.io/badge/Rust-2024_edition-F74C00?logo=rust&logoColor=white)
-![Version](https://img.shields.io/badge/version-0.1.0--rc.1-blue)
+![Version](https://img.shields.io/badge/version-0.1.0-blue)
 ![Form](https://img.shields.io/badge/form-CLI_%2B_Library-black)
 ![AI](https://img.shields.io/badge/AI-assisted-8B5CF6)
 
 </div>
-
-> [!IMPORTANT]
-> OrionML is in the **0.1.0 release candidate** stage: syntax and API are stabilizing.
 
 ## ✨ At a Glance
 
