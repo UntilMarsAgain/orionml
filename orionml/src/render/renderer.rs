@@ -177,6 +177,9 @@ impl Renderer<'_, '_> {
             }
             Node::Demo { content } => {
                 self.record_feature(|features| features.highlight = true);
+                // Expected behavior: `::demo` does not carry the expansion
+                // lexical environment; its body is re-parsed standalone at
+                // render time so template locals/body are intentionally hidden.
                 let html = self.render_nested(content, "demo", None);
                 let code = html.trim();
                 render_code_template(&CodeTemplateMeta {
