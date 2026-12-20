@@ -2,12 +2,19 @@
 name = "orionml-cli"
 version = "0.1.0-rc.1"
 edition = "2024"
+rust-version = "1.98"
 license = "MIT"
+description = "Command-line tool for OrionML, a simple, efficient, and tightly integrated markup language"
+homepage = "https://github.com/UntilMarsAgain/orionml"
+repository = "https://github.com/UntilMarsAgain/orionml"
+readme = "../README.md"
+keywords = ["markup", "markdown", "cli", "wiki", "html"]
+categories = ["command-line-utilities", "text-processing"]
 
 [[bin]]
 name = "orionml"
 path = "src/main.rs"
 
 [dependencies]
-orionml = { path = "../orionml" }
+orionml = { version = "0.1.0-rc.1", path = "../orionml" }
 clap = { version = "4", features = ["derive"] }

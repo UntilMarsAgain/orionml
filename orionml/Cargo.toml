@@ -2,7 +2,15 @@
 name = "orionml"
 version = "0.1.0-rc.1"
 edition = "2024"
+rust-version = "1.98"
 license = "MIT"
+description = "A simple, efficient, and tightly integrated markup language"
+homepage = "https://github.com/UntilMarsAgain/orionml"
+repository = "https://github.com/UntilMarsAgain/orionml"
+documentation = "https://docs.rs/orionml"
+readme = "../README.md"
+keywords = ["markup", "markdown", "wiki", "template", "html"]
+categories = ["text-processing", "parsing"]
 
 [dependencies]
 ammonia = { version = "4.2", default-features = false }
