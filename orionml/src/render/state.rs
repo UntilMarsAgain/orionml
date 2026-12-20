@@ -22,8 +22,7 @@ pub(super) struct RenderState {
     pub(super) features: Features,
     pub(super) problems: Problems,
     pub(super) variant_scope: Option<VariantScope>,
-    pub(super) render_depth: usize,
-    pub(super) markdown_depth: usize,
+    pub(super) nested_depth: usize,
 }
 
 impl RenderState {
@@ -39,8 +38,7 @@ impl RenderState {
             features: Features::default(),
             problems: Problems::default(),
             variant_scope: None,
-            render_depth: 0,
-            markdown_depth: 0,
+            nested_depth: 0,
         }
     }
 }

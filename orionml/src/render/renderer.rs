@@ -176,7 +176,7 @@ impl Renderer<'_, '_> {
                 render_math_block(tex)
             }
             Node::Demo { content } => {
-                let html = self.render_nested(content);
+                let html = self.render_nested(content, "demo");
                 let code = html.trim();
                 render_code_template(&CodeTemplateMeta {
                     language: "html",

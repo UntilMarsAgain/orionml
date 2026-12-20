@@ -21,6 +21,10 @@ pub struct Parser {
     /// expansion produces nodes one level deeper; nodes at depth
     /// `>= max_depth` are left unexpanded. Defaults to
     /// [`DEFAULT_MAX_DEPTH`] (64).
+    ///
+    /// Render-time nested rendering (`::demo` and `<markdown>` slots) uses
+    /// the same value as its depth limit when this parser is supplied to
+    /// [`RenderContext::with_parser`](crate::render::RenderContext::with_parser).
     pub max_depth: usize,
     /// Global variables mounted in the root lexical scope.
     globals: Vec<(String, Value)>,

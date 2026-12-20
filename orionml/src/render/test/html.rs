@@ -124,7 +124,16 @@ fn html_markdown_slots_share_resources_outline_and_limits() {
             indent(&format!("<markdown>\n{source}</markdown>\n"))
         );
     }
-    let rendered = render_report(&parse(&source));
+    let mut parser = crate::parser::Parser::new();
+    parser.max_depth = 4;
+    let tree = parser.parse(&source);
+    let context = RenderContext::new().with_parser(parser);
+    let rendered = render_with(&tree, &context);
+    assert!(
+        rendered.html.contains("nested rendering exceeds 4 levels"),
+        "{}",
+        rendered.html
+    );
     assert!(rendered.html.contains("stopping here"), "{}", rendered.html);
     assert!(rendered.problems.misused >= 1, "{:?}", rendered.problems);
 }

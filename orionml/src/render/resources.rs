@@ -11,9 +11,6 @@ use super::asset::{
 };
 use super::format::render_named_problem;
 
-const MAX_RENDER_DEPTH: usize = 16;
-const MAX_MARKDOWN_NESTING: usize = 8;
-
 impl Renderer<'_, '_> {
     fn register_asset(&self, kind: AssetKind, content: &str) -> (String, Option<String>, bool) {
         let hash = content_hash(content);
@@ -151,47 +148,29 @@ impl Renderer<'_, '_> {
     }
 
     pub(super) fn render_markdown_slot(&self, body: &str) -> String {
-        let exceeded = {
-            let mut state = self.state.borrow_mut();
-            if state.markdown_depth >= MAX_MARKDOWN_NESTING {
-                true
-            } else {
-                state.markdown_depth += 1;
-                false
-            }
-        };
-        if exceeded {
-            self.record_misused();
-            return render_named_problem(
-                "markdown",
-                &format!(
-                    "<markdown> nested more than {MAX_MARKDOWN_NESTING} levels deep; stopping here (is it including itself?)"
-                ),
-            );
-        }
-        let rendered = self.render_nested(body);
-        let cleaned = self.sanitize_html_block(&rendered);
-        let mut state = self.state.borrow_mut();
-        state.markdown_depth = state.markdown_depth.saturating_sub(1);
-        cleaned
+        let rendered = self.render_nested(body, "markdown");
+        self.sanitize_html_block(&rendered)
     }
 
-    pub(super) fn render_nested(&self, source: &str) -> String {
+    pub(super) fn render_nested(&self, source: &str, name: &str) -> String {
+        let limit = self
+            .parser
+            .map_or(crate::expand::DEFAULT_MAX_DEPTH, |parser| parser.max_depth);
         let exceeded = {
             let mut state = self.state.borrow_mut();
-            if state.render_depth >= MAX_RENDER_DEPTH {
+            if state.nested_depth >= limit {
                 true
             } else {
-                state.render_depth += 1;
+                state.nested_depth += 1;
                 false
             }
         };
         if exceeded {
             self.record_misused();
             return render_named_problem(
-                "markdown",
+                name,
                 &format!(
-                    "nested rendering exceeds {MAX_RENDER_DEPTH} levels (is something embedding itself?)"
+                    "nested rendering exceeds {limit} levels; stopping here (is something embedding itself?)"
                 ),
             );
         }
@@ -207,7 +186,7 @@ impl Renderer<'_, '_> {
             renderer.render_children(tree.root, false)
         };
         let mut state = self.state.borrow_mut();
-        state.render_depth = state.render_depth.saturating_sub(1);
+        state.nested_depth = state.nested_depth.saturating_sub(1);
         html
     }
 }
