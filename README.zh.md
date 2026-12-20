@@ -143,6 +143,11 @@ fn main() {
 
 ---
 
+## ✏️ 附录
+
+- [mdpp](https://github.com/UntilMarsAgain/mdpp)是本项目的早期实验版本。
+- 本项目暂无完善文档，最好的使用方式是阅读代码注释，并向AI寻求帮助。
+
 <div align="center">
 
 <img src="assets/icon.svg" alt="OrionML" width="28" height="28">

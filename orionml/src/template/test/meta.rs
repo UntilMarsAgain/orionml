@@ -20,6 +20,14 @@ fn element_renders_blocks_and_inline_tags() {
         render("::element tag=auto:\n  one paragraph\n"),
         "<p>one paragraph</p>\n"
     );
+    assert_eq!(
+        render("x ::element[tag=auto]{y} z"),
+        "<p>x <span>y</span> z</p>\n"
+    );
+    assert_eq!(
+        render("::element tag=auto inline=on:\n  y\n"),
+        "<span>y</span>"
+    );
 }
 
 #[test]

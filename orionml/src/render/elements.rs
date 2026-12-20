@@ -32,6 +32,16 @@ pub(super) fn render_element(
         return format!("<{tag}{attr_text}>\n");
     }
     if tag == "auto" {
+        if inline {
+            let Some(inner) = render_inline_element_children(renderer, id) else {
+                return render_error(
+                    Some("inline element contains block-level content"),
+                    "",
+                    true,
+                );
+            };
+            return format!("<span{attr_text}>{inner}</span>");
+        }
         let children: Vec<NodeId> = id.children(&renderer.tree.arena).collect();
         if children.len() == 1
             && matches!(

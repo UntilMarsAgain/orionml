@@ -143,6 +143,11 @@ Standard input is used when no input file is given or when the file is `-`; exit
 
 ---
 
+## ✏️ Appendix
+
+- [mdpp](https://github.com/UntilMarsAgain/mdpp) is the early experimental version of this project.
+- This project does not yet have complete documentation; the best way to use it is to read the code comments and ask AI for help.
+
 <div align="center">
 
 <img src="assets/icon.svg" alt="OrionML" width="28" height="28">

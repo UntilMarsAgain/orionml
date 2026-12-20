@@ -6,6 +6,7 @@ use crate::expand::ExpandContext;
 use crate::sanitize::{lift_markdown, sanitize_css};
 use crate::syntax::ast::{Fragment, HtmlSlot, Node};
 use crate::syntax::call::CallHeader;
+use crate::syntax::scope::{ExpansionEnv, Scope, Value};
 use crate::template::pages::{self, TemplatePage};
 
 use super::super::super::args::{self, call_parts};
@@ -70,11 +71,12 @@ pub(crate) fn expand_html(ctx: &ExpandContext) -> Vec<Fragment> {
         let source = source_of(ctx, header, &body)?;
         let (skeleton, slot_sources) = lift_markdown(&source);
         let filled = substitute_checked(ctx, header, &skeleton, &body)?;
+        let slot_env = slot_environment(ctx, header);
         let slots = slot_sources
             .into_iter()
             .map(|source| HtmlSlot {
                 source,
-                env: Arc::clone(ctx.env),
+                env: Arc::clone(&slot_env),
             })
             .collect();
         let js = is_on(raw_named(ctx, header, "js")?.as_deref());
@@ -87,6 +89,36 @@ pub(crate) fn expand_html(ctx: &ExpandContext) -> Vec<Fragment> {
         })])
     })();
     result.unwrap_or_else(|message| error(ctx, header, message, &body))
+}
+
+
+/// Builds the environment for `<markdown>` slots: the lexical expansion
+/// environment, plus non-reserved call parameters so `::html title=...`
+/// works inside slots just like outside them.
+fn slot_environment(
+    ctx: &ExpandContext,
+    header: &CallHeader,
+) -> Arc<ExpansionEnv> {
+    let params: Vec<(String, Value)> = header
+        .args
+        .iter()
+        .filter(|arg| !matches!(arg.key.as_str(), "body" | "template" | "type"))
+        .map(|arg| {
+            (
+                arg.key.clone(),
+                arg.value
+                    .clone()
+                    .unwrap_or_else(|| Value::text("on")),
+            )
+        })
+        .collect();
+    if params.is_empty() {
+        return Arc::clone(ctx.env);
+    }
+    match Scope::child(params, ctx.env.scope.clone()) {
+        Ok(scope) => ExpansionEnv::new(scope, ctx.env.recognize_placeholders),
+        Err(_) => Arc::clone(ctx.env),
+    }
 }
 
 /// Substitutes `{{name}}`, `{{?name}}` and `{{body}}` in raw block bodies.

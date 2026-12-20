@@ -151,6 +151,49 @@ fn identical_css_and_js_content_are_separate_assets() {
 }
 
 #[test]
+fn duplicate_deferred_assets_are_deduplicated() {
+    let rendered = render_report(&parse(concat!(
+        "::tabs:\n",
+        "  [A]\n",
+        "    ::css:\n",
+        "      .dup { color: red; }\n",
+        "    ::css:\n",
+        "      .dup { color: red; }\n",
+        "    ::js:\n",
+        "      dup()\n",
+        "    ::js:\n",
+        "      dup()\n",
+        "    body\n",
+        "  [B]\n",
+        "    b\n",
+    )));
+    assert_eq!(rendered.assets.len(), 2, "{:?}", rendered.assets);
+    assert_eq!(rendered.html.matches("data-mdpp-asset=\"css\"").count(), 1);
+    assert_eq!(rendered.html.matches("data-mdpp-asset=\"js\"").count(), 1);
+}
+
+#[test]
+fn empty_resources_are_ignored_in_variants() {
+    let rendered = render_report(&parse(concat!(
+        "::tabs:\n",
+        "  [A]\n",
+        "    ::css:\n",
+        "    ::js:\n",
+        "    body\n",
+        "  [B]\n",
+        "    b\n",
+    )));
+    assert!(rendered.assets.is_empty(), "{:?}", rendered.assets);
+    assert!(!rendered.html.contains("data-mdpp-asset"));
+}
+
+#[test]
+fn demo_marks_highlight_feature_for_its_rendered_source() {
+    let rendered = render_report(&parse("::demo:\n  **x**\n"));
+    assert!(rendered.features.highlight);
+}
+
+#[test]
 fn variant_scopes_emit_deferred_css_and_js_placeholders() {
     let rendered = render_report(&parse(concat!(
         "::tabs:\n",

@@ -279,6 +279,9 @@ fn build_wrapper(
     if expected == ExpansionShape::Inline {
         inline = true;
     }
+    if inline && tag == "auto" {
+        tag = "span".to_string();
+    }
 
     if style_mode {
         let declarations = style::color_declarations(color.as_deref(), text_color.as_deref())?;

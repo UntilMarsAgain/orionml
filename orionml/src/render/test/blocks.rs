@@ -284,6 +284,27 @@ fn nested_markdown_containers_keep_their_children() {
 }
 
 #[test]
+fn list_marker_changes_start_new_lists() {
+    assert_eq!(
+        render("- a\n* b\n"),
+        "<ul>\n<li>a</li>\n</ul>\n<ul>\n<li>b</li>\n</ul>\n"
+    );
+    assert_eq!(
+        render("1. a\n2) b\n"),
+        "<ol>\n<li>a</li>\n</ol>\n<ol start=\"2\">\n<li>b</li>\n</ol>\n"
+    );
+    assert_eq!(
+        render("- a\n2. b\n"),
+        "<ul>\n<li>a</li>\n</ul>\n<ol start=\"2\">\n<li>b</li>\n</ol>\n"
+    );
+}
+
+#[test]
+fn heading_closing_sequence_with_only_hashes_is_empty() {
+    assert_eq!(render("# ###\n"), "<h1 id=\"section\"></h1>\n");
+}
+
+#[test]
 fn table_body_rows_stop_at_new_blocks() {
     assert_eq!(
         render("a | b\n--- | ---\nc | d\n# heading\n"),

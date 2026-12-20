@@ -9,7 +9,8 @@ impl Scanner<'_> {
 
     pub(super) fn scan_bracket(&mut self, rest: &str) {
         // `[[…]]` has priority over an ordinary `[` link.
-        if rest.starts_with("[[")
+        if self.allow_links
+            && rest.starts_with("[[")
             && let Some((fragment, used)) =
                 scan_wikilink(rest, self.placeholders.then_some(self.scope))
         {

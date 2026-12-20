@@ -51,10 +51,10 @@ pub(super) fn mode_of(
     header: &CallHeader,
     allow_inline: bool,
 ) -> Result<&'static str, String> {
+    if args::named_arg(header, "align").is_some() {
+        return Err("align= was replaced by mode=; use mode=left / center / right".to_string());
+    }
     let Some(value) = raw_named(ctx, header, "mode")? else {
-        if args::named_arg(header, "align").is_some() {
-            return Err("align= was replaced by mode=; use mode=left / center / right".to_string());
-        }
         return Ok("center");
     };
     match value.trim() {
@@ -79,11 +79,18 @@ pub(super) fn mode_of(
 pub(super) fn size_style(ctx: &ExpandContext, header: &CallHeader) -> Result<String, String> {
     let mut style = String::new();
     for (param, rule) in [("width", "max-width"), ("height", "max-height")] {
-        if let Some(value) = raw_named(ctx, header, param)?
-            && let Some(size) = style::size_value(&value, true)
-        {
-            style.push_str(&format!("{rule}: {size};"));
+        let Some(value) = raw_named(ctx, header, param)? else {
+            continue;
+        };
+        if value.trim().is_empty() {
+            continue;
         }
+        let Some(size) = style::size_value(&value, true) else {
+            return Err(format!(
+                "`{param}=` only accepts a number with unit px / % / em / rem / vh / vw"
+            ));
+        };
+        style.push_str(&format!("{rule}: {size};"));
     }
     Ok(style)
 }

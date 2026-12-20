@@ -61,12 +61,14 @@ pub(super) fn parse_heading(text: &str) -> Option<(u8, String)> {
     if !after.is_empty() && !after.starts_with([' ', '\t']) {
         return None;
     }
-    let after = after.strip_prefix([' ', '\t']).unwrap_or(after);
+    let stripped = after.strip_prefix([' ', '\t']);
+    let had_separator = stripped.is_some();
+    let after = stripped.unwrap_or(after);
     let mut title = after.trim_end();
     let closing = title.chars().rev().take_while(|&ch| ch == '#').count();
     if closing > 0 {
         let before = &title[..title.len() - closing];
-        if before.ends_with([' ', '\t']) {
+        if before.ends_with([' ', '\t']) || (before.is_empty() && had_separator) {
             title = before.trim_end();
         }
     }

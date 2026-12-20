@@ -6,6 +6,8 @@ use crate::syntax::ast::{Fragment, Node};
 
 pub(super) struct ListMarker {
     pub(super) ordered: bool,
+    /// Bullet character (`-`, `+`, `*`) or ordered delimiter (`.`, `)`).
+    pub(super) marker: char,
     pub(super) start: Option<u64>,
     pub(super) indent_cols: usize,
     pub(super) content_indent: usize,
@@ -20,8 +22,8 @@ pub(super) fn parse_list_marker(text: &str) -> Option<ListMarker> {
     let rest = &text[indent_bytes..];
     let first = rest.chars().next()?;
 
-    let (ordered, start, marker_width) = if matches!(first, '-' | '+' | '*') {
-        (false, None, 1usize)
+    let (ordered, marker, start, marker_width) = if matches!(first, '-' | '+' | '*') {
+        (false, first, None, 1usize)
     } else if first.is_ascii_digit() {
         let digits = rest.chars().take_while(char::is_ascii_digit).count();
         if !(1..=9).contains(&digits) {
@@ -32,7 +34,7 @@ pub(super) fn parse_list_marker(text: &str) -> Option<ListMarker> {
             return None;
         }
         let number = rest[..digits].parse::<u64>().ok()?;
-        (true, Some(number), digits + 1)
+        (true, delimiter, Some(number), digits + 1)
     } else {
         return None;
     };
@@ -70,6 +72,7 @@ pub(super) fn parse_list_marker(text: &str) -> Option<ListMarker> {
 
     Some(ListMarker {
         ordered,
+        marker,
         start,
         indent_cols,
         content_indent,
@@ -80,6 +83,7 @@ pub(super) fn parse_list_marker(text: &str) -> Option<ListMarker> {
 pub(super) fn parse_list(parser: &Parser<'_, '_>, start: usize) -> (Fragment, usize) {
     let first = parse_list_marker(parser.lines[start].text).expect("list marker was checked");
     let ordered = first.ordered;
+    let list_marker = first.marker;
     let list_start = first.start;
     let list_indent = first.indent_cols;
     let mut items = Vec::new();
@@ -87,7 +91,10 @@ pub(super) fn parse_list(parser: &Parser<'_, '_>, start: usize) -> (Fragment, us
     let mut j = start;
 
     while let Some(marker) = parse_list_marker(parser.lines[j].text) {
-        if marker.ordered != ordered || marker.indent_cols != list_indent {
+        if marker.ordered != ordered
+            || marker.marker != list_marker
+            || marker.indent_cols != list_indent
+        {
             break;
         }
 
@@ -126,6 +133,7 @@ pub(super) fn parse_list(parser: &Parser<'_, '_>, start: usize) -> (Fragment, us
 
             if let Some(next_marker) = parse_list_marker(line.text)
                 && next_marker.ordered == ordered
+                && next_marker.marker == list_marker
                 && next_marker.indent_cols == list_indent
             {
                 if pending_blanks > 0 {
@@ -166,7 +174,10 @@ pub(super) fn parse_list(parser: &Parser<'_, '_>, start: usize) -> (Fragment, us
         let Some(next_marker) = parse_list_marker(parser.lines[j].text) else {
             break;
         };
-        if next_marker.ordered != ordered || next_marker.indent_cols != list_indent {
+        if next_marker.ordered != ordered
+            || next_marker.marker != list_marker
+            || next_marker.indent_cols != list_indent
+        {
             break;
         }
         if blank_between_items {

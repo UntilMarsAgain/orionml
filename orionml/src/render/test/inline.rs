@@ -108,6 +108,14 @@ fn unsafe_link_and_image_schemes_are_not_emitted() {
 }
 
 #[test]
+fn wikilinks_are_disabled_inside_link_text() {
+    assert_eq!(
+        render("[outer [[inner]]](https://example.com)"),
+        "<p><a class=\"mdpp-external\" href=\"https://example.com\"><span class=\"mdpp-external__text\">outer [[inner]]</span></a></p>\n"
+    );
+}
+
+#[test]
 fn wikilinks_render_in_the_missing_form_without_a_resolver() {
     assert_eq!(
         render("[[目标|显示]]"),

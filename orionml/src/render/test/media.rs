@@ -34,6 +34,19 @@ fn image_video_and_audio_render_expected_markup() {
     assert!(inline.contains(
         "<img class=\"mdpp-image mdpp-image--inline\" src=\"/i.svg\" alt=\"星标\" loading=\"lazy\">"
     ), "{inline}");
+    let inline_ignores_size = render_html(&parse(
+        "::image mode=inline width=20 height=30 alt=星标:\n  /i.svg\n",
+    ));
+    assert!(
+        inline_ignores_size.contains(
+            "<img class=\"mdpp-image mdpp-image--inline\" src=\"/i.svg\" alt=\"星标\" loading=\"lazy\">"
+        ),
+        "{inline_ignores_size}"
+    );
+    assert!(
+        !inline_ignores_size.contains("style="),
+        "{inline_ignores_size}"
+    );
     assert!(!inline.contains("<figure"), "{inline}");
     assert!(!inline.contains("<figcaption"), "{inline}");
 
@@ -170,6 +183,14 @@ fn media_blocks_report_usage_errors() {
         (
             "::image align=right:\n  /x.png\n",
             "align= was replaced by mode=",
+        ),
+        (
+            "::image mode=left align=right:\n  /x.png\n",
+            "align= was replaced by mode=",
+        ),
+        (
+            "::image width=wide:\n  /x.png\n",
+            "`width=` only accepts",
         ),
         (
             "::image mode=inline alt=a caption=c:\n  /x.png\n",

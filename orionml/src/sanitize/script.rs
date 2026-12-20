@@ -23,8 +23,9 @@ pub fn escape_script_end(code: &str) -> String {
     out
 }
 
-/// Parses an HTML fragment with the HTML parser and removes every `<script>`
-/// element. Returns `(remaining_html, extracted_script_text)`.
+/// Parses an HTML fragment with the HTML parser and removes inline `<script>`
+/// elements, leaving external `src=` scripts in place. Returns
+/// `(remaining_html, extracted_script_text)`.
 ///
 /// Script text is concatenated in document order with a trailing newline per
 /// script element. Extraction uses the parser so comments, attributes and
@@ -43,10 +44,11 @@ pub fn take_scripts(html: &str) -> (String, String) {
     let mut scripts = String::new();
     take_scripts_from_node(&dom.document, &mut scripts);
 
+    let root = fragment_root(&dom.document);
     let mut bytes = Vec::new();
     serialize(
         &mut bytes,
-        &SerializableHandle::from(dom.document),
+        &SerializableHandle::from(root),
         SerializeOpts {
             traversal_scope: TraversalScope::ChildrenOnly(None),
             ..SerializeOpts::default()
@@ -57,8 +59,22 @@ pub fn take_scripts(html: &str) -> (String, String) {
     (remaining, scripts)
 }
 
-/// Walks the DOM in document order, removing every `<script>` element and
-/// appending its text to `scripts`.
+/// Returns the element wrapping a parsed fragment's nodes, so serializing its
+/// children emits the fragment itself rather than a synthetic `<html>` root.
+fn fragment_root(document: &Handle) -> Handle {
+    for child in document.children.borrow().iter() {
+        if let NodeData::Element { name, .. } = &child.data
+            && &*name.local == "html"
+        {
+            return child.clone();
+        }
+    }
+    document.clone()
+}
+
+/// Walks the DOM in document order, removing inline `<script>` elements and
+/// appending their text to `scripts`. External scripts (`src=`) are left in
+/// place because their source cannot be represented as inline script text.
 fn take_scripts_from_node(node: &Handle, scripts: &mut String) {
     let mut index = 0usize;
     loop {
@@ -74,9 +90,20 @@ fn take_scripts_from_node(node: &Handle, scripts: &mut String) {
             NodeData::Element { name, .. } if &*name.local == "script"
         );
         if is_script {
-            scripts.push_str(&text_content(&child));
-            scripts.push('\n');
-            node.children.borrow_mut().remove(index);
+            let external = match &child.data {
+                NodeData::Element { attrs, .. } => attrs
+                    .borrow()
+                    .iter()
+                    .any(|attr| &*attr.name.local == "src"),
+                _ => false,
+            };
+            if external {
+                index += 1;
+            } else {
+                scripts.push_str(&text_content(&child));
+                scripts.push('\n');
+                node.children.borrow_mut().remove(index);
+            }
         } else {
             take_scripts_from_node(&child, scripts);
             index += 1;
@@ -132,5 +159,19 @@ mod tests {
         assert_eq!(js, "a()\nb()\nc()\n");
         assert!(!html.contains("<script"), "{html}");
         assert!(html.contains("<div></div>"), "{html}");
+    }
+
+    #[test]
+    fn keeps_fragments_unwrapped_and_preserves_external_scripts() {
+        let (html, js) = take_scripts(
+            "<div>x</div><script src=\"https://example.com/a.js\"></script>",
+        );
+        assert_eq!(js, "");
+        assert!(!html.contains("<html"), "{html}");
+        assert!(html.contains("<div>x</div>"), "{html}");
+        assert!(
+            html.contains("<script src=\"https://example.com/a.js\"></script>"),
+            "{html}"
+        );
     }
 }

@@ -23,10 +23,11 @@ fn html_sanitizes_markdown_slots_and_scripts() {
     assert!(
         rendered
             .html
-            .contains("<html><div onclick=\"y()\">带脚本</div></html>"),
+            .contains("<div onclick=\"y()\">带脚本</div>"),
         "{}",
         rendered.html
     );
+    assert!(!rendered.html.contains("<html"), "{}", rendered.html);
     assert_eq!(rendered.scripts.len(), 1);
     assert!(
         rendered.scripts[0].contains("window.z=1"),
@@ -194,4 +195,15 @@ fn html_markdown_slots_support_runtime_and_escaped_placeholders() {
     let plain = render_report(&parse("::html:\n  <p>\\{{literal}}</p>\n"));
     assert!(plain.html.contains("{{literal}}"), "{}", plain.html);
     assert_eq!(plain.problems.misused, 0, "{:?}", plain.problems);
+
+    let direct = render_report(&parse(concat!(
+        "::html title=Hi:\n",
+        "  <markdown>**{{title}}**</markdown>\n",
+    )));
+    assert!(
+        direct.html.contains("<strong>Hi</strong>"),
+        "{}",
+        direct.html
+    );
+    assert_eq!(direct.problems.misused, 0, "{:?}", direct.problems);
 }

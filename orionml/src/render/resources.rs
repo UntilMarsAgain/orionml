@@ -46,6 +46,9 @@ impl Renderer<'_, '_> {
                 kind.extension(),
                 hash
             );
+            if !self.state.borrow_mut().deferred_asset_keys.insert(key.clone()) {
+                return AssetUse::Duplicate;
+            }
             return AssetUse::Deferred(DeferredAsset::new(
                 scope.group,
                 scope.value,
@@ -87,6 +90,9 @@ impl Renderer<'_, '_> {
     }
 
     pub(super) fn render_css_resource(&self, content: &str) -> String {
+        if content.trim().is_empty() {
+            return String::new();
+        }
         if self.state.borrow().variant_scope.is_some() {
             match self.emit_asset(
                 AssetKind::Css,
@@ -103,6 +109,9 @@ impl Renderer<'_, '_> {
     }
 
     pub(super) fn render_js_resource(&self, content: &str, once: bool) -> String {
+        if content.trim().is_empty() {
+            return String::new();
+        }
         let escaped = escape_script_end(content);
         let policy = if once {
             AssetPolicy::Once
