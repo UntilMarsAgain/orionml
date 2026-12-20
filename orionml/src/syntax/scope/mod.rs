@@ -126,18 +126,28 @@ impl Scope {
         self.lookup_scoped(name).map(|(_, value)| value)
     }
 
-    /// Whether this scope frame is a template-page invocation frame.
+    /// Whether this scope is inside a template-page invocation.
     ///
     /// Loop child scopes created by `::each`/`::rows` are variable scopes,
-    /// not template-page frames, so inclusion blocks placed inside a loop
-    /// template follow the directly enclosing frame.
+    /// not template-page frames, so the lookup walks the parent chain to find
+    /// the nearest enclosing template-page frame.
     pub(crate) fn in_template(&self) -> bool {
         self.template.is_some()
+            || self
+                .parent
+                .as_ref()
+                .is_some_and(|parent| parent.in_template())
     }
 
-    /// The template name when this frame is a template-page invocation.
+    /// The name of the nearest enclosing template-page invocation, if any.
     pub(crate) fn template_name(&self) -> Option<&str> {
-        self.template.as_deref()
+        if let Some(template) = self.template.as_deref() {
+            Some(template)
+        } else {
+            self.parent
+                .as_ref()
+                .and_then(|parent| parent.template_name())
+        }
     }
 
     /// Resolves variable `name` at this scope, applying optional semantics.

@@ -5,6 +5,8 @@
 //! [`DEFAULT_MAX_DEPTH`]), register custom block expanders or adjust
 //! `max_depth`, then call [`Parser::parse`].
 
+use std::sync::Arc;
+
 use crate::env::{self, BuildMode, EnvSnapshot};
 use crate::expand::DEFAULT_MAX_DEPTH;
 use crate::expand::registry::{BlockExpander, ExpanderRegistry, RegisteredExpander};
@@ -135,14 +137,6 @@ impl Parser {
     ///
     /// Returns the expanded syntax tree.
     pub fn parse(&self, source: &str) -> Tree {
-        // 1. Preprocessing.
-        let cleaned = crate::source::preprocess::preprocess(source);
-
-        // 2. Build the syntax tree: the document node takes ownership of
-        //    the whole cleaned text.
-        let mut tree = Tree::build(cleaned);
-
-        // 3. BFS expansion under the configured root scope.
         let snapshot = self
             .env
             .clone()
@@ -156,8 +150,17 @@ impl Parser {
         let root = Scope::root_with_params(params)
             .expect("parser global variables are validated when defined");
         let env = ExpansionEnv::new(root, true);
-        crate::expand::expand_tree_with_env(&mut tree, &self.registry, self.max_depth, &env);
+        self.parse_with_env(source, env)
+    }
 
+    /// Parses `source` under an already captured expansion environment.
+    ///
+    /// Used by render-time nested parsing (`<markdown>` slots) so template
+    /// page parameters and late-bound source values stay visible.
+    pub(crate) fn parse_with_env(&self, source: &str, env: Arc<ExpansionEnv>) -> Tree {
+        let cleaned = crate::source::preprocess::preprocess(source);
+        let mut tree = Tree::build(cleaned);
+        crate::expand::expand_tree_with_env(&mut tree, &self.registry, self.max_depth, &env);
         tree
     }
 }

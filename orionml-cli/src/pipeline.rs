@@ -42,7 +42,7 @@ pub(crate) fn run(cli: &Cli) -> Result<(), String> {
         parser.layer_templates(pages);
     }
 
-    let input = read_input(&cli.files)?;
+    let input = read_input(cli.file.as_ref())?;
     let tree = parser.parse(&input);
     let rendered = render_tree(cli, parser, &tree);
     let html = if cli.full {

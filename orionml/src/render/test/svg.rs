@@ -29,6 +29,29 @@ fn image_svg_data_uri_is_sanitized_and_reencoded() {
 }
 
 #[test]
+fn inline_svg_ids_are_unique_across_nested_renders() {
+    let html = render_html(&parse(concat!(
+        "::svg mode=inline:\n",
+        "  <svg viewBox=\"0 0 4 4\"><path id=\"g\" d=\"M0 0\"/></svg>\n\n",
+        "::html:\n",
+        "  <markdown>\n",
+        "  ::svg mode=inline:\n",
+        "    <svg viewBox=\"0 0 4 4\"><path id=\"g\" d=\"M0 0\"/></svg>\n",
+        "  </markdown>\n",
+    )));
+    let ids: Vec<&str> = html
+        .match_indices("id=\"")
+        .map(|(at, _)| {
+            let rest = &html[at + 4..];
+            rest.split('"').next().unwrap_or("")
+        })
+        .filter(|id| id.starts_with("orionml-svg-"))
+        .collect();
+    assert_eq!(ids.len(), 2, "{ids:?}: {html}");
+    assert_ne!(ids[0], ids[1], "{ids:?}: {html}");
+}
+
+#[test]
 fn runtime_placeholders_render_browser_binding_markers() {
     let html = render_html(&parse(
         "时间 {{runtime.datetime.utc}} / {{runtime.datetime.local}}，语言 {{runtime.locale}}。\n",

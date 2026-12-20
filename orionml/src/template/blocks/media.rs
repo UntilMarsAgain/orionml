@@ -3,7 +3,7 @@
 use crate::expand::ExpandContext;
 use crate::syntax::ast::Fragment;
 
-use super::super::args::call_parts;
+use super::super::args::{self, call_parts};
 use super::media_common::{caption_of, element, error, mode_of, raw_named, size_style};
 use super::source::{MediaKind, resolve_media_source};
 
@@ -13,6 +13,13 @@ pub(super) fn expand_image(ctx: &ExpandContext) -> Vec<Fragment> {
     };
     let body = body.trim_end().to_string();
     let result = (|| -> Result<Vec<Fragment>, String> {
+        args::validate_args(
+            header,
+            "image",
+            &[
+                "src", "encoding", "mime", "mode", "align", "alt", "caption", "width", "height",
+            ],
+        )?;
         let prefix = format!("orionml-image-{}-", ctx.id);
         let source = resolve_media_source(ctx, header, MediaKind::Image, &body, &prefix)?;
         let mode = mode_of(ctx, header, true)?;
@@ -82,6 +89,13 @@ fn expand_media(ctx: &ExpandContext, kind: &str) -> Vec<Fragment> {
     };
     let body = body.trim_end().to_string();
     let result = (|| -> Result<Vec<Fragment>, String> {
+        args::validate_args(
+            header,
+            kind,
+            &[
+                "src", "encoding", "mime", "mode", "align", "caption", "width", "height",
+            ],
+        )?;
         let media_kind = match kind {
             "video" => MediaKind::Video,
             _ => MediaKind::Audio,

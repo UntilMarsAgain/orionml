@@ -191,8 +191,8 @@ fn includeonly_and_noinclude_follow_template_context() {
     );
     let parser = Parser::new().with_templates(pages.into_pages());
     let loops = render_html(&parser.parse("::looped:\n"));
-    assert!(!loops.contains("loop-hidden"), "{loops}");
-    assert!(loops.contains("loop-visible"), "{loops}");
+    assert!(loops.contains("loop-hidden"), "{loops}");
+    assert!(!loops.contains("loop-visible"), "{loops}");
 
     let bad = render_html(&parse("::noinclude why=x:\n  body\n"));
     assert!(bad.contains("mdpp-template--problem"), "{bad}");
@@ -258,6 +258,50 @@ fn loop_data_accepts_parameters_resolved_through_placeholder_references() {
     assert!(html.contains("A: one"), "{html}");
     assert!(html.contains("B: two"), "{html}");
     assert!(!html.contains("mdpp-template--problem"), "{html}");
+}
+
+#[test]
+fn html_markdown_slots_use_the_captured_template_environment() {
+    let mut pages = MemoryTemplates::new();
+    pages.insert(
+        "slot",
+        "::html title={{?title}}:\n  <div class=\"raw\">{{title}}</div><markdown>\n  **{{?title}}** {{body}} {{runtime.locale}}\n  </markdown>\n",
+    );
+    pages.insert(
+        "slotjs",
+        "::html js:\n  <div><markdown>**{{?title}}**</markdown></div><script>window.slot = 1</script>\n",
+    );
+    let mut parser = Parser::new().with_templates(pages.into_pages());
+    parser.define_variable("name", "Caller").unwrap();
+    let rendered = crate::render::render_with(
+        &parser.parse("::slot title=Hi:\n  Body {{name}}\n"),
+        &crate::render::RenderContext::new().with_parser(parser.clone()),
+    );
+    for needle in [
+        "<div class=\"raw\">Hi</div>",
+        "<strong>Hi</strong>",
+        "Body Caller",
+        "<span data-orionml-runtime=\"locale\"></span>",
+    ] {
+        assert!(
+            rendered.html.contains(needle),
+            "missing {needle}: {}",
+            rendered.html
+        );
+    }
+    assert!(!rendered.html.contains("mdpp-template--problem"), "{}", rendered.html);
+
+    let js = crate::render::render_with(
+        &parser.parse("::slotjs title=Slot:\n"),
+        &crate::render::RenderContext::new().with_parser(parser),
+    );
+    assert!(
+        js.html.contains("<strong>Slot</strong>"),
+        "{}",
+        js.html
+    );
+    assert_eq!(js.scripts.len(), 1, "{:?}", js.scripts);
+    assert!(js.scripts[0].contains("window.slot = 1"), "{:?}", js.scripts);
 }
 
 #[test]

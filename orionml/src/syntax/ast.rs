@@ -67,11 +67,24 @@
 //! for line-oriented recognition and diagnostics, but are not the unit of
 //! storage.
 
+use std::sync::Arc;
+
+use crate::syntax::scope::ExpansionEnv;
+
 mod fragment;
 mod kinds;
 
 pub use fragment::Fragment;
 pub use kinds::{BlockKind, DiagnosticKind, ExpansionShape, TableAlignment, VariantControl};
+
+/// One `<markdown>` slot lifted from a raw HTML block.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HtmlSlot {
+    /// Raw markdown source inside the slot, before placeholder expansion.
+    pub source: String,
+    /// Lexical expansion environment captured at the `::html` call site.
+    pub env: Arc<ExpansionEnv>,
+}
 
 /// A syntax tree node (the payload stored on an `indextree` tree node).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -207,16 +220,22 @@ pub enum Node {
         once: bool,
     },
 
-    /// A `::svg` block containing sanitized inline SVG markup.
+    /// A `::svg` block containing inline SVG source to sanitize and render.
     Svg {
-        /// Sanitized inline `<svg>...</svg>` markup.
-        content: String,
+        /// Raw `<svg>...</svg>` source, validated during expansion.
+        source: String,
+        /// Extra attributes merged onto the SVG root at render time.
+        extra_attrs: Vec<(String, String)>,
     },
 
     /// A `::html` block with controlled raw HTML output.
     HtmlBlock {
-        /// Raw HTML source to sanitize or emit.
+        /// Raw HTML skeleton with internal `<markdown>` slot markers; template
+        /// placeholders outside slots are already substituted.
         content: String,
+        /// Markdown slots referenced by marker index, with their captured
+        /// expansion environments.
+        slots: Vec<HtmlSlot>,
         /// Whether trusted raw HTML/script mode was requested.
         js: bool,
         /// Whether extracted scripts use the `once` policy.

@@ -19,7 +19,7 @@ pub(crate) enum ExternalScript {
     name = "orionml",
     version,
     about = "Render OrionML markup as HTML.",
-    after_help = "If no FILE is given (or FILE is `-`), read from standard input.\nMultiple files are concatenated before parsing."
+    after_help = "If no FILE is given (or FILE is `-`), read from standard input."
 )]
 pub(crate) struct Cli {
     /// Output a complete HTML document with the default CSS
@@ -69,9 +69,9 @@ pub(crate) struct Cli {
     )]
     pub(crate) template_dirs: Vec<String>,
 
-    /// Files to read; standard input is used when omitted or when FILE is `-`
+    /// Input file; standard input is used when omitted or when FILE is `-`
     #[arg(value_name = "FILE")]
-    pub(crate) files: Vec<OsString>,
+    pub(crate) file: Option<OsString>,
 }
 
 pub(crate) fn parse_non_empty(input: &str) -> Result<String, String> {

@@ -136,7 +136,7 @@ fn main() {
 | `--template-dir <DIR>` | Load custom template pages (repeatable), layered over the built-in standard library |
 | `--external-script <cdn\|none>` | Control whether `--full` mounts external CDN runtime scripts |
 
-Standard input and multiple input files (concatenated before parsing) are also supported; exit codes: `0` success, `1` runtime error, `2` argument error.
+Standard input is used when no input file is given or when the file is `-`; exit codes: `0` success, `1` runtime error, `2` argument error.
 
 > [!TIP]
 > Ready-made samples live in `examples/`: `demo.orionml` covers all built-in components, and `template-demo.orionml` demonstrates custom template pages.

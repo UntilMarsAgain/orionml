@@ -3,7 +3,7 @@
 use crate::expand::ExpandContext;
 use crate::syntax::ast::{Fragment, Node};
 
-use super::super::super::args::call_parts;
+use super::super::super::args::{self, call_parts};
 use super::error;
 
 pub(crate) fn expand_mermaid(ctx: &ExpandContext) -> Vec<Fragment> {
@@ -11,6 +11,9 @@ pub(crate) fn expand_mermaid(ctx: &ExpandContext) -> Vec<Fragment> {
         return Vec::new();
     };
     let body = body.trim_end().to_string();
+    if let Err(message) = args::reject_args(header, "mermaid") {
+        return error(ctx, header, message, &body);
+    }
     let source = body.trim();
     if source.is_empty() {
         return error(
@@ -30,6 +33,9 @@ pub(crate) fn expand_math(ctx: &ExpandContext) -> Vec<Fragment> {
         return Vec::new();
     };
     let body = body.trim_end().to_string();
+    if let Err(message) = args::reject_args(header, "math") {
+        return error(ctx, header, message, &body);
+    }
     let tex = body.trim();
     if tex.is_empty() {
         return error(ctx, header, "no formula found: add some TeX", &body);
@@ -44,6 +50,9 @@ pub(crate) fn expand_demo(ctx: &ExpandContext) -> Vec<Fragment> {
         return Vec::new();
     };
     let body = body.trim_end().to_string();
+    if let Err(message) = args::reject_args(header, "demo") {
+        return error(ctx, header, message, &body);
+    }
     if body.trim().is_empty() {
         return error(
             ctx,

@@ -14,11 +14,8 @@ pub(super) fn expand_guard(ctx: &ExpandContext) -> Vec<Fragment> {
     let Some((header, body, _expected)) = call_parts(ctx) else {
         return Vec::new();
     };
-    if let Some(arg) = header.args.first() {
-        return args::error_fragments(
-            ctx,
-            format!("`::guard` does not accept parameters (got `{}`)", arg.key),
-        );
+    if let Err(message) = args::reject_args(header, "guard") {
+        return args::error_fragments(ctx, message);
     }
     vec![Fragment::new(
         Node::Guard,

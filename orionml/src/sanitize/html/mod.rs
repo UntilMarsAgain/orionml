@@ -16,54 +16,51 @@ use markup5ever_rcdom::{Handle, NodeData, RcDom, SerializableHandle};
 mod markdown;
 mod rules;
 
-use markdown::lift_markdown;
+pub(crate) use markdown::lift_markdown;
 
 /// Sanitizes an HTML fragment. `render_markdown` renders each lifted
 /// `<markdown>` slot and receives the slot body unchanged.
 ///
-/// The callback output is sanitized again as well; internal callers that
-/// already render trusted, safe OrionML HTML use
-/// [`sanitize_with_rendered_markdown`] instead so renderer-generated
-/// attributes are preserved.
+/// The callback output is sanitized again as well.
 pub fn sanitize(source: &str, render_markdown: &dyn Fn(&str) -> String) -> String {
-    sanitize_impl(source, render_markdown, true)
-}
-
-/// Sanitizes raw HTML while trusting the already-rendered markdown slot HTML.
-///
-/// Used by the renderer: raw HTML skeleton markup still goes through the
-/// whitelist, while slot output (heading IDs, table styles, math attributes,
-/// SVG, components, ...) is emitted directly.
-pub(crate) fn sanitize_with_rendered_markdown(
-    source: &str,
-    render_markdown: &dyn Fn(&str) -> String,
-) -> String {
-    sanitize_impl(source, render_markdown, false)
-}
-
-fn sanitize_impl(
-    source: &str,
-    render_markdown: &dyn Fn(&str) -> String,
-    purify_rendered: bool,
-) -> String {
     let (skeleton, slots) = lift_markdown(source);
     let skeleton = purify(&skeleton, true);
     let expanded = expand_markers(&skeleton, &slots, render_markdown);
-    let out = if purify_rendered {
-        purify(&expanded, false)
-    } else {
-        expanded
-    };
-    add_noopener(&out)
+    let cleaned = purify(&expanded, false);
+    add_noopener(&cleaned)
 }
 
-/// Replaces marker elements left by [`lift_markdown`] with rendered slots,
-/// dropping stray marker tags so they can never leak into the result.
+/// Sanitizes a pre-lifted raw HTML skeleton and inserts already-rendered
+/// markdown slot HTML without re-sanitizing the trusted slot output.
+pub(crate) fn sanitize_with_rendered_slots(
+    skeleton: &str,
+    rendered_slots: &[String],
+) -> String {
+    let skeleton = purify(skeleton, true);
+    let expanded = expand_marker_slots(&skeleton, rendered_slots);
+    add_noopener(&expanded)
+}
+
+/// Replaces internal marker elements in an already-lifted HTML skeleton with
+/// rendered slot HTML, dropping stray marker tags.
+pub(crate) fn expand_marker_slots(skeleton: &str, rendered_slots: &[String]) -> String {
+    expand_marker_values(skeleton, |index| rendered_slots.get(index).cloned())
+}
+
 fn expand_markers(
     skeleton: &str,
     slots: &[String],
     render_markdown: &dyn Fn(&str) -> String,
 ) -> String {
+    expand_marker_values(skeleton, |index| {
+        slots.get(index).map(|body| render_markdown(body))
+    })
+}
+
+fn expand_marker_values<F>(skeleton: &str, mut render_slot: F) -> String
+where
+    F: FnMut(usize) -> Option<String>,
+{
     const OPEN_PREFIX: &str = "<mdpp-markdown";
     const CLOSE_TAG: &str = "</mdpp-markdown>";
 
@@ -95,9 +92,9 @@ fn expand_markers(
         {
             end += CLOSE_TAG.len();
         }
-        let body = read_marker(&tail[..open_end]).and_then(|i| slots.get(i));
+        let body = read_marker(&tail[..open_end]).and_then(&mut render_slot);
         if let Some(body) = body {
-            expanded.push_str(&render_markdown(body));
+            expanded.push_str(&body);
         }
         rest = &tail[end..];
     }

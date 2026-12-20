@@ -21,14 +21,8 @@ fn expand_include(ctx: &ExpandContext, wanted: bool) -> Vec<Fragment> {
     let Some((header, body, _)) = call_parts(ctx) else {
         return Vec::new();
     };
-    if let Some(arg) = header.args.first() {
-        return args::error_fragments(
-            ctx,
-            format!(
-                "`::{}` does not accept parameters (got `{}`)",
-                header.name, arg.key
-            ),
-        );
+    if let Err(message) = args::reject_args(header, &header.name) {
+        return args::error_fragments(ctx, message);
     }
     let inside_template = ctx.env.scope.in_template();
     if inside_template != wanted || body.trim().is_empty() {

@@ -176,7 +176,7 @@ impl Renderer<'_, '_> {
                 render_math_block(tex)
             }
             Node::Demo { content } => {
-                let html = self.render_nested(content, "demo");
+                let html = self.render_nested(content, "demo", None);
                 let code = html.trim();
                 render_code_template(&CodeTemplateMeta {
                     language: "html",
@@ -191,10 +191,16 @@ impl Renderer<'_, '_> {
             }
             Node::CssResource { content } => self.render_css_resource(content),
             Node::JsResource { content, once } => self.render_js_resource(content, *once),
-            Node::Svg { content } => content.clone(),
-            Node::HtmlBlock { content, js, once } => {
-                self.render_html_block_node(content, *js, *once)
-            }
+            Node::Svg {
+                source,
+                extra_attrs,
+            } => self.render_svg_node(source, extra_attrs, inline),
+            Node::HtmlBlock {
+                content,
+                slots,
+                js,
+                once,
+            } => self.render_html_block_node(content, slots, *js, *once),
             Node::BlockQuote => {
                 let inner = self.render_children(id, false);
                 format!("<blockquote>\n{inner}</blockquote>\n")
@@ -270,6 +276,26 @@ impl Renderer<'_, '_> {
         let mut state = self.state.borrow_mut();
         state.variant_seq += 1;
         state.variant_seq
+    }
+
+    fn render_svg_node(&self, source: &str, extra_attrs: &[(String, String)], inline: bool) -> String {
+        let sequence = {
+            let mut state = self.state.borrow_mut();
+            state.svg_seq += 1;
+            state.svg_seq
+        };
+        let prefix = format!("orionml-svg-{sequence}-");
+        let attrs: Vec<(&str, String)> = extra_attrs
+            .iter()
+            .map(|(key, value)| (key.as_str(), value.clone()))
+            .collect();
+        match crate::sanitize::sanitize_svg(source, &prefix, &attrs) {
+            Ok(markup) => markup,
+            Err(message) => {
+                self.record_misused();
+                render_error(Some(&message), source, inline)
+            }
+        }
     }
 
     pub(super) fn render_variant_panel(

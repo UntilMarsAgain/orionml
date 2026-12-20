@@ -46,6 +46,36 @@ pub(super) fn unique_args(header: &CallHeader) -> Result<Vec<&CallArg>, String> 
     Ok(args)
 }
 
+/// Rejects any parameter passed to a block that accepts none.
+pub(super) fn reject_args(header: &CallHeader, name: &str) -> Result<(), String> {
+    let args = unique_args(header)?;
+    if let Some(arg) = args.first() {
+        return Err(format!(
+            "`::{name}` does not accept parameters (got `{}`)",
+            arg.key
+        ));
+    }
+    Ok(())
+}
+
+/// Validates that all arguments are unique and in `allowed`.
+pub(super) fn validate_args<'a>(
+    header: &'a CallHeader,
+    name: &str,
+    allowed: &[&str],
+) -> Result<Vec<&'a CallArg>, String> {
+    let args = unique_args(header)?;
+    for arg in &args {
+        if !allowed.contains(&arg.key.as_str()) {
+            return Err(format!(
+                "`::{name}` does not accept parameter `{}`",
+                arg.key
+            ));
+        }
+    }
+    Ok(args)
+}
+
 /// Resolves an argument value. Bare flags resolve to `"on"`.
 pub(super) fn resolve_arg(ctx: &ExpandContext, arg: &CallArg) -> Result<String, String> {
     match &arg.value {

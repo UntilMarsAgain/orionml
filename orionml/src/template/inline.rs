@@ -11,11 +11,8 @@ pub(super) fn expand_text(ctx: &ExpandContext) -> Vec<Fragment> {
     let Some((header, body, _expected)) = call_parts(ctx) else {
         return Vec::new();
     };
-    if let Some(arg) = header.args.first() {
-        return args::error_fragments(
-            ctx,
-            format!("`::text` does not accept parameters (got `{}`)", arg.key),
-        );
+    if let Err(message) = args::reject_args(header, "text") {
+        return args::error_fragments(ctx, message);
     }
     let text = body.trim();
     if text.is_empty() {
@@ -32,11 +29,8 @@ pub(super) fn expand_inline(ctx: &ExpandContext) -> Vec<Fragment> {
     let Some((header, body, _expected)) = call_parts(ctx) else {
         return Vec::new();
     };
-    if let Some(arg) = header.args.first() {
-        return args::error_fragments(
-            ctx,
-            format!("`::inline` does not accept parameters (got `{}`)", arg.key),
-        );
+    if let Err(message) = args::reject_args(header, "inline") {
+        return args::error_fragments(ctx, message);
     }
     let text = body.trim();
     if text.is_empty() {

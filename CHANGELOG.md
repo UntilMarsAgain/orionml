@@ -2,6 +2,14 @@
 - Added crates.io package metadata (`description`, `repository`, `documentation`, `readme`, `keywords`, `categories` and `rust-version`) to `orionml` and `orionml-cli`, and added a version requirement to the CLI path dependency so both crates can be packaged.
 - Fixed render asset deduplication to key on asset kind and content hash, so CSS and JS content with the same hash are not merged.
 - Unified nested render depth limits (`::demo` and `<markdown>` slots) under `Parser.max_depth` (default 64), removing the hardcoded 16- and 8-level limits.
+- Removed the legacy `@`-prefixed placeholder syntax (`{{@name}}` / `{{?@name}}`) and migrated standard templates and examples to `{{name}}` / `{{?name}}`.
+- Hardened rendering and sanitization: dangerous URL schemes are rejected in Markdown links, images, autolinks and wiki-link targets; user-supplied `aria-*` / `data-mdpp-*` attribute names are validated; the `rel="noopener noreferrer"` attribute is emitted in the correct namespace; extracted `<script>` elements keep document order.
+- Decoupled raw `::html` template substitution from `<markdown>` slots by capturing each slot's expansion environment at expansion time and rendering it under that environment; `::html js` now processes slots too, and rendered markdown HTML keeps its generated attributes and components (heading IDs, table alignment, math/runtime attributes, SVG and built-in components).
+- Added shared URL validation and normalization; media block URLs are now percent-encoded consistently with Markdown links and `::code source=`.
+- Moved inline SVG ID prefix allocation to render time using shared per-render state so nested renders cannot produce duplicate local IDs.
+- Fixed direct `::callout` calls failing when `collapsible` was omitted, `video` / `audio` rendering without closing tags, blockquote/list lazy continuation swallowing following blocks, loop data parameters passed through placeholder references, and include-only context detection inside loop scopes.
+- Unified block parameter validation: unknown and duplicate parameters are diagnosed consistently, while `::css` / `::js` / `::html` still accept arbitrary template variables.
+- Removed multi-file concatenation from the CLI; the CLI now accepts at most one `FILE` argument (or standard input when omitted or `-`).
 - Updated dependencies.
 
 # 0.1.0-rc.1

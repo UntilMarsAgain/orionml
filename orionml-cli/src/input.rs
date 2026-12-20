@@ -5,23 +5,15 @@ use std::fs;
 use std::io::{self, Read};
 use std::path::PathBuf;
 
-pub(crate) fn read_input(files: &[OsString]) -> Result<String, String> {
-    if files.is_empty() {
-        return read_stdin();
-    }
-
-    let mut input = String::new();
-    for file in files {
-        if file.to_str() == Some("-") {
-            input.push_str(&read_stdin()?);
-        } else {
+pub(crate) fn read_input(file: Option<&OsString>) -> Result<String, String> {
+    match file {
+        None => read_stdin(),
+        Some(file) if file.to_str() == Some("-") => read_stdin(),
+        Some(file) => {
             let path = PathBuf::from(file);
-            let chunk = fs::read_to_string(&path)
-                .map_err(|error| format!("{}: {error}", path.display()))?;
-            input.push_str(&chunk);
+            fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))
         }
     }
-    Ok(input)
 }
 
 fn read_stdin() -> Result<String, String> {

@@ -158,6 +158,13 @@ fn help_version_and_errors() {
     let unknown = bin().arg("--nope").output().expect("run --nope");
     assert_eq!(unknown.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&unknown.stderr).contains("unexpected argument"));
+
+    let multiple = bin()
+        .args(["a.orionml", "b.orionml"])
+        .output()
+        .expect("run with multiple files");
+    assert_eq!(multiple.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&multiple.stderr).contains("unexpected argument"));
 }
 
 #[test]

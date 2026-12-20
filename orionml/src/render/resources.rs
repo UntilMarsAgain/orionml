@@ -1,8 +1,13 @@
 //! Resource collection, HTML block rendering and nested rendering.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
-use crate::sanitize::{escape_script_end, sanitize_with_rendered_markdown, take_scripts};
+use crate::sanitize::{
+    escape_script_end, expand_marker_slots, sanitize_with_rendered_slots, take_scripts,
+};
+use crate::syntax::ast::HtmlSlot;
+use crate::syntax::scope::ExpansionEnv;
 
 use super::Renderer;
 use super::asset::{
@@ -118,9 +123,20 @@ impl Renderer<'_, '_> {
         }
     }
 
-    pub(super) fn render_html_block_node(&self, content: &str, js: bool, once: bool) -> String {
+    pub(super) fn render_html_block_node(
+        &self,
+        content: &str,
+        slots: &[HtmlSlot],
+        js: bool,
+        once: bool,
+    ) -> String {
+        let rendered_slots: Vec<String> = slots
+            .iter()
+            .map(|slot| self.render_markdown_slot(&slot.source, &slot.env))
+            .collect();
         if js {
-            let (remaining, scripts) = take_scripts(content);
+            let expanded = expand_marker_slots(content, &rendered_slots);
+            let (remaining, scripts) = take_scripts(&expanded);
             let mut out = String::new();
             if !scripts.is_empty() {
                 out.push_str(&self.render_js_resource(&scripts, once));
@@ -133,7 +149,7 @@ impl Renderer<'_, '_> {
             }
             return out;
         }
-        let html = self.sanitize_html_block(content);
+        let html = sanitize_with_rendered_slots(content, &rendered_slots);
         if html.is_empty() {
             String::new()
         } else if html.ends_with('\n') {
@@ -143,15 +159,16 @@ impl Renderer<'_, '_> {
         }
     }
 
-    pub(super) fn sanitize_html_block(&self, source: &str) -> String {
-        sanitize_with_rendered_markdown(source, &|body| self.render_markdown_slot(body))
+    pub(super) fn render_markdown_slot(&self, body: &str, env: &Arc<ExpansionEnv>) -> String {
+        self.render_nested(body, "markdown", Some(env))
     }
 
-    pub(super) fn render_markdown_slot(&self, body: &str) -> String {
-        self.render_nested(body, "markdown")
-    }
-
-    pub(super) fn render_nested(&self, source: &str, name: &str) -> String {
+    pub(super) fn render_nested(
+        &self,
+        source: &str,
+        name: &str,
+        env: Option<&Arc<ExpansionEnv>>,
+    ) -> String {
         let limit = self
             .parser
             .map_or(crate::expand::DEFAULT_MAX_DEPTH, |parser| parser.max_depth);
@@ -174,7 +191,10 @@ impl Renderer<'_, '_> {
             );
         }
         let parser = self.parser.cloned().unwrap_or_default();
-        let tree = parser.parse(source);
+        let tree = match env {
+            Some(env) => parser.parse_with_env(source, Arc::clone(env)),
+            None => parser.parse(source),
+        };
         let html = {
             let renderer = Renderer {
                 tree: &tree,

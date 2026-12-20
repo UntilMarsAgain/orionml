@@ -12,7 +12,7 @@ pub(super) fn marker(index: usize) -> String {
 ///
 /// Nested `<markdown>` tags are matched by depth. An unclosed opening tag is
 /// left as ordinary HTML so it cannot swallow the rest of the input.
-pub(super) fn lift_markdown(source: &str) -> (String, Vec<String>) {
+pub(crate) fn lift_markdown(source: &str) -> (String, Vec<String>) {
     let lower = source.to_ascii_lowercase();
     let mut out = String::with_capacity(source.len());
     let mut slots: Vec<String> = Vec::new();

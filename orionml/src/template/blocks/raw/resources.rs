@@ -1,8 +1,10 @@
 //! Page-resource blocks: `css`, `js` and `html`.
 
+use std::sync::Arc;
+
 use crate::expand::ExpandContext;
-use crate::sanitize::sanitize_css;
-use crate::syntax::ast::{Fragment, Node};
+use crate::sanitize::{lift_markdown, sanitize_css};
+use crate::syntax::ast::{Fragment, HtmlSlot, Node};
 use crate::syntax::call::CallHeader;
 use crate::template::pages::{self, TemplatePage};
 
@@ -31,6 +33,7 @@ pub(crate) fn expand_css(ctx: &ExpandContext) -> Vec<Fragment> {
     };
     let body = body.trim_end().to_string();
     let result = (|| -> Result<Vec<Fragment>, String> {
+        args::unique_args(header)?;
         let source = source_of(ctx, header, &body)?;
         let filled = substitute_checked(ctx, header, &source, &body)?;
         let css = sanitize_css(&filled);
@@ -45,6 +48,7 @@ pub(crate) fn expand_js(ctx: &ExpandContext) -> Vec<Fragment> {
     };
     let body = body.trim_end().to_string();
     let result = (|| -> Result<Vec<Fragment>, String> {
+        args::unique_args(header)?;
         let source = source_of(ctx, header, &body)?;
         let filled = substitute_checked(ctx, header, &source, &body)?;
         let once = is_on(raw_named(ctx, header, "once")?.as_deref());
@@ -62,12 +66,22 @@ pub(crate) fn expand_html(ctx: &ExpandContext) -> Vec<Fragment> {
     };
     let body = body.trim_end().to_string();
     let result = (|| -> Result<Vec<Fragment>, String> {
+        args::unique_args(header)?;
         let source = source_of(ctx, header, &body)?;
-        let filled = substitute_checked(ctx, header, &source, &body)?;
+        let (skeleton, slot_sources) = lift_markdown(&source);
+        let filled = substitute_checked(ctx, header, &skeleton, &body)?;
+        let slots = slot_sources
+            .into_iter()
+            .map(|source| HtmlSlot {
+                source,
+                env: Arc::clone(ctx.env),
+            })
+            .collect();
         let js = is_on(raw_named(ctx, header, "js")?.as_deref());
         let once = is_on(raw_named(ctx, header, "once")?.as_deref());
         Ok(vec![Fragment::leaf(Node::HtmlBlock {
             content: filled,
+            slots,
             js,
             once,
         })])
@@ -94,13 +108,8 @@ fn substitute_checked(
             % 2
             == 1;
         if escaped {
-            if markdown_depth_before(text, at) > 0 {
-                // Leave escaped braces intact for the markdown scanner.
-                out.push_str(&rest[..start + 2]);
-            } else {
-                out.push_str(&rest[..start - 1]);
-                out.push_str("{{");
-            }
+            out.push_str(&rest[..start - 1]);
+            out.push_str("{{");
             rest = &rest[start + 2..];
             continue;
         }
@@ -116,12 +125,6 @@ fn substitute_checked(
         };
         if key.is_empty() {
             return Err("placeholder name cannot be empty".to_string());
-        }
-        if crate::env::RuntimeField::parse(key).is_some() && markdown_depth_before(text, at) > 0 {
-            // Runtime bindings belong to the markdown scanner inside slots.
-            out.push_str(&text[at..at + 2 + end + 2]);
-            rest = &after[end + 2..];
-            continue;
         }
         let value = if key == "body" {
             Some(body.to_string())
@@ -141,42 +144,6 @@ fn substitute_checked(
     }
     out.push_str(rest);
     Ok(out)
-}
-
-/// Returns the `<markdown>` nesting depth at byte offset `at`.
-fn markdown_depth_before(text: &str, at: usize) -> usize {
-    let lower = text[..at].to_ascii_lowercase();
-    let mut depth = 0usize;
-    let mut cursor = 0usize;
-    while let Some(relative) = lower[cursor..].find('<') {
-        let start = cursor + relative;
-        let rest = &lower[start + 1..];
-        let (closing, name) = match rest.strip_prefix("/markdown") {
-            Some(after) => (true, after),
-            None => match rest.strip_prefix("markdown") {
-                Some(after) => (false, after),
-                None => {
-                    cursor = start + 1;
-                    continue;
-                }
-            },
-        };
-        let boundary = name
-            .chars()
-            .next()
-            .is_none_or(|ch| ch.is_whitespace() || matches!(ch, '>' | '/'));
-        if boundary {
-            if closing {
-                depth = depth.saturating_sub(1);
-            } else {
-                depth += 1;
-            }
-            cursor = start + 1 + if closing { 8 + 1 } else { 8 };
-            continue;
-        }
-        cursor = start + 1;
-    }
-    depth
 }
 
 fn line_indent(text: &str, at: usize) -> &str {

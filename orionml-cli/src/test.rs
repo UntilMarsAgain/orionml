@@ -17,17 +17,22 @@ fn parse_args(values: &[&str]) -> Result<Cli, clap::Error> {
 }
 
 #[test]
-fn parses_output_and_files() {
-    let cli = parse_args(&["-o", "out.html", "a.mdpp", "b.mdpp"]).unwrap();
+fn parses_output_and_file() {
+    let cli = parse_args(&["-o", "out.html", "a.mdpp"]).unwrap();
     assert_eq!(cli.output, Some(PathBuf::from("out.html")));
-    assert_eq!(cli.files, args(&["a.mdpp", "b.mdpp"]));
+    assert_eq!(cli.file, Some(OsString::from("a.mdpp")));
+}
+
+#[test]
+fn rejects_multiple_input_files() {
+    assert!(parse_args(&["a.mdpp", "b.mdpp"]).is_err());
 }
 
 #[test]
 fn parses_output_equals_and_double_dash() {
     let cli = parse_args(&["--output=out.html", "--", "-weird"]).unwrap();
     assert_eq!(cli.output, Some(PathBuf::from("out.html")));
-    assert_eq!(cli.files, args(&["-weird"]));
+    assert_eq!(cli.file, Some(OsString::from("-weird")));
 }
 
 #[test]

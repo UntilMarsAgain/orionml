@@ -230,6 +230,38 @@ fn guard_is_transparent_on_success_and_collapses_on_error() {
 }
 
 #[test]
+fn block_parameters_are_validated_consistently() {
+    for source in [
+        "::mermaid bogus=1:\n  graph TD;\n",
+        "::math bogus=1:\n  x\n",
+        "::demo bogus=1:\n  x\n",
+        "::code lang=rust lang=python:\n  x\n",
+        "::code bogus=1:\n  x\n",
+        "::image bogus=1:\n  /x.png\n",
+        "::image alt=a alt=b:\n  /x.png\n",
+        "::video bogus=1:\n  /x.mp4\n",
+        "::svg bogus=1:\n  <svg></svg>\n",
+        "::css x=1 x=2:\n  .a {}\n",
+        "::js x=1 x=2:\n  x()\n",
+        "::html x=1 x=2:\n  <p>x</p>\n",
+        "::includeonly bogus=1:\n  x\n",
+        "::noinclude bogus=1:\n  x\n",
+        "::guard bogus=1:\n  x\n",
+        "::text bogus=1:\n  x\n",
+        "::inline bogus=1:\n  x\n",
+    ] {
+        let html = render(source);
+        assert!(
+            html.contains("mdpp-template--problem"),
+            "{source:?}: {html}"
+        );
+    }
+
+    let rendered = render_report(&parse("::css color=red: \n  .a { color: {{color}}; }\n"));
+    assert_eq!(rendered.styles, vec![".a { color: red; }"]);
+}
+
+#[test]
 fn variants_render_choice_and_theme_protocols() {
     let choice = render(
         "::variants control=choice group=tabs default=1 class=tabs bar-class=bar button-class=tab button-on-class=on panel-class=panel:\n  [甲]\n    one\n  [乙]\n    two\n",

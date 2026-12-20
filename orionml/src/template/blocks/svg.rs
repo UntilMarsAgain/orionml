@@ -4,7 +4,7 @@ use crate::expand::ExpandContext;
 use crate::sanitize::sanitize_svg;
 use crate::syntax::ast::{Fragment, Node};
 
-use super::super::args::call_parts;
+use super::super::args::{self, call_parts};
 use super::media_common::{caption_of, element, error, mode_of, raw_named, size_style};
 
 pub(super) fn expand_svg(ctx: &ExpandContext) -> Vec<Fragment> {
@@ -13,7 +13,12 @@ pub(super) fn expand_svg(ctx: &ExpandContext) -> Vec<Fragment> {
     };
     let body = body.trim_end().to_string();
     let result = (|| -> Result<Vec<Fragment>, String> {
-        if super::super::args::named_arg(header, "src").is_some() {
+        args::validate_args(
+            header,
+            "svg",
+            &["src", "mode", "align", "alt", "caption", "width", "height"],
+        )?;
+        if args::named_arg(header, "src").is_some() {
             return Err(
                 "`::svg` does not support src=: write a complete <svg>...</svg> in the block body"
                     .to_string(),
@@ -49,9 +54,18 @@ pub(super) fn expand_svg(ctx: &ExpandContext) -> Vec<Fragment> {
             extra_attrs.push(("style", style));
         }
 
-        let prefix = format!("orionml-svg-{}-", ctx.id);
-        let markup = sanitize_svg(source, &prefix, &extra_attrs)?;
-        let svg = Fragment::leaf(Node::Svg { content: markup });
+        // Validate structure and fixable attributes during expansion so
+        // malformed SVGs produce a diagnostic at the call site. The final
+        // sanitized markup and ID prefix are allocated at render time so
+        // nested renders share one unique ID sequence.
+        sanitize_svg(source, "", &extra_attrs)?;
+        let svg = Fragment::leaf(Node::Svg {
+            source: source.to_string(),
+            extra_attrs: extra_attrs
+                .into_iter()
+                .map(|(key, value)| (key.to_string(), value))
+                .collect(),
+        });
 
         if mode == "inline" {
             return Ok(vec![svg]);

@@ -12,6 +12,19 @@ pub(crate) fn expand_code(ctx: &ExpandContext) -> Vec<Fragment> {
     };
     let body = body.trim_end().to_string();
     let result = (|| -> Result<Vec<Fragment>, String> {
+        args::validate_args(
+            header,
+            "code",
+            &[
+                "lang",
+                "fold",
+                "source",
+                "source-text",
+                "lines",
+                "start",
+                "highlight",
+            ],
+        )?;
         let language = raw_named(ctx, header, "lang")?
             .unwrap_or_default()
             .trim()

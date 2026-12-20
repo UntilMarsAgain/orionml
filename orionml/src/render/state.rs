@@ -14,6 +14,7 @@ use super::asset::AssetMode;
 pub(super) struct RenderState {
     pub(super) heading_slugs: HeadingSlugState,
     pub(super) variant_seq: usize,
+    pub(super) svg_seq: usize,
     pub(super) styles: Vec<String>,
     pub(super) scripts: Vec<String>,
     pub(super) assets: Vec<Asset>,
@@ -30,6 +31,7 @@ impl RenderState {
         Self {
             heading_slugs: HeadingSlugState::default(),
             variant_seq: 0,
+            svg_seq: 0,
             styles: Vec::new(),
             scripts: Vec::new(),
             assets: Vec::new(),
