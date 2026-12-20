@@ -7,8 +7,8 @@ use super::util::{
 };
 use super::{parse_span, parse_span_value, parse_span_with_options};
 use crate::syntax::ast::{BlockKind, ExpansionShape, Fragment, Node};
-use crate::syntax::call::{scan_inline_call, InlineCallScan};
-use crate::syntax::scope::{parse_placeholder_body, Scope, Value};
+use crate::syntax::call::{InlineCallScan, scan_inline_call};
+use crate::syntax::scope::{Scope, Value, parse_placeholder_body};
 
 pub(super) struct Scanner<'a> {
     text: &'a str,
@@ -51,12 +51,12 @@ impl<'a> Scanner<'a> {
                 '\\' => self.scan_backslash(rest),
                 '&' => self.scan_entity(rest),
                 '<' => {
-                    if self.allow_links {
-                        if let Some((fragment, used)) = links::try_angle_autolink(rest) {
-                            self.push_fragment(fragment);
-                            self.pos += used;
-                            continue;
-                        }
+                    if self.allow_links
+                        && let Some((fragment, used)) = links::try_angle_autolink(rest)
+                    {
+                        self.push_fragment(fragment);
+                        self.pos += used;
+                        continue;
                     }
                     self.push_char('<');
                     self.pos += 1;
@@ -72,12 +72,12 @@ impl<'a> Scanner<'a> {
                 '^' => self.scan_superscript(rest),
                 '\n' => self.scan_newline(),
                 _ => {
-                    if self.allow_links {
-                        if let Some((fragment, used)) = links::try_bare_url(text, self.pos) {
-                            self.push_fragment(fragment);
-                            self.pos += used;
-                            continue;
-                        }
+                    if self.allow_links
+                        && let Some((fragment, used)) = links::try_bare_url(text, self.pos)
+                    {
+                        self.push_fragment(fragment);
+                        self.pos += used;
+                        continue;
                     }
                     self.push_char(ch);
                     self.pos += ch.len_utf8();
@@ -176,35 +176,33 @@ impl<'a> Scanner<'a> {
 
     fn scan_bracket(&mut self, rest: &str) {
         // `[[…]]` has priority over an ordinary `[` link.
-        if rest.starts_with("[[") {
-            if let Some((fragment, used)) =
+        if rest.starts_with("[[")
+            && let Some((fragment, used)) =
                 scan_wikilink(rest, self.placeholders.then_some(self.scope))
-            {
-                self.push_fragment(fragment);
-                self.pos += used;
-                return;
-            }
+        {
+            self.push_fragment(fragment);
+            self.pos += used;
+            return;
         }
-        if self.allow_links {
-            if let Some((fragment, used)) =
+        if self.allow_links
+            && let Some((fragment, used)) =
                 links::try_inline_link(rest, self.scope, self.placeholders)
-            {
-                self.push_fragment(fragment);
-                self.pos += used;
-                return;
-            }
+        {
+            self.push_fragment(fragment);
+            self.pos += used;
+            return;
         }
         self.push_char('[');
         self.pos += 1;
     }
 
     fn scan_bang(&mut self, rest: &str) {
-        if rest.starts_with("![") {
-            if let Some((fragment, used)) = links::try_image(rest, self.scope, self.placeholders) {
-                self.push_fragment(fragment);
-                self.pos += used;
-                return;
-            }
+        if rest.starts_with("![")
+            && let Some((fragment, used)) = links::try_image(rest, self.scope, self.placeholders)
+        {
+            self.push_fragment(fragment);
+            self.pos += used;
+            return;
         }
         self.push_char('!');
         self.pos += 1;
@@ -261,14 +259,30 @@ impl<'a> Scanner<'a> {
         };
         let used = 2 + end + 2;
         let raw = &rest[2..2 + end];
-        let result = parse_placeholder_body(raw).and_then(|placeholder| {
-            if let Some(Value::Source { content, env }) = self.scope.lookup(&placeholder.name) {
-                return Ok((Some(env), content));
+        let placeholder = match parse_placeholder_body(raw) {
+            Ok(placeholder) => placeholder,
+            Err(message) => {
+                self.push_node(Node::Error {
+                    message: Some(message),
+                    content: rest[..used].to_string(),
+                });
+                self.pos += used;
+                return;
             }
-            self.scope
-                .resolve_name(&placeholder.name, placeholder.optional)
-                .map(|value| (None, value))
-        });
+        };
+        if let Some(field) = crate::env::RuntimeField::parse(&placeholder.name) {
+            self.push_node(Node::Runtime { field });
+            self.pos += used;
+            return;
+        }
+        let result =
+            if let Some(Value::Source { content, env }) = self.scope.lookup(&placeholder.name) {
+                Ok((Some(env), content))
+            } else {
+                self.scope
+                    .resolve_name(&placeholder.name, placeholder.optional)
+                    .map(|value| (None, value))
+            };
         match result {
             Ok((source_env, value)) => {
                 if !value.is_empty() {
@@ -363,19 +377,19 @@ impl<'a> Scanner<'a> {
         }
 
         if let Some(after) = rest.strip_prefix("__") {
-            if !after.starts_with('_') {
-                if let Some(end) = find_closing_delimiter(after, "__", true) {
-                    let inner = &after[..end];
-                    if !inner.is_empty()
-                        && !inner.starts_with(char::is_whitespace)
-                        && !inner.ends_with(char::is_whitespace)
-                    {
-                        let children =
-                            parse_span(inner, self.allow_links, self.scope, self.placeholders);
-                        self.push_fragment(Fragment::new(Node::Underline, children));
-                        self.pos += 2 + end + 2;
-                        return;
-                    }
+            if !after.starts_with('_')
+                && let Some(end) = find_closing_delimiter(after, "__", true)
+            {
+                let inner = &after[..end];
+                if !inner.is_empty()
+                    && !inner.starts_with(char::is_whitespace)
+                    && !inner.ends_with(char::is_whitespace)
+                {
+                    let children =
+                        parse_span(inner, self.allow_links, self.scope, self.placeholders);
+                    self.push_fragment(Fragment::new(Node::Underline, children));
+                    self.pos += 2 + end + 2;
+                    return;
                 }
             }
             // A stacked `__` run that does not form an underline is not

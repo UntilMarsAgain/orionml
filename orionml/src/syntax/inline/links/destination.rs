@@ -70,11 +70,11 @@ fn parse_space_encoded_target(input: &str) -> Option<(String, Option<String>, us
             return None;
         }
         if ch == '\\' {
-            if let Some(next) = char_at(input, i + 1) {
-                if next.is_ascii_punctuation() {
-                    i += 1 + next.len_utf8();
-                    continue;
-                }
+            if let Some(next) = char_at(input, i + 1)
+                && next.is_ascii_punctuation()
+            {
+                i += 1 + next.len_utf8();
+                continue;
             }
             i += 1;
             continue;
@@ -128,12 +128,12 @@ fn parse_angle_target(input: &str, start: usize) -> Option<(String, usize)> {
             return None;
         }
         if ch == '\\' {
-            if let Some(next) = char_at(input, i + 1) {
-                if next.is_ascii_punctuation() {
-                    out.push(next);
-                    i += 1 + next.len_utf8();
-                    continue;
-                }
+            if let Some(next) = char_at(input, i + 1)
+                && next.is_ascii_punctuation()
+            {
+                out.push(next);
+                i += 1 + next.len_utf8();
+                continue;
             }
             out.push('\\');
             i += 1;
@@ -165,12 +165,12 @@ fn parse_bare_target(input: &str, start: usize) -> Option<(String, usize)> {
             break;
         }
         if ch == '\\' {
-            if let Some(next) = char_at(input, i + 1) {
-                if next.is_ascii_punctuation() {
-                    out.push(next);
-                    i += 1 + next.len_utf8();
-                    continue;
-                }
+            if let Some(next) = char_at(input, i + 1)
+                && next.is_ascii_punctuation()
+            {
+                out.push(next);
+                i += 1 + next.len_utf8();
+                continue;
             }
             out.push('\\');
             i += 1;
@@ -229,12 +229,12 @@ fn parse_title(input: &str, start: usize) -> Option<(String, usize)> {
             return None;
         }
         if ch == '\\' {
-            if let Some(next) = char_at(input, i + 1) {
-                if next.is_ascii_punctuation() {
-                    out.push(next);
-                    i += 1 + next.len_utf8();
-                    continue;
-                }
+            if let Some(next) = char_at(input, i + 1)
+                && next.is_ascii_punctuation()
+            {
+                out.push(next);
+                i += 1 + next.len_utf8();
+                continue;
             }
             out.push('\\');
             i += 1;

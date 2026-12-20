@@ -33,6 +33,7 @@
 //! [`Parser`]); HTML rendering is a separate stage (see
 //! [`render::render_html`]).
 
+pub mod env;
 pub mod expand;
 pub mod parser;
 pub mod render;
@@ -41,6 +42,7 @@ pub mod source;
 pub mod syntax;
 pub mod template;
 
+pub use crate::env::{BuildMode, EnvSnapshot};
 pub use crate::parser::Parser;
 pub use crate::render::{
     Asset, AssetKind, AssetMode, AssetPolicy, AssetUse, DeferredAsset, Features, Heading, Problems,

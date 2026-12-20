@@ -5,8 +5,9 @@
 //! [`DEFAULT_MAX_DEPTH`]), register custom block expanders or adjust
 //! `max_depth`, then call [`Parser::parse`].
 
-use crate::expand::registry::{BlockExpander, ExpanderRegistry, RegisteredExpander};
+use crate::env::{self, BuildMode, EnvSnapshot};
 use crate::expand::DEFAULT_MAX_DEPTH;
+use crate::expand::registry::{BlockExpander, ExpanderRegistry, RegisteredExpander};
 use crate::syntax::scope::{ExpansionEnv, Scope, Value};
 use crate::syntax::tree::Tree;
 use crate::template::pages::TemplatePages;
@@ -23,6 +24,9 @@ pub struct Parser {
     pub max_depth: usize,
     /// Global variables mounted in the root lexical scope.
     globals: Vec<(String, Value)>,
+    /// Optional captured environment snapshot; when absent, `parse` captures
+    /// a fresh one in [`BuildMode::Library`].
+    env: Option<EnvSnapshot>,
 }
 
 impl Parser {
@@ -33,22 +37,37 @@ impl Parser {
             registry: ExpanderRegistry::new(),
             max_depth: DEFAULT_MAX_DEPTH,
             globals: Vec::new(),
+            env: None,
         }
+    }
+
+    /// Uses `env` as the built-in environment snapshot for later parses.
+    ///
+    /// This is useful for CLI runs (to set `build.mode`) and for tests or
+    /// reproducible builds that need a fixed clock/timezone.
+    pub fn with_env(mut self, env: EnvSnapshot) -> Self {
+        self.env = Some(env);
+        self
     }
 
     /// Defines a global variable in the root lexical scope.
     ///
     /// The value is literal text available to every placeholder resolved
     /// under this parser's root scope. Defining the same name twice, using
-    /// an empty name, or using a reserved name (`body`, `template`, `type`)
-    /// returns an error.
+    /// an empty name, using a reserved template name (`body`, `template`,
+    /// `type`), or using the built-in `orionml.*`, `build.*` or `platform.*`
+    /// namespaces returns an error.
     pub fn define_variable(
         &mut self,
         name: impl Into<String>,
         value: impl Into<String>,
     ) -> Result<(), String> {
+        let name = name.into();
+        if env::is_reserved_name(&name) {
+            return Err(format!("built-in variable `{name}` is reserved"));
+        }
         let mut globals = self.globals.clone();
-        globals.push((name.into(), Value::text(value)));
+        globals.push((name, Value::text(value)));
         Scope::root_with_params(globals.clone())?;
         self.globals = globals;
         Ok(())
@@ -107,7 +126,8 @@ impl Parser {
     ///    carried underneath it as a single unsegmented document node;
     /// 3. Expand the tree breadth-first until the queue is empty or the
     ///    depth limit is reached, starting from the root scope containing
-    ///    any global variables defined with [`Parser::define_variable`].
+    ///    built-in environment variables and any global variables defined
+    ///    with [`Parser::define_variable`].
     ///
     /// Returns the expanded syntax tree.
     pub fn parse(&self, source: &str) -> Tree {
@@ -119,7 +139,17 @@ impl Parser {
         let mut tree = Tree::build(cleaned);
 
         // 3. BFS expansion under the configured root scope.
-        let root = Scope::root_with_params(self.globals.clone())
+        let snapshot = self
+            .env
+            .clone()
+            .unwrap_or_else(|| EnvSnapshot::capture().with_build_mode(BuildMode::Library));
+        let mut params: Vec<(String, Value)> = snapshot
+            .variables()
+            .into_iter()
+            .map(|(name, value)| (name, Value::text(value)))
+            .collect();
+        params.extend(self.globals.clone());
+        let root = Scope::root_with_params(params)
             .expect("parser global variables are validated when defined");
         let env = ExpansionEnv::new(root, true);
         crate::expand::expand_tree_with_env(&mut tree, &self.registry, self.max_depth, &env);

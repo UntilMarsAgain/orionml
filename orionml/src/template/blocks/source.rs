@@ -7,8 +7,8 @@
 //!
 //! Validation is strict and never falls back from one form to another.
 
-use base64::engine::general_purpose::{STANDARD, STANDARD_NO_PAD};
 use base64::Engine;
+use base64::engine::general_purpose::{STANDARD, STANDARD_NO_PAD};
 
 use crate::expand::ExpandContext;
 use crate::sanitize::sanitize_svg;

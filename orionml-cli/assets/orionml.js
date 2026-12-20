@@ -21,10 +21,199 @@
   var CODE_LINK_BOUND = "data-mdpp-code-link-bound";
 
   var self = typeof document !== "undefined" ? document.currentScript : null;
-  var ENV = {
-    version: (self && self.getAttribute("data-mdpp-version")) || "",
-    mode: (self && self.getAttribute("data-mdpp-mode")) || ""
-  };
+
+  function asText(value) {
+    return value === null || typeof value === "undefined" ? "" : String(value);
+  }
+
+  function readEnvMetadata() {
+    if (typeof document === "undefined") {
+      return {};
+    }
+    var node = document.getElementById("orionml-env");
+    if (!node) {
+      return {};
+    }
+    try {
+      return JSON.parse(node.textContent || "{}") || {};
+    } catch (error) {
+      return {};
+    }
+  }
+
+  function normalizeTime(value) {
+    value = value || {};
+    var datetime = value.datetime || {};
+    var date = value.date || {};
+    var time = value.time || {};
+    return {
+      datetime: { utc: asText(datetime.utc), local: asText(datetime.local) },
+      date: { utc: asText(date.utc), local: asText(date.local) },
+      time: { utc: asText(time.utc), local: asText(time.local) },
+      timestamp: asText(value.timestamp),
+      timestampMs: asText(value.timestampMs)
+    };
+  }
+
+  function addTimeFields(target, value) {
+    var time = normalizeTime(value);
+    target.datetime = time.datetime;
+    target.date = time.date;
+    target.time = time.time;
+    target.timestamp = time.timestamp;
+    target.timestampMs = time.timestampMs;
+    return target;
+  }
+
+  function normalizeTimezone(value) {
+    value = value || {};
+    return { name: asText(value.name), offset: asText(value.offset) };
+  }
+
+  function normalizeEnvMetadata(meta) {
+    meta = meta || {};
+    var orionml = meta.orionml || {};
+    var versionParts = orionml.versionParts || {};
+    var rust = orionml.rust || {};
+    var build = meta.build || {};
+    var platform = meta.platform || {};
+
+    var normalized = {
+      orionml: {
+        name: asText(orionml.name),
+        version: asText(orionml.version),
+        versionParts: {
+          major: asText(versionParts.major),
+          minor: asText(versionParts.minor),
+          patch: asText(versionParts.patch),
+          pre: asText(versionParts.pre)
+        },
+        profile: asText(orionml.profile),
+        rust: { version: asText(rust.version), channel: asText(rust.channel) },
+        compiled: normalizeTime(orionml.compiled),
+        commit: asText(orionml.commit),
+        commitShort: asText(orionml.commitShort),
+        dirty: asText(orionml.dirty)
+      },
+      build: addTimeFields({}, build),
+      platform: {
+        os: asText(platform.os),
+        family: asText(platform.family),
+        arch: asText(platform.arch),
+        target: asText(platform.target),
+        pointerWidth: asText(platform.pointerWidth),
+        endian: asText(platform.endian),
+        exeSuffix: asText(platform.exeSuffix)
+      }
+    };
+    normalized.build.timezone = normalizeTimezone(build.timezone);
+    normalized.build.mode = asText(build.mode);
+    normalized.build.encoding = asText(build.encoding);
+    return normalized;
+  }
+
+  function pad2(value) {
+    return value < 10 ? "0" + value : String(value);
+  }
+
+  function timezoneOffset(date) {
+    var minutes = -date.getTimezoneOffset();
+    var sign = minutes >= 0 ? "+" : "-";
+    var abs = Math.abs(minutes);
+    return sign + pad2(Math.floor(abs / 60)) + ":" + pad2(abs % 60);
+  }
+
+  function browserTimezoneName() {
+    try {
+      if (typeof Intl !== "undefined" && Intl.DateTimeFormat) {
+        var name = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (name) {
+          return name;
+        }
+      }
+    } catch (error) {
+      return "";
+    }
+    return "";
+  }
+
+  function dateTimeParts(date, utc) {
+    var year = utc ? date.getUTCFullYear() : date.getFullYear();
+    var month = (utc ? date.getUTCMonth() : date.getMonth()) + 1;
+    var day = utc ? date.getUTCDate() : date.getDate();
+    var hours = utc ? date.getUTCHours() : date.getHours();
+    var minutes = utc ? date.getUTCMinutes() : date.getMinutes();
+    var seconds = utc ? date.getUTCSeconds() : date.getSeconds();
+    return {
+      date: year + "-" + pad2(month) + "-" + pad2(day),
+      time: pad2(hours) + ":" + pad2(minutes) + ":" + pad2(seconds)
+    };
+  }
+
+  function browserNow(asNumbers) {
+    var date = new Date();
+    var utc = dateTimeParts(date, true);
+    var local = dateTimeParts(date, false);
+    var offset = timezoneOffset(date);
+    var timestamp = Math.floor(date.getTime() / 1000);
+    var timestampMs = date.getTime();
+    return {
+      datetime: {
+        utc: utc.date + "T" + utc.time + "Z",
+        local: local.date + "T" + local.time + offset
+      },
+      date: { utc: utc.date, local: local.date },
+      time: { utc: utc.time, local: local.time },
+      timestamp: asNumbers ? timestamp : String(timestamp),
+      timestampMs: asNumbers ? timestampMs : String(timestampMs),
+      timezone: { name: browserTimezoneName(), offset: offset }
+    };
+  }
+
+  function currentNow() {
+    return browserNow(true);
+  }
+
+  function runtimeMode() {
+    var mode = self && self.getAttribute("data-mdpp-mode");
+    if (mode) {
+      return mode;
+    }
+    if (self && self.src) {
+      return "linked";
+    }
+    return self ? "inline" : "";
+  }
+
+  function runtimeEnvironment() {
+    var now = browserNow(false);
+    var nav = typeof navigator !== "undefined" ? navigator : {};
+    var languages = nav.languages ? Array.prototype.slice.call(nav.languages) : [];
+    var platform = (nav.userAgentData && nav.userAgentData.platform) || nav.platform || "";
+    return {
+      initialized: {
+        datetime: now.datetime,
+        date: now.date,
+        time: now.time,
+        timestamp: now.timestamp,
+        timestampMs: now.timestampMs
+      },
+      timezone: now.timezone,
+      locale: asText(nav.language),
+      languages: languages.map(asText),
+      platform: asText(platform),
+      userAgent: asText(nav.userAgent),
+      mode: runtimeMode()
+    };
+  }
+
+  function buildEnv() {
+    var env = normalizeEnvMetadata(readEnvMetadata());
+    env.runtime = runtimeEnvironment();
+    return env;
+  }
+
+  var ENV = buildEnv();
 
   var groupEls = Object.create(null);
   var active = Object.create(null);
@@ -561,6 +750,62 @@
     });
   }
 
+  function updateRuntimeTime(el) {
+    var value = currentNow();
+    var zone = el.getAttribute("data-orionml-now") === "utc" ? "utc" : "local";
+    var format = el.getAttribute("data-orionml-format") || "datetime";
+    var text;
+    if (format === "date") {
+      text = value.date[zone];
+    } else if (format === "time") {
+      text = value.time[zone];
+    } else {
+      text = value.datetime[zone];
+    }
+    el.textContent = text;
+    el.setAttribute("datetime", value.datetime[zone]);
+  }
+
+  function runtimeValue(path) {
+    var current = ENV.runtime;
+    var parts = String(path || "").split(".");
+    for (var i = 0; i < parts.length; i += 1) {
+      if (current === null || typeof current === "undefined") {
+        return "";
+      }
+      current = current[parts[i]];
+    }
+    return asText(current);
+  }
+
+  function bindRuntimeFields(root) {
+    if (!root || !root.querySelectorAll) {
+      return;
+    }
+    root.querySelectorAll("[data-orionml-runtime]").forEach(function (el) {
+      el.textContent = runtimeValue(el.getAttribute("data-orionml-runtime"));
+    });
+  }
+
+  function bindRuntimeTimes(root) {
+    if (!root || !root.querySelectorAll) {
+      return;
+    }
+    root.querySelectorAll("[data-orionml-now]").forEach(function (el) {
+      updateRuntimeTime(el);
+      if (el.__orionmlNowTimer) {
+        clearInterval(el.__orionmlNowTimer);
+        el.__orionmlNowTimer = null;
+      }
+      var live = el.getAttribute("data-orionml-live") || "false";
+      if (live === "second" || live === "minute") {
+        el.__orionmlNowTimer = setInterval(function () {
+          updateRuntimeTime(el);
+        }, live === "second" ? 1000 : 60000);
+      }
+    });
+  }
+
   function bindDiagrams() {
     if (window.mermaid) {
       window.mermaid.initialize({ startOnLoad: false });
@@ -618,6 +863,8 @@
     },
     rescan: function () {
       scanGroups(document);
+      bindRuntimeFields(document);
+      bindRuntimeTimes(document);
       refreshTheme();
     },
     onChange: function (listener) {
@@ -635,7 +882,8 @@
     hasRun: hasRun,
     runCount: runCount,
     markRun: markRun,
-    env: ENV
+    env: ENV,
+    now: currentNow
   };
 
   function init(root) {
@@ -647,6 +895,8 @@
     scanGroups(scope);
     scope.querySelectorAll(".mdpp-navbox").forEach(initNavbox);
     bindCodeSummaryLinks(scope);
+    bindRuntimeFields(scope);
+    bindRuntimeTimes(scope);
     bindThemeToggles();
     if (!document.documentElement.hasAttribute(PAGE_MARK)) {
       document.documentElement.setAttribute(PAGE_MARK, "");

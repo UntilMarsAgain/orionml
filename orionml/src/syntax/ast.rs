@@ -448,6 +448,13 @@ pub enum Node {
         display: bool,
     },
 
+    /// A browser runtime placeholder such as `{{runtime.datetime.utc}}`.
+    /// The renderer emits a marker that the default JavaScript fills in.
+    Runtime {
+        /// The runtime field to bind in the browser.
+        field: crate::env::RuntimeField,
+    },
+
     /// A hard line break (two or more trailing spaces, or a backslash,
     /// before a newline).
     HardBreak,

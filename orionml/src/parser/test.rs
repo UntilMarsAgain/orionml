@@ -192,11 +192,13 @@ fn call_arguments_keep_placeholder_references_for_the_expander() {
         assert_eq!(name, "title");
         assert!(!*optional);
         assert!(scope.is_some());
-        assert!(header
-            .arg_value("key")
-            .unwrap()
-            .resolve(&ctx.env.scope)
-            .is_err());
+        assert!(
+            header
+                .arg_value("key")
+                .unwrap()
+                .resolve(&ctx.env.scope)
+                .is_err()
+        );
         vec![Node::Error {
             message: Some("seen-block".to_string()),
             content: String::new(),
@@ -417,6 +419,35 @@ fn global_variables_are_visible_to_call_arguments() {
             content: String::new(),
         }]
     );
+}
+
+#[test]
+fn builtin_environment_variables_are_available_and_reserved() {
+    let mut parser = Parser::new();
+    for reserved in [
+        "orionml.version",
+        "build.time.utc",
+        "platform.os",
+        "runtime.datetime.utc",
+        "orionml",
+        "build",
+        "platform",
+        "runtime",
+    ] {
+        assert!(
+            parser.define_variable(reserved, "x").is_err(),
+            "built-in name `{reserved}` must be reserved"
+        );
+    }
+    let html = crate::render::render_html(
+        &parser.parse(
+            "{{orionml.version}}|{{build.mode}}|{{platform.os}}|{{orionml.rust.version}}|{{platform.exe_suffix}}\n",
+        ),
+    );
+    assert!(html.contains(env!("CARGO_PKG_VERSION")), "{html}");
+    assert!(html.contains("|library|"), "{html}");
+    assert!(html.contains(std::env::consts::OS), "{html}");
+    assert!(!html.contains("undefined template variable"), "{html}");
 }
 
 #[test]

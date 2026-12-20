@@ -1,8 +1,8 @@
 //! Inline call scanning (`::name[args]{body}`).
 
+use super::CallHeader;
 use super::args::parse_args;
 use super::args::parse_name;
-use super::CallHeader;
 
 /// The result of scanning an inline call (`::name[args]{body}`) at the
 /// start of some text.
@@ -135,12 +135,12 @@ fn scan_brace_body(input: &str) -> Option<(String, usize)> {
     while let Some((offset, ch)) = chars.next() {
         let index = 1 + offset;
         if ch == '\\' {
-            if let Some(&(_, next)) = chars.peek() {
-                if next == '{' || next == '}' {
-                    out.push(next);
-                    chars.next();
-                    continue;
-                }
+            if let Some(&(_, next)) = chars.peek()
+                && (next == '{' || next == '}')
+            {
+                out.push(next);
+                chars.next();
+                continue;
             }
             out.push('\\');
             continue;

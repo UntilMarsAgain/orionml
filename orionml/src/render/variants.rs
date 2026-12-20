@@ -4,8 +4,8 @@ use indextree::NodeId;
 
 use crate::syntax::ast::{Node, VariantControl};
 
-use super::format::{escape_attribute, escape_text};
 use super::Renderer;
+use super::format::{escape_attribute, escape_text};
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn render_variants(
@@ -57,43 +57,41 @@ pub(super) fn render_variants(
     }
     out.push_str(">\n");
 
-    if control == VariantControl::Choice {
-        if let Some(bar_class) = bar_class {
-            out.push_str("<div class=\"");
-            out.push_str(&escape_attribute(bar_class));
-            out.push_str("\" role=\"tablist\">\n");
-            for (_, value, label) in &panels {
-                let selected = value == default;
-                let mut class = String::new();
-                if let Some(base) = button_class {
-                    class.push_str(base);
-                }
-                if selected {
-                    if let Some(active) = button_on_class {
-                        if !class.is_empty() {
-                            class.push(' ');
-                        }
-                        class.push_str(active);
-                    }
-                }
-                out.push_str("<button");
-                if !class.is_empty() {
-                    out.push_str(" class=\"");
-                    out.push_str(&escape_attribute(&class));
-                    out.push('"');
-                }
-                out.push_str(" type=\"button\" role=\"tab\" data-mdpp-tab=\"");
-                out.push_str(&escape_attribute(value));
-                out.push_str("\" aria-selected=\"");
-                out.push_str(if selected { "true" } else { "false" });
-                out.push_str("\" data-mdpp-option=\"");
-                out.push_str(&escape_attribute(value));
-                out.push_str("\">");
-                out.push_str(&escape_text(label));
-                out.push_str("</button>\n");
+    if control == VariantControl::Choice
+        && let Some(bar_class) = bar_class
+    {
+        out.push_str("<div class=\"");
+        out.push_str(&escape_attribute(bar_class));
+        out.push_str("\" role=\"tablist\">\n");
+        for (_, value, label) in &panels {
+            let selected = value == default;
+            let mut class = String::new();
+            if let Some(base) = button_class {
+                class.push_str(base);
             }
-            out.push_str("</div>\n");
+            if selected && let Some(active) = button_on_class {
+                if !class.is_empty() {
+                    class.push(' ');
+                }
+                class.push_str(active);
+            }
+            out.push_str("<button");
+            if !class.is_empty() {
+                out.push_str(" class=\"");
+                out.push_str(&escape_attribute(&class));
+                out.push('"');
+            }
+            out.push_str(" type=\"button\" role=\"tab\" data-mdpp-tab=\"");
+            out.push_str(&escape_attribute(value));
+            out.push_str("\" aria-selected=\"");
+            out.push_str(if selected { "true" } else { "false" });
+            out.push_str("\" data-mdpp-option=\"");
+            out.push_str(&escape_attribute(value));
+            out.push_str("\">");
+            out.push_str(&escape_text(label));
+            out.push_str("</button>\n");
         }
+        out.push_str("</div>\n");
     }
 
     for (panel_id, value, label) in &panels {

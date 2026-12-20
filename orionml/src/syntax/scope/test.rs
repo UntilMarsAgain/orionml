@@ -208,9 +208,11 @@ fn root_scope_can_define_global_parameters() {
     assert_eq!(root.resolve_name("empty", false).unwrap(), "");
     assert!(root.resolve_name("missing", false).is_err());
     assert!(Scope::root_with_params(vec![("body".to_string(), text("x"))]).is_err());
-    assert!(Scope::root_with_params(vec![
-        ("version".to_string(), text("1")),
-        ("version".to_string(), text("2")),
-    ])
-    .is_err());
+    assert!(
+        Scope::root_with_params(vec![
+            ("version".to_string(), text("1")),
+            ("version".to_string(), text("2")),
+        ])
+        .is_err()
+    );
 }

@@ -8,9 +8,9 @@
 use std::collections::HashSet;
 
 use ammonia::{Builder, UrlRelative};
-use html5ever::serialize::{serialize, SerializeOpts, TraversalScope};
+use html5ever::serialize::{SerializeOpts, TraversalScope, serialize};
 use html5ever::tendril::TendrilSink;
-use html5ever::{local_name, ns, Attribute, ParseOpts, QualName};
+use html5ever::{Attribute, ParseOpts, QualName, local_name, ns};
 use markup5ever_rcdom::{Handle, NodeData, RcDom, SerializableHandle};
 
 mod markdown;
@@ -84,15 +84,15 @@ fn add_noopener(html: &str) -> String {
 
     let mut stack = vec![dom.document.clone()];
     while let Some(node) = stack.pop() {
-        if let NodeData::Element { name, attrs, .. } = &node.data {
-            if &*name.local == "a" {
-                let mut attrs = attrs.borrow_mut();
-                let blank = attrs
-                    .iter()
-                    .any(|attr| &*attr.name.local == "target" && &*attr.value == "_blank");
-                if blank {
-                    adjust_rel(&mut attrs);
-                }
+        if let NodeData::Element { name, attrs, .. } = &node.data
+            && &*name.local == "a"
+        {
+            let mut attrs = attrs.borrow_mut();
+            let blank = attrs
+                .iter()
+                .any(|attr| &*attr.name.local == "target" && &*attr.value == "_blank");
+            if blank {
+                adjust_rel(&mut attrs);
             }
         }
         for child in node.children.borrow().iter() {
@@ -141,10 +141,10 @@ fn adjust_rel(attrs: &mut Vec<Attribute>) {
 fn body_of(document: &Handle) -> Option<Handle> {
     let mut stack = vec![document.clone()];
     while let Some(node) = stack.pop() {
-        if let NodeData::Element { name, .. } = &node.data {
-            if &*name.local == "body" {
-                return Some(node);
-            }
+        if let NodeData::Element { name, .. } = &node.data
+            && &*name.local == "body"
+        {
+            return Some(node);
         }
         for child in node.children.borrow().iter() {
             stack.push(child.clone());

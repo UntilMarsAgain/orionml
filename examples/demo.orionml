@@ -305,6 +305,23 @@ fn main() {
   [below]
     更多内容见 [[首页]]
 
+## 内建环境信息
+
+版本：{{orionml.version}}（{{platform.os}} / {{platform.arch}}，{{platform.target}}）
+
+文档构建时间（UTC）：{{build.datetime.utc}}；本地时间：{{build.datetime.local}}。
+
+浏览器当前时间（UTC）：{{runtime.datetime.utc}}；本地时间：{{runtime.datetime.local}}。
+
+浏览器时区：{{runtime.timezone.name}}（{{runtime.timezone.offset}}）；语言：{{runtime.locale}}。
+
+当前时间（UTC）：{{runtime.datetime.utc}}
+
+::code lang=javascript:
+  console.log(OrionML.env.orionml.version);
+  console.log(OrionML.env.build.mode);
+  console.log(OrionML.now().datetime.local);
+
 ## 自定义模板页
 
 模板页是 OrionML 文本文件，通过 `--template-dir` 加载，可覆盖内置标准模板。完整示例见 `examples/template-demo.orionml`。

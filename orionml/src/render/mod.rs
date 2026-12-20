@@ -29,7 +29,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use html5ever::tendril::TendrilSink;
-use html5ever::{local_name, ns, parse_fragment, ParseOpts, QualName};
+use html5ever::{ParseOpts, QualName, local_name, ns, parse_fragment};
 use indextree::NodeId;
 use markup5ever_rcdom::{Handle, NodeData, RcDom};
 
@@ -38,9 +38,9 @@ use crate::sanitize::{escape_script_end, sanitize, take_scripts};
 use crate::syntax::ast::{DiagnosticKind, Node, TableAlignment};
 use crate::syntax::tree::Tree;
 use format::{
-    escape_attribute, escape_text, normalize_url, render_code_block, render_code_template,
-    render_diagnostic, render_error, render_image, render_link, render_math, render_math_block,
-    render_mermaid, render_named_problem, slugify, wrap, CodeTemplateMeta,
+    CodeTemplateMeta, escape_attribute, escape_text, normalize_url, render_code_block,
+    render_code_template, render_diagnostic, render_error, render_image, render_link, render_math,
+    render_math_block, render_mermaid, render_named_problem, render_runtime, slugify, wrap,
 };
 
 mod asset;
@@ -335,6 +335,7 @@ impl Renderer<'_, '_> {
                 self.record_feature(|features| features.math = true);
                 render_math(tex, *display)
             }
+            Node::Runtime { field } => render_runtime(*field),
             Node::HardBreak => "<br>\n".to_string(),
             Node::SoftBreak => "\n".to_string(),
             Node::Error { message, content } => {
@@ -543,6 +544,7 @@ impl Renderer<'_, '_> {
             Node::Text { content } | Node::Code { content } => content.clone(),
             Node::Image { alt, .. } => alt.clone(),
             Node::Svg { .. } => String::new(),
+            Node::Runtime { field } => field.name().to_string(),
             Node::Math { tex, .. } => tex.clone(),
             Node::HardBreak | Node::SoftBreak => " ".to_string(),
             Node::Error { content, .. } => content.clone(),
@@ -967,7 +969,7 @@ fn text_content(root: &Handle) -> String {
             NodeData::Element { name, .. }
                 if matches!(&*name.local, "script" | "style" | "template") =>
             {
-                continue
+                continue;
             }
             _ => {}
         }

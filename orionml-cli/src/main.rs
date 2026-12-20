@@ -151,7 +151,13 @@ impl orionml::render::LinkResolver for PrefixResolver {
 }
 
 fn run(cli: &Cli) -> Result<(), String> {
-    let mut parser = orionml::Parser::new();
+    let build_mode = if cli.full {
+        orionml::BuildMode::Full
+    } else {
+        orionml::BuildMode::Fragment
+    };
+    let env = orionml::EnvSnapshot::capture().with_build_mode(build_mode);
+    let mut parser = orionml::Parser::new().with_env(env.clone());
     for (name, value) in &cli.defines {
         parser
             .define_variable(name.clone(), value.clone())
@@ -167,7 +173,7 @@ fn run(cli: &Cli) -> Result<(), String> {
     let tree = parser.parse(&input);
     let rendered = render_tree(cli, parser, &tree);
     let html = if cli.full {
-        full_document(&rendered, cli.external_script)
+        full_document(&rendered, cli.external_script, &env)
     } else {
         rendered.html_with_styles()
     };
@@ -254,7 +260,11 @@ fn escape_title(text: &str) -> String {
         .replace('"', "&quot;")
 }
 
-fn full_document(rendered: &orionml::render::Rendered, external: ExternalScript) -> String {
+fn full_document(
+    rendered: &orionml::render::Rendered,
+    external: ExternalScript,
+    env: &orionml::EnvSnapshot,
+) -> String {
     let mount_external = external == ExternalScript::Cdn;
     let mut out = String::new();
     out.push_str("<!DOCTYPE html>\n<html>\n<head>\n");
@@ -270,6 +280,9 @@ fn full_document(rendered: &orionml::render::Rendered, external: ExternalScript)
     out.push_str(".mdpp-navbox__body[hidden], .mdpp-navbox[data-mdpp-state='collapsed'] > .mdpp-navbox__body { display: block !important; }\n");
     out.push_str(".mdpp-navbox__toggle { display: none; }\n");
     out.push_str("</style>\n</noscript>\n");
+    out.push_str("<script id=\"orionml-env\" type=\"application/json\">");
+    out.push_str(&env.to_js_json());
+    out.push_str("</script>\n");
     out.push_str("<style>\n");
     out.push_str(DEFAULT_CSS);
     if !DEFAULT_CSS.ends_with('\n') {
@@ -400,13 +413,16 @@ mod tests {
             features: Default::default(),
             problems: Default::default(),
         };
-        let html = full_document(&rendered, ExternalScript::Cdn);
+        let env = orionml::EnvSnapshot::capture().with_build_mode(orionml::BuildMode::Full);
+        let html = full_document(&rendered, ExternalScript::Cdn, &env);
         assert!(html.starts_with("<!DOCTYPE html>\n<html>\n<head>\n"));
         assert!(html.contains("<meta charset=\"utf-8\">"));
         assert!(html.contains("<style>\n"));
         assert!(html.contains("--orionml-bg:"));
         assert!(html.contains("<style>\n.x { color: red; }\n</style>\n</head>\n<body>\n<p>hi</p>\n<script>window.x = 1;</script>\n<script>\n"));
         assert!(html.contains("window.OrionML"));
+        assert!(html.contains("<script id=\"orionml-env\" type=\"application/json\">"));
+        assert!(html.contains("\"build\":"));
         assert!(html.contains("</script>\n</body>\n</html>\n"));
     }
 
@@ -425,7 +441,8 @@ mod tests {
             },
             problems: Default::default(),
         };
-        let html = full_document(&rendered, ExternalScript::Cdn);
+        let env = orionml::EnvSnapshot::capture().with_build_mode(orionml::BuildMode::Full);
+        let html = full_document(&rendered, ExternalScript::Cdn, &env);
         assert!(html.contains("katex.min.css"), "{html}");
         assert!(html.contains("katex.min.js"), "{html}");
         assert!(html.contains("mermaid.min.js"), "{html}");
@@ -457,7 +474,8 @@ mod tests {
             },
             problems: Default::default(),
         };
-        let html = full_document(&rendered, ExternalScript::None);
+        let env = orionml::EnvSnapshot::capture().with_build_mode(orionml::BuildMode::Full);
+        let html = full_document(&rendered, ExternalScript::None, &env);
         assert!(html.contains("<title>Hello &amp; 世界</title>"), "{html}");
         assert!(html.contains("<noscript>"), "{html}");
         assert!(!html.contains("cdn.jsdelivr.net"), "{html}");

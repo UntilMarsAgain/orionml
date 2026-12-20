@@ -5,7 +5,7 @@ use crate::syntax::ast::Fragment;
 
 use super::super::args::call_parts;
 use super::media_common::{caption_of, element, error, mode_of, raw_named, size_style};
-use super::source::{resolve_media_source, MediaKind};
+use super::source::{MediaKind, resolve_media_source};
 
 pub(super) fn expand_image(ctx: &ExpandContext) -> Vec<Fragment> {
     let Some((header, body, _)) = call_parts(ctx) else {

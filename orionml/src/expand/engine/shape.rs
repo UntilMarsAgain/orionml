@@ -125,6 +125,7 @@ fn is_inline(fragment: &Fragment) -> bool {
             | Node::Link { .. }
             | Node::Image { .. }
             | Node::Svg { .. }
+            | Node::Runtime { .. }
             | Node::WikiLink { .. }
             | Node::Math { .. }
             | Node::HardBreak

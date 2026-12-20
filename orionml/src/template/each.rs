@@ -97,12 +97,12 @@ fn parse_each_params(ctx: &ExpandContext, arguments: &[CallArg]) -> Result<EachP
     if required && min == 0 {
         min = 1;
     }
-    if let Some(max) = max {
-        if min > max {
-            return Err(format!(
-                "`::each` `min=` cannot exceed `max=`: {min} > {max}"
-            ));
-        }
+    if let Some(max) = max
+        && min > max
+    {
+        return Err(format!(
+            "`::each` `min=` cannot exceed `max=`: {min} > {max}"
+        ));
     }
     Ok(EachParams {
         as_name,
@@ -204,15 +204,15 @@ fn split_label(label: &str) -> (&str, &str) {
 }
 
 fn keep_label(label: &str, params: &EachParams) -> bool {
-    if let Some(only) = &params.only {
-        if !only.iter().any(|item| item == label) {
-            return false;
-        }
+    if let Some(only) = &params.only
+        && !only.iter().any(|item| item == label)
+    {
+        return false;
     }
-    if let Some(skip) = &params.skip {
-        if skip.iter().any(|item| item == label) {
-            return false;
-        }
+    if let Some(skip) = &params.skip
+        && skip.iter().any(|item| item == label)
+    {
+        return false;
     }
     true
 }
@@ -277,21 +277,21 @@ fn build_each(
     if items.len() < params.min {
         return Err(params.empty_why);
     }
-    if let Some(max) = params.max {
-        if items.len() > max {
-            return Err(format!(
-                "`::each` allows at most {max} sections, got {}",
-                items.len()
-            ));
-        }
+    if let Some(max) = params.max
+        && items.len() > max
+    {
+        return Err(format!(
+            "`::each` allows at most {max} sections, got {}",
+            items.len()
+        ));
     }
-    if params.nonempty {
-        if let Some(item) = items.iter().find(|item| item.body.trim().is_empty()) {
-            return Err(format!(
-                "`::each` section `[{}]` is empty: it needs content indented below it",
-                item.raw_label
-            ));
-        }
+    if params.nonempty
+        && let Some(item) = items.iter().find(|item| item.body.trim().is_empty())
+    {
+        return Err(format!(
+            "`::each` section `[{}]` is empty: it needs content indented below it",
+            item.raw_label
+        ));
     }
     if params.check {
         return Ok(Vec::new());

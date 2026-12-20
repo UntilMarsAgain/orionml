@@ -86,12 +86,11 @@ fn is_email_autolink(content: &str) -> bool {
 
 /// Tries to parse a bare URL (`http://…`, `https://…`, `ftp://…`) at `pos`.
 pub(crate) fn try_bare_url(source: &str, pos: usize) -> Option<(Fragment, usize)> {
-    if pos > 0 {
-        if let Some(previous) = source[..pos].chars().next_back() {
-            if previous.is_alphanumeric() {
-                return None;
-            }
-        }
+    if pos > 0
+        && let Some(previous) = source[..pos].chars().next_back()
+        && previous.is_alphanumeric()
+    {
+        return None;
     }
     let rest = &source[pos..];
     let scheme_len = ["https://", "http://", "ftp://"]
@@ -211,12 +210,13 @@ fn percent_decode(input: &str) -> String {
     let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
     let mut i = 0usize;
     while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let (Some(hi), Some(lo)) = (hex_value(bytes[i + 1]), hex_value(bytes[i + 2])) {
-                out.push(hi * 16 + lo);
-                i += 3;
-                continue;
-            }
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let (Some(hi), Some(lo)) = (hex_value(bytes[i + 1]), hex_value(bytes[i + 2]))
+        {
+            out.push(hi * 16 + lo);
+            i += 3;
+            continue;
         }
         out.push(bytes[i]);
         i += 1;

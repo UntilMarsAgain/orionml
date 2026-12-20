@@ -102,13 +102,13 @@ pub(super) fn color_declarations(
                 declarations.push(format!("color: {fg};"));
             }
         }
-    } else if let Some(text) = text {
-        if !text.trim().eq_ignore_ascii_case("auto") {
-            let Some(fg) = normalize_hex(text) else {
-                return Err("`text=` only accepts #rgb, #rrggbb or auto".to_string());
-            };
-            declarations.push(format!("color: {fg};"));
-        }
+    } else if let Some(text) = text
+        && !text.trim().eq_ignore_ascii_case("auto")
+    {
+        let Some(fg) = normalize_hex(text) else {
+            return Err("`text=` only accepts #rgb, #rrggbb or auto".to_string());
+        };
+        declarations.push(format!("color: {fg};"));
     }
     Ok(declarations)
 }

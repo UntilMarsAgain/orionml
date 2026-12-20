@@ -202,7 +202,7 @@ pub(crate) fn linked_script_tag(url: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{content_hash, AssetKind, DeferredAsset};
+    use super::{AssetKind, DeferredAsset, content_hash};
     use crate::render::AssetPolicy;
 
     #[test]

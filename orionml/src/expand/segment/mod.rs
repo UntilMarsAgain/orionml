@@ -16,17 +16,17 @@
 //! are queued for expansion together with the rest of their sibling nodes.
 
 use crate::syntax::ast::{BlockKind, ExpansionShape, Fragment, Node};
-use crate::syntax::call::{parse_header_with_placeholders, CallHeader};
+use crate::syntax::call::{CallHeader, parse_header_with_placeholders};
 use crate::syntax::inline::parse_inline_with_scope;
 use crate::syntax::scope::Scope;
 
 use list::parse_list_marker;
 use markdown::{
-    is_fence_close, is_hr, parse_fence_open, parse_heading, strip_quote_marker, FenceOpen,
+    FenceOpen, is_fence_close, is_hr, parse_fence_open, parse_heading, strip_quote_marker,
 };
 use util::{
-    indent_width, interrupts_paragraph, join_lines, split_lines, starts_block_like, strip_columns,
-    Line,
+    Line, indent_width, interrupts_paragraph, join_lines, split_lines, starts_block_like,
+    strip_columns,
 };
 
 mod list;

@@ -45,7 +45,7 @@ fn leading_whitespace_bytes(line: &str) -> usize {
 use std::sync::Arc;
 
 use crate::expand::ExpandContext;
-use crate::syntax::scope::{parse_placeholder_body, ExpansionEnv, Value};
+use crate::syntax::scope::{ExpansionEnv, Value, parse_placeholder_body};
 
 /// If `source` is a whole-body source placeholder such as `{{body}}`, returns
 /// its text together with the caller environment captured on the value.

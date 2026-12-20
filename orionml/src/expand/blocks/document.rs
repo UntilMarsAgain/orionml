@@ -3,8 +3,8 @@
 use crate::syntax::ast::Fragment;
 use crate::syntax::ast::Node;
 
-use super::super::segment;
 use super::super::ExpandContext;
+use super::super::segment;
 
 /// Document expander: parses the document into block-level fragments.
 ///

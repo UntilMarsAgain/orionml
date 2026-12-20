@@ -4,8 +4,8 @@ use indextree::NodeId;
 
 use crate::syntax::ast::Node;
 
-use super::format::{escape_attribute, render_error};
 use super::Renderer;
+use super::format::{escape_attribute, render_error};
 
 pub(super) fn render_element(
     renderer: &Renderer<'_, '_>,
@@ -91,6 +91,7 @@ fn render_inline_element_children(renderer: &Renderer<'_, '_>, id: NodeId) -> Op
             | Node::Link { .. }
             | Node::Image { .. }
             | Node::Svg { .. }
+            | Node::Runtime { .. }
             | Node::WikiLink { .. }
             | Node::Math { .. }
             | Node::HardBreak

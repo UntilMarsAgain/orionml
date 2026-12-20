@@ -75,11 +75,11 @@ fn find_closing_bracket(input: &str) -> Option<usize> {
         let byte = input.as_bytes()[i];
         match byte {
             b'\\' => {
-                if let Some(next) = char_at(input, i + 1) {
-                    if next.is_ascii_punctuation() {
-                        i += 1 + next.len_utf8();
-                        continue;
-                    }
+                if let Some(next) = char_at(input, i + 1)
+                    && next.is_ascii_punctuation()
+                {
+                    i += 1 + next.len_utf8();
+                    continue;
                 }
                 i += 1;
             }

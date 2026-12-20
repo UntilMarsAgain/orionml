@@ -1,7 +1,7 @@
 //! GFM pipe-table parsing.
 
-use super::util::{leading_indent_columns, starts_block_like};
 use super::Parser;
+use super::util::{leading_indent_columns, starts_block_like};
 use crate::syntax::ast::{Fragment, Node, TableAlignment};
 use crate::syntax::inline::parse_inline_with_scope;
 

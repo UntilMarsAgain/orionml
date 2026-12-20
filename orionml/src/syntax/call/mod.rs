@@ -34,7 +34,7 @@
 mod args;
 mod inline;
 
-pub(crate) use inline::{scan_inline_call, InlineCallScan};
+pub(crate) use inline::{InlineCallScan, scan_inline_call};
 
 use crate::syntax::scope::Value;
 use args::{parse_args, parse_name, starts_with_whitespace};

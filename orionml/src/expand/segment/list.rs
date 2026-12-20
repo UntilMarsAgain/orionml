@@ -1,7 +1,7 @@
 //! List marker recognition and nested list parsing.
 
 use super::util::{join_lines, leading_indent_columns, starts_block_like, strip_columns};
-use super::{parse_blocks, Parser};
+use super::{Parser, parse_blocks};
 use crate::syntax::ast::{Fragment, Node};
 
 pub(super) struct ListMarker {
@@ -124,13 +124,14 @@ pub(super) fn parse_list(parser: &Parser<'_, '_>, start: usize) -> (Fragment, us
                 continue;
             }
 
-            if let Some(next_marker) = parse_list_marker(line.text) {
-                if next_marker.ordered == ordered && next_marker.indent_cols == list_indent {
-                    if pending_blanks > 0 {
-                        blank_between_items = true;
-                    }
-                    break;
+            if let Some(next_marker) = parse_list_marker(line.text)
+                && next_marker.ordered == ordered
+                && next_marker.indent_cols == list_indent
+            {
+                if pending_blanks > 0 {
+                    blank_between_items = true;
                 }
+                break;
             }
 
             if pending_blanks > 0 {

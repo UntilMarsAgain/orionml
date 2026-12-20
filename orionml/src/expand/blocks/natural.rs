@@ -4,7 +4,7 @@
 
 use crate::syntax::ast::{Fragment, Node};
 use crate::syntax::inline::parse_inline_with_scope;
-use crate::syntax::scope::{parse_placeholder_body, ExpansionEnv, Value};
+use crate::syntax::scope::{ExpansionEnv, Value, parse_placeholder_body};
 
 use super::super::ExpandContext;
 
@@ -17,10 +17,10 @@ pub(crate) fn expand_natural(ctx: &ExpandContext) -> Vec<Fragment> {
     };
 
     let text = paragraph_text(content);
-    if ctx.env.recognize_placeholders {
-        if let Some(produced) = expand_sole_placeholder(ctx, &text) {
-            return produced;
-        }
+    if ctx.env.recognize_placeholders
+        && let Some(produced) = expand_sole_placeholder(ctx, &text)
+    {
+        return produced;
     }
 
     let children = parse_inline_with_scope(&text, &ctx.env.scope, ctx.env.recognize_placeholders);
@@ -35,12 +35,19 @@ fn expand_sole_placeholder(ctx: &ExpandContext, text: &str) -> Option<Vec<Fragme
     let inner = trimmed.strip_prefix("{{")?.strip_suffix("}}")?;
     let placeholder = parse_placeholder_body(inner).ok()?;
 
+    if let Some(field) = crate::env::RuntimeField::parse(&placeholder.name) {
+        return Some(vec![Fragment::new(
+            Node::Paragraph,
+            vec![Fragment::leaf(Node::Runtime { field })],
+        )]);
+    }
+
     if let Some(Value::Source { content, env }) = ctx.env.scope.lookup(&placeholder.name) {
         if content.is_empty() {
             return Some(Vec::new());
         }
         return Some(vec![
-            Fragment::leaf(Node::UnsegmentedDocument { content }).with_env(env)
+            Fragment::leaf(Node::UnsegmentedDocument { content }).with_env(env),
         ]);
     }
 
@@ -52,10 +59,9 @@ fn expand_sole_placeholder(ctx: &ExpandContext, text: &str) -> Option<Vec<Fragme
         Ok(value) if value.is_empty() => Some(Vec::new()),
         Ok(value) => {
             let env = ExpansionEnv::new(ctx.env.scope.clone(), false);
-            Some(vec![Fragment::leaf(Node::UnsegmentedDocument {
-                content: value,
-            })
-            .with_env(env)])
+            Some(vec![
+                Fragment::leaf(Node::UnsegmentedDocument { content: value }).with_env(env),
+            ])
         }
         Err(message) => Some(vec![Fragment::leaf(Node::Error {
             message: Some(message),

@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use html5ever::tendril::TendrilSink;
-use html5ever::{ns, parse_document, ParseOpts};
+use html5ever::{ParseOpts, ns, parse_document};
 use markup5ever_rcdom::{Handle, NodeData, RcDom};
 
 const ALLOWED_ELEMENTS: &[&str] = &[
@@ -94,10 +94,10 @@ pub fn sanitize_svg(
 fn body_of(document: &Handle) -> Option<Handle> {
     let mut stack = vec![document.clone()];
     while let Some(node) = stack.pop() {
-        if let NodeData::Element { name, .. } = &node.data {
-            if &*name.local == "body" {
-                return Some(node);
-            }
+        if let NodeData::Element { name, .. } = &node.data
+            && &*name.local == "body"
+        {
+            return Some(node);
         }
         for child in node.children.borrow().iter() {
             stack.push(child.clone());
@@ -164,12 +164,10 @@ fn render_element(
             if matches!(
                 tag,
                 "use" | "textPath" | "linearGradient" | "radialGradient" | "pattern"
-            ) {
-                if let Some(id) = attr.value.trim().strip_prefix('#') {
-                    if let Some(mapped) = ids.get(id) {
-                        rendered_attrs.push(("href".to_string(), format!("#{mapped}")));
-                    }
-                }
+            ) && let Some(id) = attr.value.trim().strip_prefix('#')
+                && let Some(mapped) = ids.get(id)
+            {
+                rendered_attrs.push(("href".to_string(), format!("#{mapped}")));
             }
             continue;
         }

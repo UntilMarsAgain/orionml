@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Arc, OnceLock};
 
-use include_dir::{include_dir, Dir};
+use include_dir::{Dir, include_dir};
 
 /// Prefix stripped from template page names (ASCII case-insensitive).
 pub const TEMPLATE_PREFIX: &str = "template";

@@ -1,14 +1,17 @@
 [package]
 name = "orionml"
 version = "0.1.0-alpha.3"
-edition = "2021"
+edition = "2024"
+license = "MIT"
 
 [dependencies]
 ammonia = { version = "4.2", default-features = false }
 base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 entities = "1.0.1"
 html-escape = "0.3"
 html5ever = "0.40"
+iana-time-zone = "0.1"
 include_dir = "0.7.4"
 indextree = "4.9.2"
 markup5ever_rcdom = "0.40.1"

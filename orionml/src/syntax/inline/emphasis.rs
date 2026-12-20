@@ -6,8 +6,8 @@
 //! pairing respects flanking, the "rule of three" for runs that can both
 //! open and close, and the nearest valid opener.
 
-use unicode_general_category::get_general_category;
 use unicode_general_category::GeneralCategory::*;
+use unicode_general_category::get_general_category;
 
 use crate::syntax::ast::{Fragment, Node};
 
@@ -217,13 +217,13 @@ fn push_merged(out: &mut Vec<Fragment>, fragment: Fragment) {
         if content.is_empty() {
             return;
         }
-        if let Some(last) = out.last_mut() {
-            if let Node::Text { content: previous } = &mut last.node {
-                if last.children.is_empty() && fragment.children.is_empty() {
-                    previous.push_str(content);
-                    return;
-                }
-            }
+        if let Some(last) = out.last_mut()
+            && let Node::Text { content: previous } = &mut last.node
+            && last.children.is_empty()
+            && fragment.children.is_empty()
+        {
+            previous.push_str(content);
+            return;
         }
     }
     out.push(fragment);

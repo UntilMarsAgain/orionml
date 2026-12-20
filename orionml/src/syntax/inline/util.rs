@@ -70,13 +70,13 @@ pub(super) fn scan_wikilink(
 
 /// Parses `$…$` or `$$…$$` at the start of `rest`.
 pub(super) fn parse_math(rest: &str) -> Option<(String, bool, usize)> {
-    if let Some(body) = rest.strip_prefix("$$") {
-        if let Some(end) = find_closing_delimiter(body, "$$", false) {
-            let raw = &body[..end];
-            let tex = raw.trim();
-            if !tex.is_empty() {
-                return Some((tex.to_string(), true, 4 + end));
-            }
+    if let Some(body) = rest.strip_prefix("$$")
+        && let Some(end) = find_closing_delimiter(body, "$$", false)
+    {
+        let raw = &body[..end];
+        let tex = raw.trim();
+        if !tex.is_empty() {
+            return Some((tex.to_string(), true, 4 + end));
         }
     }
 
@@ -105,11 +105,11 @@ pub(super) fn find_closing_delimiter(
         let rest = &haystack[i..];
         let ch = rest.chars().next()?;
         if ch == '\\' {
-            if let Some(next) = rest[1..].chars().next() {
-                if next.is_ascii_punctuation() {
-                    i += 1 + next.len_utf8();
-                    continue;
-                }
+            if let Some(next) = rest[1..].chars().next()
+                && next.is_ascii_punctuation()
+            {
+                i += 1 + next.len_utf8();
+                continue;
             }
             i += 1;
             continue;

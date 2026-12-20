@@ -77,10 +77,10 @@ pub(super) fn mode_of(
 pub(super) fn size_style(ctx: &ExpandContext, header: &CallHeader) -> Result<String, String> {
     let mut style = String::new();
     for (param, rule) in [("width", "max-width"), ("height", "max-height")] {
-        if let Some(value) = raw_named(ctx, header, param)? {
-            if let Some(size) = style::size_value(&value, true) {
-                style.push_str(&format!("{rule}: {size};"));
-            }
+        if let Some(value) = raw_named(ctx, header, param)?
+            && let Some(size) = style::size_value(&value, true)
+        {
+            style.push_str(&format!("{rule}: {size};"));
         }
     }
     Ok(style)

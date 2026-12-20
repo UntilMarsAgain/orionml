@@ -1,5 +1,6 @@
 //! Formatting helpers for the HTML renderer.
 
+use crate::env::RuntimeField;
 use crate::syntax::ast::DiagnosticKind;
 
 /// Wraps rendered children in an attribute-less element.
@@ -46,6 +47,48 @@ pub(super) fn render_image(target: &str, title: Option<&str>, alt: &str) -> Stri
     }
     out.push('>');
     out
+}
+
+/// Renders a browser runtime placeholder as a DOM marker to be filled by the
+/// default JavaScript. Time fields use a semantic `<time>` element; other
+/// runtime fields use an empty `<span>`.
+pub(super) fn render_runtime(field: RuntimeField) -> String {
+    use RuntimeField::*;
+    let live_time = match field {
+        DateTimeUtc => Some(("utc", "datetime")),
+        DateTimeLocal => Some(("local", "datetime")),
+        DateUtc => Some(("utc", "date")),
+        DateLocal => Some(("local", "date")),
+        TimeUtc => Some(("utc", "time")),
+        TimeLocal => Some(("local", "time")),
+        _ => None,
+    };
+    if let Some((zone, format)) = live_time {
+        return format!(
+            "<time data-orionml-now=\"{zone}\" data-orionml-format=\"{format}\"></time>"
+        );
+    }
+    let path = match field {
+        TimezoneName => "timezone.name",
+        TimezoneOffset => "timezone.offset",
+        Locale => "locale",
+        Platform => "platform",
+        UserAgent => "userAgent",
+        Mode => "mode",
+        InitializedDateTimeUtc => "initialized.datetime.utc",
+        InitializedDateTimeLocal => "initialized.datetime.local",
+        InitializedDateUtc => "initialized.date.utc",
+        InitializedDateLocal => "initialized.date.local",
+        InitializedTimeUtc => "initialized.time.utc",
+        InitializedTimeLocal => "initialized.time.local",
+        InitializedTimestamp => "initialized.timestamp",
+        InitializedTimestampMs => "initialized.timestampMs",
+        _ => field
+            .name()
+            .strip_prefix("runtime.")
+            .unwrap_or(field.name()),
+    };
+    format!("<span data-orionml-runtime=\"{path}\"></span>")
 }
 
 /// Renders a math node; the front-end math library handles typesetting.

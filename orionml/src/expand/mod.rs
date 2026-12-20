@@ -48,11 +48,11 @@ mod engine;
 pub mod registry;
 mod segment;
 
+pub use engine::ExpandContext;
 #[cfg(test)]
 pub(crate) use engine::expand_tree;
 pub(crate) use engine::expand_tree_with_env;
-pub use engine::ExpandContext;
-pub use engine::{expand, DEFAULT_MAX_DEPTH};
+pub use engine::{DEFAULT_MAX_DEPTH, expand};
 
 #[cfg(test)]
 mod test;

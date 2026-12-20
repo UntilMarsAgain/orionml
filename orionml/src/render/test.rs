@@ -1,4 +1,4 @@
-use super::{render_html, render_html_with, LinkResolver, RenderContext, ResolvedLink};
+use super::{LinkResolver, RenderContext, ResolvedLink, render_html, render_html_with};
 use crate::parse;
 
 fn render(source: &str) -> String {
@@ -404,7 +404,7 @@ fn table_body_rows_stop_at_new_blocks() {
     );
 }
 
-use crate::render::{render as render_report, render_with, AssetKind};
+use crate::render::{AssetKind, render as render_report, render_with};
 
 #[test]
 fn rendered_collects_resources_outline_features_and_problems() {
@@ -897,8 +897,8 @@ fn media_blocks_report_usage_errors() {
 
 #[test]
 fn image_svg_data_uri_is_sanitized_and_reencoded() {
-    use base64::engine::general_purpose::STANDARD;
     use base64::Engine;
+    use base64::engine::general_purpose::STANDARD;
 
     let raw = r#"<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onload="alert(1)"><script>alert(2)</script><path d="M0 0"/></svg>"#;
     let encoded = STANDARD.encode(raw);
@@ -921,6 +921,36 @@ fn image_svg_data_uri_is_sanitized_and_reencoded() {
     assert!(!sanitized.contains("script"), "{sanitized}");
     assert!(!sanitized.contains("alert"), "{sanitized}");
     assert!(!sanitized.contains("onload"), "{sanitized}");
+}
+
+#[test]
+fn runtime_placeholders_render_browser_binding_markers() {
+    let html = render_html(&parse(
+        "时间 {{runtime.datetime.utc}} / {{runtime.datetime.local}}，语言 {{runtime.locale}}。\n",
+    ));
+    assert!(
+        html.contains("<time data-orionml-now=\"utc\" data-orionml-format=\"datetime\"></time>"),
+        "{html}"
+    );
+    assert!(
+        html.contains("<time data-orionml-now=\"local\" data-orionml-format=\"datetime\"></time>"),
+        "{html}"
+    );
+    assert!(
+        html.contains("<span data-orionml-runtime=\"locale\"></span>"),
+        "{html}"
+    );
+
+    let sole = render_html(&parse("{{?runtime.date.utc}}\n"));
+    assert!(
+        sole.contains("<p><time data-orionml-now=\"utc\" data-orionml-format=\"date\"></time></p>"),
+        "{sole}"
+    );
+    let initialized = render_html(&parse("{{runtime.initialized.timestamp}}\n"));
+    assert!(
+        initialized.contains("<span data-orionml-runtime=\"initialized.timestamp\"></span>"),
+        "{initialized}"
+    );
 }
 
 #[test]

@@ -325,3 +325,48 @@ fn template_dir_loads_custom_pages_and_can_override_standard_templates() {
     assert!(html.contains("CUSTOM_NOTE"), "{html}");
     assert!(!html.contains("mdpp-callout"), "{html}");
 }
+
+#[test]
+fn renders_builtin_environment_variables_and_build_mode() {
+    let mut child = bin()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn orionml");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(b"{{orionml.version}}|{{build.mode}}|{{platform.os}}")
+        .expect("write stdin");
+    let output = child.wait_with_output().expect("wait for orionml");
+    assert!(output.status.success());
+    let html = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    assert!(html.contains(env!("CARGO_PKG_VERSION")), "{html}");
+    assert!(html.contains("|fragment|"), "{html}");
+    assert!(html.contains(std::env::consts::OS), "{html}");
+
+    let mut child = bin()
+        .arg("--full")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn orionml");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(b"{{build.mode}}")
+        .expect("write stdin");
+    let output = child.wait_with_output().expect("wait for orionml");
+    assert!(output.status.success());
+    let html = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    assert!(
+        html.contains("<script id=\"orionml-env\" type=\"application/json\">"),
+        "{html}"
+    );
+    assert!(html.contains("\"mode\":\"full\""), "{html}");
+    assert!(html.contains("<p>full</p>"), "{html}");
+}

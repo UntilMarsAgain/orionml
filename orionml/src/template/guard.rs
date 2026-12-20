@@ -44,10 +44,10 @@ fn process_children(tree: &mut Tree, parent: indextree::NodeId) -> Option<ErrorI
         if tree.arena.get(child).is_none() {
             continue;
         }
-        if let Some(info) = process_node(tree, child) {
-            if first.is_none() {
-                first = Some(info);
-            }
+        if let Some(info) = process_node(tree, child)
+            && first.is_none()
+        {
+            first = Some(info);
         }
     }
     first

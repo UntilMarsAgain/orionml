@@ -323,6 +323,7 @@ fn node_is_inline(node: &Node) -> bool {
             | Node::Link { .. }
             | Node::Image { .. }
             | Node::Svg { .. }
+            | Node::Runtime { .. }
             | Node::WikiLink { .. }
             | Node::Math { .. }
             | Node::HardBreak

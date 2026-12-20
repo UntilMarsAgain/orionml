@@ -1,5 +1,5 @@
 use crate::render::render_html;
-use crate::{parse, Parser};
+use crate::{Parser, parse};
 
 fn render(source: &str) -> String {
     render_html(&parse(source))
@@ -16,7 +16,9 @@ fn element_renders_blocks_and_inline_tags() {
         "<span><strong>hi</strong></span>"
     );
     assert_eq!(
-        render("::element tag=table:\n  ::element tag=tr:\n    ::element tag=td colspan=2:\n      cell\n"),
+        render(
+            "::element tag=table:\n  ::element tag=tr:\n    ::element tag=td colspan=2:\n      cell\n"
+        ),
         "<table>\n<tr>\n<td colspan=\"2\">\n<p>cell</p>\n</td>\n</tr>\n</table>\n"
     );
     assert_eq!(
@@ -144,8 +146,10 @@ fn if_selects_branches_and_evaluates_conditions() {
         assert!(html.contains(expected), "{source}: {html}");
     }
 
-    assert!(render("::if condition-equals={{val}}:\n  [then]\n    x\n")
-        .contains("mdpp-template--problem"));
+    assert!(
+        render("::if condition-equals={{val}}:\n  [then]\n    x\n")
+            .contains("mdpp-template--problem")
+    );
     assert!(
         render("::if condition-exist=x unknown=y:\n  [then]\n    x\n")
             .contains("mdpp-template--problem")

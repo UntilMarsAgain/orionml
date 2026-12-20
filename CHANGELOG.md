@@ -1,4 +1,6 @@
 # 0.1.0-alpha.3
+- Added built-in environment variables under `orionml.*`, `build.*` and `platform.*`, with UTC/local time fields, platform/toolchain/Git metadata and reserved namespaces; all fields are always defined with empty or `unknown` fallbacks.
+- Added browser-bound `runtime.*` placeholders plus the `orionml/src/env.rs` environment catalog, `build.rs` metadata capture, embedded `orionml-env` JSON and `window.OrionML.env` / `OrionML.now()` runtime APIs with declarative time bindings.
 - Changed `::image`, `::video` and `::audio` to read media sources from the block body, with descriptions and captions passed as parameters, and removed `src=` from these blocks.
 - Added URL, image/video/audio data URI and explicit `encoding=base64` media sources with MIME allowlists, content detection, validation and canonical data URI output.
 - Added the `::svg` native meta-template for sanitized inline SVG with accessible descriptions, captions, sizing, alignment and namespaced local IDs.
