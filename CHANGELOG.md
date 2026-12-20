@@ -1,3 +1,11 @@
+# 0.1.0-alpha.3
+- Changed `::image`, `::video` and `::audio` to read media sources from the block body, with descriptions and captions passed as parameters, and removed `src=` from these blocks.
+- Added URL, image/video/audio data URI and explicit `encoding=base64` media sources with MIME allowlists, content detection, validation and canonical data URI output.
+- Added the `::svg` native meta-template for sanitized inline SVG with accessible descriptions, captions, sizing, alignment and namespaced local IDs.
+- Added SVG sanitization for `::svg` and SVG data URI images, stripping scripts, event handlers, styles, external references and unsafe elements.
+- Redesigned code blocks to remove highlight.js background and padding overrides, unify code card styles, merge advanced code toolbars and use full-width highlight bands with compact IDE-style line numbers.
+- Updated the demo with the new media syntax and inline SVG examples.
+
 # 0.1.0-alpha.2
 - Added template pages (`TemplateSource`, `MemoryTemplates`, `Parser::with_templates`) and migrated the 21 standard templates to OrionML files embedded with `include_dir`.
 - Added the native `disclose` primitive and `src=` template-page lookup for `::css`, `::js` and `::html`.

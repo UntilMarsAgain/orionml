@@ -76,15 +76,35 @@ fn main() {
 
 ## 媒体块
 
-::image src=https://ultra-static.bluesunset.cc/images/20260823_212847.jpg alt=示例图片 width=480 caption=块级图片示例:
+::image alt=示例图片 width=480 caption=块级图片示例:
+  https://ultra-static.bluesunset.cc/images/20260823_212847.jpg
 
-::image src=https://ultra-static.bluesunset.cc/images/20260410_22XXXX.jpg alt=图标 mode=inline:
+::image alt=图标 mode=inline:
+  https://ultra-static.bluesunset.cc/images/20260410_22XXXX.jpg
 
-::video src=/media/demo.mp4 width=640 mode=center:
-  视频图注示例
+::video width=640 mode=center caption=视频图注示例:
+  /media/demo.mp4
 
-::audio src=/media/demo.mp3:
-  音频图注示例
+::audio caption=音频图注示例:
+  /media/demo.mp3
+
+::svg alt="OrionML 星标" mode=inline width=20 height=20:
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M12 2l3 7 7 .6-5.3 4.6L18.3 22 12 18.2 5.7 22l1.6-7.8L2 9.6 9 9z" fill="currentColor"/>
+  </svg>
+
+::svg alt="SVG 示例图" caption="受清理的内联 SVG" mode=center width=240:
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60">
+    <defs>
+      <linearGradient id="demo-gradient" x1="0" x2="1">
+        <stop offset="0" stop-color="#0055a4"/>
+        <stop offset="1" stop-color="#35a7ff"/>
+      </linearGradient>
+    </defs>
+    <rect width="120" height="60" rx="10" fill="url(#demo-gradient)"/>
+    <circle cx="30" cy="30" r="13" fill="#fff"/>
+    <text x="58" y="36" fill="#fff" font-size="16" font-family="sans-serif">SVG</text>
+  </svg>
 
 ## 页面资源与受控 HTML
 
@@ -238,7 +258,7 @@ fn main() {
 
 ::fields class=demo-fields:
   作者 | 某人
-  版本 | 0.1.0-alpha.2
+  版本 | 0.1.0-alpha.3
   许可 | 示例
 
 ## 选项卡与主题

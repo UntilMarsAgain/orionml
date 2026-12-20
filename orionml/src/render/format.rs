@@ -116,29 +116,40 @@ pub(super) fn render_code_template(meta: &CodeTemplateMeta<'_>) -> String {
     }
     let mut out = String::new();
     out.push_str("<figure class=\"mdpp-code\">\n");
-    if let Some(source) = meta.source {
-        out.push_str(
-            "<figcaption class=\"mdpp-code__head\"><span class=\"mdpp-code__title\">代码</span>",
-        );
-        out.push_str("<a class=\"mdpp-code__source\" href=\"");
-        out.push_str(&escape_attribute(&normalize_url(source)));
-        out.push_str("\" target=\"_blank\" rel=\"noopener noreferrer\">");
-        out.push_str(&escape_text(meta.source_text));
-        out.push_str("</a></figcaption>\n");
-    }
     if let Some(open) = meta.fold {
         out.push_str("<details class=\"mdpp-code__fold\"");
         if open {
             out.push_str(" open=\"open\"");
         }
-        out.push_str("><summary class=\"mdpp-code__summary\">查看代码</summary>\n");
-    }
-    out.push_str(&pre);
-    if meta.fold.is_some() {
+        out.push_str(
+            "><summary class=\"mdpp-code__summary\"><span class=\"mdpp-code__title\">代码</span><span class=\"mdpp-code__actions\">",
+        );
+        if let Some(source) = meta.source {
+            push_source_link(&mut out, source, meta.source_text);
+        }
+        out.push_str(
+            "<span class=\"mdpp-code__toggle\"><span class=\"mdpp-code__toggle-closed\">查看代码</span><span class=\"mdpp-code__toggle-open\">收起代码</span></span></span></summary>\n",
+        );
+        out.push_str(&pre);
         out.push_str("</details>\n");
+    } else if let Some(source) = meta.source {
+        out.push_str(
+            "<figcaption class=\"mdpp-code__head\"><span class=\"mdpp-code__title\">代码</span>",
+        );
+        push_source_link(&mut out, source, meta.source_text);
+        out.push_str("</figcaption>\n");
+        out.push_str(&pre);
     }
     out.push_str("</figure>\n");
     out
+}
+
+fn push_source_link(out: &mut String, source: &str, source_text: &str) {
+    out.push_str("<a class=\"mdpp-code__source\" href=\"");
+    out.push_str(&escape_attribute(&normalize_url(source)));
+    out.push_str("\" target=\"_blank\" rel=\"noopener noreferrer\">");
+    out.push_str(&escape_text(source_text));
+    out.push_str("</a>");
 }
 
 /// Renders a `::mermaid` diagram source block.

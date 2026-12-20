@@ -18,6 +18,7 @@
   var GROUP_BOUND = "data-mdpp-group-bound";
   var NAVBOX_BOUND = "data-mdpp-navbox-bound";
   var CODE_BOUND = "data-mdpp-code-bound";
+  var CODE_LINK_BOUND = "data-mdpp-code-link-bound";
 
   var self = typeof document !== "undefined" ? document.currentScript : null;
   var ENV = {
@@ -537,10 +538,26 @@
       }
       splitCodeLines(code);
       code.style.setProperty("--mdpp-line-start", String(start - 1));
+      var lineCount = code.querySelectorAll(".mdpp-code__line").length;
+      var lastNumber = start + Math.max(lineCount, 1) - 1;
+      pre.style.setProperty("--mdpp-code-line-width", String(lastNumber).length + "ch");
       if (highlight) {
         applyCodeHighlights(pre, code);
       }
       pre.setAttribute(CODE_BOUND, "");
+    });
+  }
+
+  // Links inside a code summary must not toggle the details element.
+  function bindCodeSummaryLinks(root) {
+    root.querySelectorAll(".mdpp-code__summary a").forEach(function (link) {
+      if (link.hasAttribute(CODE_LINK_BOUND)) {
+        return;
+      }
+      link.addEventListener("click", function (event) {
+        event.stopPropagation();
+      });
+      link.setAttribute(CODE_LINK_BOUND, "");
     });
   }
 
@@ -629,6 +646,7 @@
     applyStoredTheme();
     scanGroups(scope);
     scope.querySelectorAll(".mdpp-navbox").forEach(initNavbox);
+    bindCodeSummaryLinks(scope);
     bindThemeToggles();
     if (!document.documentElement.hasAttribute(PAGE_MARK)) {
       document.documentElement.setAttribute(PAGE_MARK, "");

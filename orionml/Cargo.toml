@@ -1,10 +1,11 @@
 [package]
 name = "orionml"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 edition = "2021"
 
 [dependencies]
 ammonia = { version = "4.2", default-features = false }
+base64 = "0.22"
 entities = "1.0.1"
 html-escape = "0.3"
 html5ever = "0.40"

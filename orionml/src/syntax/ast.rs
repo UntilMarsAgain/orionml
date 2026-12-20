@@ -263,6 +263,12 @@ pub enum Node {
         once: bool,
     },
 
+    /// A `::svg` block containing sanitized inline SVG markup.
+    Svg {
+        /// Sanitized inline `<svg>...</svg>` markup.
+        content: String,
+    },
+
     /// A `::html` block with controlled raw HTML output.
     HtmlBlock {
         /// Raw HTML source to sanitize or emit.

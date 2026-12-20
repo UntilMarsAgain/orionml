@@ -322,6 +322,7 @@ fn node_is_inline(node: &Node) -> bool {
             | Node::Superscript
             | Node::Link { .. }
             | Node::Image { .. }
+            | Node::Svg { .. }
             | Node::WikiLink { .. }
             | Node::Math { .. }
             | Node::HardBreak

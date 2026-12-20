@@ -580,17 +580,17 @@ fn code_template_renders_hints_folding_and_source_links() {
         "  // 三\n",
     )));
     assert!(html.contains("<figure class=\"mdpp-code\">"), "{html}");
-    assert!(
-        html.contains("<figcaption class=\"mdpp-code__head\">"),
-        "{html}"
-    );
     assert!(html.contains("mdpp-code__title\">代码</span>"), "{html}");
     assert!(
         html.contains("href=\"https://example.com/a.rs\" target=\"_blank\" rel=\"noopener noreferrer\">源码</a>"),
         "{html}"
     );
     assert!(
-        html.contains("<details class=\"mdpp-code__fold\" open=\"open\"><summary class=\"mdpp-code__summary\">查看代码</summary>"),
+        html.contains("<details class=\"mdpp-code__fold\" open=\"open\"><summary class=\"mdpp-code__summary\"><span class=\"mdpp-code__title\">代码</span><span class=\"mdpp-code__actions\">"),
+        "{html}"
+    );
+    assert!(
+        html.contains("mdpp-code__toggle-closed\">查看代码</span><span class=\"mdpp-code__toggle-open\">收起代码</span>"),
         "{html}"
     );
     assert!(
@@ -601,6 +601,12 @@ fn code_template_renders_hints_folding_and_source_links() {
     );
     assert!(html.contains("fn main() {}"), "{html}");
     assert!(html.contains("// 三"), "{html}");
+
+    let source_only = render_html(&parse("::code source=https://example.com/a.rs:\n  x\n"));
+    assert!(
+        source_only.contains("<figcaption class=\"mdpp-code__head\">"),
+        "{source_only}"
+    );
 
     let closed = render_html(&parse("::code fold=on:\n  x\n"));
     assert!(
@@ -716,7 +722,7 @@ fn nested_rendering_uses_parser_configuration_and_shared_resources() {
 #[test]
 fn image_video_and_audio_render_expected_markup() {
     let image = render_html(&parse(
-        "::image src=/img/a.png alt=示意图 width=320 height=200 caption=图注:\n",
+        "::image alt=示意图 width=320 height=200 caption=图注:\n  /img/a.png\n",
     ));
     assert!(
         image.contains("<figure class=\"mdpp-image mdpp-image--center\">"),
@@ -728,19 +734,17 @@ fn image_video_and_audio_render_expected_markup() {
     );
     assert!(image.contains("<figcaption>图注</figcaption>"), "{image}");
 
-    let from_body = render_html(&parse("::image src=/x.svg:\n  第一行\n  第二行\n"));
-    assert!(
-        from_body.contains("<figcaption>第一行 第二行</figcaption>"),
-        "{from_body}"
-    );
-    let no_caption = render_html(&parse("::image src=/x.svg:\n"));
-    assert!(!no_caption.contains("<figcaption>"), "{no_caption}");
+    let from_body = render_html(&parse("::image alt=图:\n  /x.svg\n"));
+    assert!(from_body.contains("src=\"/x.svg\""), "{from_body}");
+    assert!(!from_body.contains("<figcaption>"), "{from_body}");
+    let no_alt = render_html(&parse("::image:\n  /x.png\n"));
+    assert!(no_alt.contains("alt=\"\""), "{no_alt}");
     let sneaky = render_html(&parse(
-        "::image src=/x.svg width=\"1px; background: url(//evil)\":\n",
+        "::image width=\"1px; background: url(//evil)\":\n  /x.svg\n",
     ));
     assert!(!sneaky.contains("style="), "{sneaky}");
 
-    let inline = render_html(&parse("::image src=/i.svg mode=inline alt=星标:\n"));
+    let inline = render_html(&parse("::image mode=inline alt=星标:\n  /i.svg\n"));
     assert!(inline.contains(
         "<img class=\"mdpp-image mdpp-image--inline\" src=\"/i.svg\" alt=\"星标\" loading=\"lazy\">"
     ), "{inline}");
@@ -748,7 +752,7 @@ fn image_video_and_audio_render_expected_markup() {
     assert!(!inline.contains("<figcaption"), "{inline}");
 
     let video = render_html(&parse(
-        "::video src=/v.mp4 width=480 mode=right:\n  视频说明\n",
+        "::video caption=视频说明 width=480 mode=right:\n  /v.mp4\n",
     ));
     assert!(
         video.contains("<figure class=\"mdpp-media mdpp-media--video mdpp-media--right\">"),
@@ -764,7 +768,7 @@ fn image_video_and_audio_render_expected_markup() {
     );
     assert!(!video.contains("</video>"), "{video}");
 
-    let audio = render_html(&parse("::audio src=/a.mp3:\n  声音注释\n"));
+    let audio = render_html(&parse("::audio caption=声音注释:\n  /a.mp3\n"));
     assert!(
         audio.contains("<figure class=\"mdpp-media mdpp-media--audio mdpp-media--center\">"),
         "{audio}"
@@ -780,23 +784,211 @@ fn image_video_and_audio_render_expected_markup() {
 }
 
 #[test]
+fn media_blocks_accept_inline_data_and_base64_sources() {
+    let data_uri = render_html(&parse(
+        "::image alt=像素:\n  data:image/png;base64,iVBORw0KGgo=\n",
+    ));
+    assert!(
+        data_uri.contains("src=\"data:image/png;base64,iVBORw0KGgo=\""),
+        "{data_uri}"
+    );
+
+    let raw_base64 = render_html(&parse(
+        "::image alt=像素 encoding=base64:\n  iVBORw0KGgo=\n",
+    ));
+    assert!(
+        raw_base64.contains("src=\"data:image/png;base64,iVBORw0KGgo=\""),
+        "{raw_base64}"
+    );
+
+    let mime_check = render_html(&parse(
+        "::image encoding=base64 mime=image/png:\n  iVBORw0KGgo=\n",
+    ));
+    assert!(
+        mime_check.contains("src=\"data:image/png;base64,iVBORw0KGgo=\""),
+        "{mime_check}"
+    );
+
+    let wrapped = render_html(&parse("::image encoding=base64:\n  iVBORw0K\n  Ggo=\n"));
+    assert!(
+        wrapped.contains("src=\"data:image/png;base64,iVBORw0KGgo=\""),
+        "{wrapped}"
+    );
+
+    let video = render_html(&parse(
+        "::video:\n  data:video/mp4;base64,AAAAIGZ0eXBpc29t\n",
+    ));
+    assert!(
+        video.contains("src=\"data:video/mp4;base64,AAAAIGZ0eXBpc29t\""),
+        "{video}"
+    );
+
+    let audio = render_html(&parse("::audio encoding=base64:\n  UklGRgAAAABXQVZF\n"));
+    assert!(
+        audio.contains("src=\"data:audio/wav;base64,UklGRgAAAABXQVZF\""),
+        "{audio}"
+    );
+}
+
+#[test]
+fn media_blocks_reject_bad_inline_sources() {
+    for (source, needle) in [
+        ("::image:\n", "缺少图片地址"),
+        ("::image src=/a.png:\n  /b.png\n", "`src=` 已移除"),
+        ("::image:\n  javascript:alert(1)\n", "协议"),
+        ("::image:\n  /a.png\n  /b.png\n", "单行 URL"),
+        ("::image:\n  data:text/html;base64,QQ==\n", "不支持 MIME"),
+        ("::image:\n  data:image/png;base64,/9j/4AAQ\n", "不符"),
+        ("::image:\n  data:image/png,iVBORw0KGgo=\n", "base64"),
+        (
+            "::image encoding=base64 mime=image/jpeg:\n  iVBORw0KGgo=\n",
+            "不符",
+        ),
+        (
+            "::image encoding=base64:\n  data:image/png;base64,iVBORw0KGgo=\n",
+            "data URI",
+        ),
+        ("::image encoding=base64:\n  not-base64!\n", "base64"),
+        (
+            "::image:\n  <svg xmlns=\"http://www.w3.org/2000/svg\"></svg>\n",
+            "::svg",
+        ),
+        ("::video:\n", "缺少视频来源"),
+        (
+            "::audio:\n  data:image/png;base64,iVBORw0KGgo=\n",
+            "不支持 MIME",
+        ),
+    ] {
+        let html = render_html(&parse(source));
+        assert!(
+            html.contains("mdpp-template--problem"),
+            "{source:?}: {html}"
+        );
+        assert!(html.contains(needle), "{source:?}: {html}");
+    }
+}
+
+#[test]
 fn media_blocks_report_usage_errors() {
     for (source, needle) in [
-        ("::image:\n", "src="),
-        ("::image src=javascript:alert(1):\n", "协议"),
         (
-            "::image src=x mode=wat:\n",
+            "::image mode=wat:\n  /x.png\n",
             "left / center / right / inline",
         ),
-        ("::image src=x align=right:\n", "align= 已改为 mode="),
+        ("::image align=right:\n  /x.png\n", "align= 已改为 mode="),
         (
-            "::image src=x mode=inline alt=a caption=c:\n",
+            "::image mode=inline alt=a caption=c:\n  /x.png\n",
             "mode=inline",
         ),
-        ("::image src=x mode=inline alt=a:\n  图注\n", "mode=inline"),
-        ("::video:\n", "文件名字"),
-        ("::video src=x mode=inline:\n", "视频和音频没有 mode=inline"),
-        ("::audio src=x mode=up:\n", "left / center / right"),
+        (
+            "::video mode=inline:\n  /x.mp4\n",
+            "视频和音频没有 mode=inline",
+        ),
+        ("::audio mode=up:\n  /a.mp3\n", "left / center / right"),
+    ] {
+        let html = render_html(&parse(source));
+        assert!(
+            html.contains("mdpp-template--problem"),
+            "{source:?}: {html}"
+        );
+        assert!(html.contains(needle), "{source:?}: {html}");
+    }
+}
+
+#[test]
+fn image_svg_data_uri_is_sanitized_and_reencoded() {
+    use base64::engine::general_purpose::STANDARD;
+    use base64::Engine;
+
+    let raw = r#"<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onload="alert(1)"><script>alert(2)</script><path d="M0 0"/></svg>"#;
+    let encoded = STANDARD.encode(raw);
+    let source = format!("::image alt=图:\n  data:image/svg+xml;charset=utf-8;base64,{encoded}\n");
+    let html = render_html(&parse(&source));
+    let src = html
+        .split("src=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("image src");
+    let payload = src
+        .strip_prefix("data:image/svg+xml;base64,")
+        .expect("canonical svg data uri");
+    let sanitized = String::from_utf8(STANDARD.decode(payload).unwrap()).unwrap();
+    assert!(sanitized.contains("<path"), "{sanitized}");
+    assert!(
+        sanitized.contains("xmlns=\"http://www.w3.org/2000/svg\""),
+        "{sanitized}"
+    );
+    assert!(!sanitized.contains("script"), "{sanitized}");
+    assert!(!sanitized.contains("alert"), "{sanitized}");
+    assert!(!sanitized.contains("onload"), "{sanitized}");
+}
+
+#[test]
+fn svg_block_renders_sanitized_inline_svg() {
+    let block = render_html(&parse(
+        r##"::svg alt="示意图" caption="图注" mode=center width=320:
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onload="alert(1)">
+    <script>alert(2)</script>
+    <defs><linearGradient id="g"><stop offset="0" stop-color="#fff"/></linearGradient></defs>
+    <rect width="10" height="10" fill="url(#g)"/>
+    <use href="#g"/>
+  </svg>
+"##,
+    ));
+    assert!(
+        block.contains("<figure class=\"mdpp-svg mdpp-svg--center\">"),
+        "{block}"
+    );
+    assert!(block.contains("role=\"img\""), "{block}");
+    assert!(block.contains("aria-label=\"示意图\""), "{block}");
+    assert!(block.contains("viewBox=\"0 0 10 10\""), "{block}");
+    assert!(block.contains("style=\"max-width: 320px;\""), "{block}");
+    assert!(block.contains("<figcaption>图注</figcaption>"), "{block}");
+    assert!(!block.contains("script"), "{block}");
+    assert!(!block.contains("alert"), "{block}");
+    assert!(!block.contains("onload"), "{block}");
+    let id = block
+        .split("id=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .unwrap();
+    assert!(id.starts_with("orionml-svg-"), "{block}");
+    assert!(block.contains(&format!("fill=\"url(#{id})\"")), "{block}");
+    assert!(block.contains(&format!("href=\"#{id}\"")), "{block}");
+
+    let inline = render_html(&parse(
+        "::svg alt=图标 mode=inline:\n  <svg viewBox=\"0 0 24 24\"><path d=\"M0 0\"/></svg>\n",
+    ));
+    assert!(
+        inline.contains("<svg xmlns=\"http://www.w3.org/2000/svg\""),
+        "{inline}"
+    );
+    assert!(
+        inline.contains("class=\"mdpp-svg__graphic mdpp-svg--inline\""),
+        "{inline}"
+    );
+    assert!(inline.contains("role=\"img\""), "{inline}");
+    assert!(!inline.contains("<figure"), "{inline}");
+    assert!(!inline.contains("<figcaption"), "{inline}");
+
+    let decorative = render_html(&parse(
+        "::svg mode=inline:\n  <svg viewBox=\"0 0 24 24\"></svg>\n",
+    ));
+    assert!(decorative.contains("aria-hidden=\"true\""), "{decorative}");
+}
+
+#[test]
+fn svg_block_reports_usage_and_structure_errors() {
+    for (source, needle) in [
+        ("::svg:\n", "缺少 SVG 正文"),
+        (
+            "::svg mode=inline caption=图注:\n  <svg></svg>\n",
+            "mode=inline",
+        ),
+        ("::svg src=/x.svg:\n  <svg></svg>\n", "不支持 src="),
+        ("::svg:\n  <div>x</div>\n", "单个完整"),
+        ("::svg:\n  <svg></svg><svg></svg>\n", "单个完整"),
+        ("::svg:\n  <!DOCTYPE svg><svg></svg>\n", "DOCTYPE"),
     ] {
         let html = render_html(&parse(source));
         assert!(

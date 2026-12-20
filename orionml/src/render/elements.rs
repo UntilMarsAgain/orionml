@@ -90,6 +90,7 @@ fn render_inline_element_children(renderer: &Renderer<'_, '_>, id: NodeId) -> Op
             | Node::Superscript
             | Node::Link { .. }
             | Node::Image { .. }
+            | Node::Svg { .. }
             | Node::WikiLink { .. }
             | Node::Math { .. }
             | Node::HardBreak

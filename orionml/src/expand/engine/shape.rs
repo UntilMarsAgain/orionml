@@ -124,6 +124,7 @@ fn is_inline(fragment: &Fragment) -> bool {
             | Node::Superscript
             | Node::Link { .. }
             | Node::Image { .. }
+            | Node::Svg { .. }
             | Node::WikiLink { .. }
             | Node::Math { .. }
             | Node::HardBreak

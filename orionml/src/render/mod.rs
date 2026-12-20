@@ -458,6 +458,7 @@ impl Renderer<'_, '_> {
             }
             Node::CssResource { content } => self.render_css_resource(content),
             Node::JsResource { content, once } => self.render_js_resource(content, *once),
+            Node::Svg { content } => content.clone(),
             Node::HtmlBlock { content, js, once } => {
                 self.render_html_block_node(content, *js, *once)
             }
@@ -541,6 +542,7 @@ impl Renderer<'_, '_> {
         match node.get() {
             Node::Text { content } | Node::Code { content } => content.clone(),
             Node::Image { alt, .. } => alt.clone(),
+            Node::Svg { .. } => String::new(),
             Node::Math { tex, .. } => tex.clone(),
             Node::HardBreak | Node::SoftBreak => " ".to_string(),
             Node::Error { content, .. } => content.clone(),

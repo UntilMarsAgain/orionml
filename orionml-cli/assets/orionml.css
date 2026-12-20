@@ -343,6 +343,16 @@ pre code {
   font-size: 0.9em;
 }
 
+/* highlight.js themes paint their own dark/light rectangle around code.
+ * Keep token colors, but let OrionML's code container own the background. */
+html pre code.hljs {
+  display: block;
+  padding: 0;
+  overflow-x: auto;
+  background: transparent;
+  color: inherit;
+}
+
 table {
   width: 100%;
   margin: 1em 0;
@@ -370,119 +380,148 @@ tbody tr:nth-child(even) {
 /* ---- Content blocks and media -------------------------------------- */
 
 .mdpp-code {
-  margin: 1.15em 0;
+  margin: 1.25em 0;
   border: 1px solid var(--orionml-border);
   border-radius: var(--orionml-radius);
   background: var(--orionml-code-bg);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
   overflow: hidden;
 }
 
-.mdpp-code > pre,
-.mdpp-code__fold > pre {
+.mdpp-code pre.mdpp-template-code {
   margin: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
 }
 
-.mdpp-code__head {
+.mdpp-code__head,
+.mdpp-code__summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1em;
-  min-height: 2.4rem;
-  padding: 0.45rem 0.95rem;
-  border-bottom: 1px solid var(--orionml-border);
+  gap: 1rem;
+  min-height: 2.25rem;
+  padding: 0.45rem 0.9rem;
   background: var(--orionml-surface);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   line-height: 1.4;
+}
+
+.mdpp-code__head {
+  border-bottom: 1px solid var(--orionml-border);
 }
 
 .mdpp-code__title {
   color: var(--orionml-dim);
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
+}
+
+.mdpp-code__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
 }
 
 .mdpp-code__source {
   color: var(--orionml-link);
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .mdpp-code__source:hover {
   text-decoration: underline;
 }
 
-.mdpp-code__fold > summary {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.42rem 0.95rem;
-  border-bottom: 1px solid var(--orionml-border);
-  background: var(--orionml-surface);
-  color: var(--orionml-dim);
+.mdpp-code__summary {
   cursor: pointer;
   list-style: none;
-  font-size: 0.8rem;
-  line-height: 1.4;
+  color: var(--orionml-dim);
+  border-bottom: 1px solid transparent;
   user-select: none;
 }
 
-/* With a source header above it, the fold toggle becomes a lighter
- * secondary row instead of a second heavy toolbar. */
-.mdpp-code__head + .mdpp-code__fold > summary {
-  border-top: 0;
-  border-bottom: 1px solid var(--orionml-border);
-  background: transparent;
-  padding-top: 0.32rem;
-  padding-bottom: 0.32rem;
-}
-
-.mdpp-code__fold > summary::-webkit-details-marker {
+.mdpp-code__summary::-webkit-details-marker {
   display: none;
 }
 
-.mdpp-code__fold > summary::before {
-  content: "▸";
+.mdpp-code__summary:hover {
+  background: color-mix(in srgb, var(--orionml-surface) 72%, var(--orionml-code-bg));
+}
+
+.mdpp-code__summary:focus-visible {
+  outline: 2px solid var(--orionml-link);
+  outline-offset: -2px;
+}
+
+.mdpp-code__fold[open] > .mdpp-code__summary {
+  border-bottom-color: var(--orionml-border);
+}
+
+.mdpp-code__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
   color: var(--orionml-dim);
-  font-size: 0.72rem;
-  line-height: 1;
-  opacity: 0.8;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-.mdpp-code__fold[open] > summary::before {
-  content: "▾";
+.mdpp-code__toggle::before {
+  content: "";
+  width: 0.42rem;
+  height: 0.42rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
 }
 
-.mdpp-code__fold > summary + pre {
-  margin-top: 0;
+.mdpp-code__fold[open] .mdpp-code__toggle::before {
+  transform: rotate(45deg);
+  margin-top: -0.15rem;
 }
 
-.mdpp-template-code {
-  margin: 0;
+.mdpp-code__fold[open] .mdpp-code__toggle-closed,
+.mdpp-code__fold:not([open]) .mdpp-code__toggle-open {
+  display: none;
 }
 
-.mdpp-template-code code {
+pre.mdpp-template-code {
+  --mdpp-code-pad-x: 1rem;
+  --mdpp-code-line-left: 0.45rem;
+  --mdpp-code-line-gap: 0.65rem;
+  --mdpp-code-line-width: 2ch;
+  margin: 1.25em 0;
+  padding: 0;
+  border: 1px solid var(--orionml-border);
+  border-radius: var(--orionml-radius);
+  background: var(--orionml-code-bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  overflow: hidden;
+}
+
+html pre.mdpp-template-code code {
   display: block;
-  padding: 1.05rem 1.1rem;
+  padding: 1rem var(--mdpp-code-pad-x);
   background: transparent;
-  font-size: 0.9em;
+  font-size: 0.88em;
   line-height: 1.65;
   tab-size: 4;
   overflow-x: auto;
-}
-
-.mdpp-code__fold > pre code {
-  padding-left: 1.35rem;
 }
 
 /* Line numbers and highlight bands are produced by orionml.js. */
 pre.mdpp-template-code .mdpp-code__line {
   display: block;
   position: relative;
-  min-height: 1.5em;
+  min-height: 1.65em;
+  margin-inline: calc(-1 * var(--mdpp-code-pad-x));
+  padding-inline: var(--mdpp-code-pad-x);
 }
 
 pre.mdpp-template-code[data-mdpp-lines='on'] code {
@@ -491,28 +530,34 @@ pre.mdpp-template-code[data-mdpp-lines='on'] code {
 
 pre.mdpp-template-code[data-mdpp-lines='on'] .mdpp-code__line {
   counter-increment: mdpp-line;
-  padding-left: 3.2rem;
+  padding-left: calc(
+    var(--mdpp-code-line-left) +
+    var(--mdpp-code-line-width) +
+    var(--mdpp-code-line-gap)
+  );
 }
 
 pre.mdpp-template-code[data-mdpp-lines='on'] .mdpp-code__line::before {
   content: counter(mdpp-line);
   position: absolute;
-  left: 0;
-  width: 2.4rem;
+  left: var(--mdpp-code-line-left);
+  width: var(--mdpp-code-line-width);
   text-align: right;
   color: var(--orionml-dim);
-  opacity: 0.7;
+  opacity: 0.62;
   user-select: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .mdpp-code__line--highlight {
-  background: rgba(30, 120, 255, 0.12);
-  background: color-mix(in srgb, var(--orionml-link) 14%, transparent);
+  background: rgba(30, 120, 255, 0.1);
+  background: color-mix(in srgb, var(--orionml-link) 12%, transparent);
 }
 
 .mdpp-diagram,
 .mdpp-image,
-.mdpp-media {
+.mdpp-media,
+.mdpp-svg {
   margin: 1em 0;
 }
 
@@ -535,6 +580,17 @@ pre.mdpp-template-code[data-mdpp-lines='on'] .mdpp-code__line::before {
   border-radius: var(--orionml-radius);
 }
 
+.mdpp-svg__graphic {
+  max-width: 100%;
+  height: auto;
+}
+
+.mdpp-svg--inline {
+  display: inline;
+  max-height: 1em;
+  vertical-align: -0.15em;
+}
+
 .mdpp-image--inline {
   display: inline;
   max-height: 1em;
@@ -543,15 +599,18 @@ pre.mdpp-template-code[data-mdpp-lines='on'] .mdpp-code__line::before {
 }
 
 .mdpp-image--center,
-.mdpp-media--center {
+.mdpp-media--center,
+.mdpp-svg--center {
   text-align: center;
 }
 
-.mdpp-image--left {
+.mdpp-image--left,
+.mdpp-svg--left {
   text-align: left;
 }
 
-.mdpp-image--right {
+.mdpp-image--right,
+.mdpp-svg--right {
   text-align: right;
 }
 
@@ -577,11 +636,13 @@ figcaption {
   text-align: center;
 }
 
-.mdpp-image--left figcaption {
+.mdpp-image--left figcaption,
+.mdpp-svg--left figcaption {
   text-align: left;
 }
 
-.mdpp-image--right figcaption {
+.mdpp-image--right figcaption,
+.mdpp-svg--right figcaption {
   text-align: right;
 }
 
