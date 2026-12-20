@@ -13,14 +13,14 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 ![Rust](https://img.shields.io/badge/Rust-2024_edition-F74C00?logo=rust&logoColor=white)
-![Version](https://img.shields.io/badge/version-0.1.0--alpha.3-blue)
+![Version](https://img.shields.io/badge/version-0.1.0--rc.1-blue)
 ![Form](https://img.shields.io/badge/form-CLI_%2B_Library-black)
 ![AI](https://img.shields.io/badge/AI-assisted-8B5CF6)
 
 </div>
 
 > [!IMPORTANT]
-> OrionML 正处于 **0.1.0 alpha** 阶段:语法与 API 仍可能调整。
+> OrionML 正处于 **0.1.0 候选发布（RC）** 阶段：语法与 API 已基本稳定。
 
 ## ✨ 一眼看懂
 

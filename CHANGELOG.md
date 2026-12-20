@@ -1,4 +1,4 @@
-# 0.1.0-alpha.3
+# 0.1.0-rc.1
 - Translated built-in page prompts, diagnostics, UI labels and standard-template fallback messages to English; full HTML output does not include a language `<meta>` entry.
 - Added built-in environment variables under `orionml.*`, `build.*` and `platform.*`, with UTC/local time fields, platform/toolchain/Git metadata and reserved namespaces; all fields are always defined with empty or `unknown` fallbacks.
 - Added browser-bound `runtime.*` placeholders plus the `orionml/src/env.rs` environment catalog, `build.rs` metadata capture, embedded `orionml-env` JSON and `window.OrionML.env` / `OrionML.now()` runtime APIs with declarative time bindings.
