@@ -75,4 +75,4 @@
       [then]
         {{body}}
       [else]
-        ::problem name=hatnote why="正文是空的：::hatnote 要写点东西":
+        ::problem name=hatnote why="empty body: ::hatnote needs some content":

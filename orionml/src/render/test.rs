@@ -141,7 +141,7 @@ fn block_errors_render_as_diagnostic_box() {
         render("::missing:"),
         concat!(
             "<div class=\"mdpp-template mdpp-template--unknown\">\n",
-            "<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">未知块</span><code class=\"mdpp-template__name\">missing</code></p>\n",
+            "<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">Unknown block</span><code class=\"mdpp-template__name\">missing</code></p>\n",
             "<p class=\"mdpp-template__why\"></p>\n",
             "<pre><code>::missing:</code></pre>\n",
             "</div>\n",
@@ -178,15 +178,15 @@ fn block_errors_render_as_diagnostic_box() {
 fn inline_errors_render_as_inline_span() {
     assert_eq!(
         render("x ::missing[]{body} y"),
-        "<p>x <span class=\"mdpp-inline-error\">行内内容有问题：missing</span> y</p>\n"
+        "<p>x <span class=\"mdpp-inline-error\">Inline content problem: missing</span> y</p>\n"
     );
     assert_eq!(
         render("::problem{detail}"),
-        "<p><span class=\"mdpp-inline-error\">行内内容有问题：detail</span></p>\n"
+        "<p><span class=\"mdpp-inline-error\">Inline content problem: detail</span></p>\n"
     );
     assert_eq!(
         render("::x[a"),
-        "<p><span class=\"mdpp-inline-error\">行内内容有问题：inline call arguments are missing the closing `]`</span></p>\n"
+        "<p><span class=\"mdpp-inline-error\">Inline content problem: inline call arguments are missing the closing `]`</span></p>\n"
     );
 }
 
@@ -580,17 +580,17 @@ fn code_template_renders_hints_folding_and_source_links() {
         "  // 三\n",
     )));
     assert!(html.contains("<figure class=\"mdpp-code\">"), "{html}");
-    assert!(html.contains("mdpp-code__title\">代码</span>"), "{html}");
+    assert!(html.contains("mdpp-code__title\">Code</span>"), "{html}");
     assert!(
         html.contains("href=\"https://example.com/a.rs\" target=\"_blank\" rel=\"noopener noreferrer\">源码</a>"),
         "{html}"
     );
     assert!(
-        html.contains("<details class=\"mdpp-code__fold\" open=\"open\"><summary class=\"mdpp-code__summary\"><span class=\"mdpp-code__title\">代码</span><span class=\"mdpp-code__actions\">"),
+        html.contains("<details class=\"mdpp-code__fold\" open=\"open\"><summary class=\"mdpp-code__summary\"><span class=\"mdpp-code__title\">Code</span><span class=\"mdpp-code__actions\">"),
         "{html}"
     );
     assert!(
-        html.contains("mdpp-code__toggle-closed\">查看代码</span><span class=\"mdpp-code__toggle-open\">收起代码</span>"),
+        html.contains("mdpp-code__toggle-closed\">Show code</span><span class=\"mdpp-code__toggle-open\">Hide code</span>"),
         "{html}"
     );
     assert!(
@@ -664,7 +664,7 @@ fn mermaid_math_and_demo_render_and_validate() {
         "{mermaid}"
     );
     assert!(!mermaid.contains("<b>"), "{mermaid}");
-    assert!(render_html(&parse("::mermaid:\n")).contains("里面还没有图"));
+    assert!(render_html(&parse("::mermaid:\n")).contains("no diagram found"));
 
     let math = render_html(&parse("::math:\n  \\frac{a}{b} = c_1 * d\n"));
     assert!(
@@ -676,7 +676,7 @@ fn mermaid_math_and_demo_render_and_validate() {
         "{math}"
     );
     assert!(!math.contains("<em>"), "{math}");
-    assert!(render_html(&parse("::math:\n")).contains("里面还没有公式"));
+    assert!(render_html(&parse("::math:\n")).contains("no formula found"));
 
     let demo = render_html(&parse("::demo:\n  **粗** 与 `代码`\n"));
     assert!(
@@ -691,7 +691,7 @@ fn mermaid_math_and_demo_render_and_validate() {
         nested.contains("mdpp-callout mdpp-callout--note"),
         "{nested}"
     );
-    assert!(render_html(&parse("::demo:\n")).contains("::demo 要演示点东西"));
+    assert!(render_html(&parse("::demo:\n")).contains("::demo needs something to demonstrate"));
 }
 
 #[test]
@@ -833,16 +833,22 @@ fn media_blocks_accept_inline_data_and_base64_sources() {
 #[test]
 fn media_blocks_reject_bad_inline_sources() {
     for (source, needle) in [
-        ("::image:\n", "缺少图片地址"),
-        ("::image src=/a.png:\n  /b.png\n", "`src=` 已移除"),
-        ("::image:\n  javascript:alert(1)\n", "协议"),
-        ("::image:\n  /a.png\n  /b.png\n", "单行 URL"),
-        ("::image:\n  data:text/html;base64,QQ==\n", "不支持 MIME"),
-        ("::image:\n  data:image/png;base64,/9j/4AAQ\n", "不符"),
+        ("::image:\n", "missing image source"),
+        ("::image src=/a.png:\n  /b.png\n", "`src=` was removed"),
+        ("::image:\n  javascript:alert(1)\n", "disallowed scheme"),
+        ("::image:\n  /a.png\n  /b.png\n", "single-line URL"),
+        (
+            "::image:\n  data:text/html;base64,QQ==\n",
+            "does not support MIME",
+        ),
+        (
+            "::image:\n  data:image/png;base64,/9j/4AAQ\n",
+            "does not match",
+        ),
         ("::image:\n  data:image/png,iVBORw0KGgo=\n", "base64"),
         (
             "::image encoding=base64 mime=image/jpeg:\n  iVBORw0KGgo=\n",
-            "不符",
+            "does not match",
         ),
         (
             "::image encoding=base64:\n  data:image/png;base64,iVBORw0KGgo=\n",
@@ -853,10 +859,10 @@ fn media_blocks_reject_bad_inline_sources() {
             "::image:\n  <svg xmlns=\"http://www.w3.org/2000/svg\"></svg>\n",
             "::svg",
         ),
-        ("::video:\n", "缺少视频来源"),
+        ("::video:\n", "missing video source"),
         (
             "::audio:\n  data:image/png;base64,iVBORw0KGgo=\n",
-            "不支持 MIME",
+            "does not support MIME",
         ),
     ] {
         let html = render_html(&parse(source));
@@ -875,14 +881,17 @@ fn media_blocks_report_usage_errors() {
             "::image mode=wat:\n  /x.png\n",
             "left / center / right / inline",
         ),
-        ("::image align=right:\n  /x.png\n", "align= 已改为 mode="),
+        (
+            "::image align=right:\n  /x.png\n",
+            "align= was replaced by mode=",
+        ),
         (
             "::image mode=inline alt=a caption=c:\n  /x.png\n",
             "mode=inline",
         ),
         (
             "::video mode=inline:\n  /x.mp4\n",
-            "视频和音频没有 mode=inline",
+            "video and audio do not support mode=inline",
         ),
         ("::audio mode=up:\n  /a.mp3\n", "left / center / right"),
     ] {
@@ -1010,14 +1019,17 @@ fn svg_block_renders_sanitized_inline_svg() {
 #[test]
 fn svg_block_reports_usage_and_structure_errors() {
     for (source, needle) in [
-        ("::svg:\n", "缺少 SVG 正文"),
+        ("::svg:\n", "missing SVG body"),
         (
             "::svg mode=inline caption=图注:\n  <svg></svg>\n",
             "mode=inline",
         ),
-        ("::svg src=/x.svg:\n  <svg></svg>\n", "不支持 src="),
-        ("::svg:\n  <div>x</div>\n", "单个完整"),
-        ("::svg:\n  <svg></svg><svg></svg>\n", "单个完整"),
+        (
+            "::svg src=/x.svg:\n  <svg></svg>\n",
+            "does not support src=",
+        ),
+        ("::svg:\n  <div>x</div>\n", "single complete"),
+        ("::svg:\n  <svg></svg><svg></svg>\n", "single complete"),
         ("::svg:\n  <!DOCTYPE svg><svg></svg>\n", "DOCTYPE"),
     ] {
         let html = render_html(&parse(source));
@@ -1154,6 +1166,6 @@ fn html_markdown_slots_share_resources_outline_and_limits() {
         );
     }
     let rendered = render_report(&parse(&source));
-    assert!(rendered.html.contains("已经停在这里"), "{}", rendered.html);
+    assert!(rendered.html.contains("stopping here"), "{}", rendered.html);
     assert!(rendered.problems.misused >= 1, "{:?}", rendered.problems);
 }

@@ -423,6 +423,9 @@ mod tests {
         assert!(html.contains("window.OrionML"));
         assert!(html.contains("<script id=\"orionml-env\" type=\"application/json\">"));
         assert!(html.contains("\"build\":"));
+        assert!(!html.contains("name=\"language\""));
+        assert!(!html.contains("content-language"));
+        assert!(!html.contains("<html lang"));
         assert!(html.contains("</script>\n</body>\n</html>\n"));
     }
 

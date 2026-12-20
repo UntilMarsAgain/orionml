@@ -295,7 +295,7 @@
     [else]
       ::if condition-local-exist={{@state}}:
         [then]
-          ::problem name=navbox why="没有 title= 就是嵌进去的样子，没有开关，所以 state= 在这儿没用：写 title= 才是一个完整的导航框":
+          ::problem name=navbox why="state= has no effect without title=: without a title the navbox is embedded content with no toggle; add title= to create a full navbox":
   ::if condition-local-exist={{@state}}:
     [then]
       ::if condition-local-equals={{@state}} value=expanded:
@@ -310,8 +310,8 @@
                   ::if condition-local-equals={{@state}} value=off:
                     [then]
                     [else]
-                      ::problem name=navbox why="state= 只认 expanded（展开）、collapsed（一上来折着）、plain（展开但不能折）；off 是 plain 的旧写法":
-  ::each skip=above,below,header required check name=navbox empty-why="导航框里一行也没有：写一个 [分组名]，下面写那一行的内容":
+                      ::problem name=navbox why="state= only accepts expanded, collapsed, or plain (expanded but not collapsible); off is an old alias for plain":
+  ::each skip=above,below,header required check name=navbox empty-why="empty navbox: add a [group-name] section and its content below":
     [__template__]
     [__data__]
       {{body}}
@@ -330,11 +330,11 @@
                 [else]
                   ::if condition-local-equals={{@state}} value=collapsed:
                     [then]
-                      ::element tag=button class=mdpp-navbox__toggle type=button aria-expanded=false data-mdpp-label-show=显示 data-mdpp-label-hide=隐藏 inline=on:
-                        显示
+                      ::element tag=button class=mdpp-navbox__toggle type=button aria-expanded=false data-mdpp-label-show=Show data-mdpp-label-hide=Hide inline=on:
+                        Show
                     [else]
-                      ::element tag=button class=mdpp-navbox__toggle type=button aria-expanded=true data-mdpp-label-show=显示 data-mdpp-label-hide=隐藏 inline=on:
-                        隐藏
+                      ::element tag=button class=mdpp-navbox__toggle type=button aria-expanded=true data-mdpp-label-show=Show data-mdpp-label-hide=Hide inline=on:
+                        Hide
     ::element tag=div class=mdpp-navbox__body:
       ::element tag=table class=mdpp-navbox__table:
         ::element tag=tbody:
@@ -349,7 +349,7 @@
             [__template__]
               ::if condition-prefix="{{@item.label}}" value=header:
                 [then]
-                  ::problem name=navbox why="[header1] 这样的写法不认：这里不用编号，写 [header] 就好，写几条都是它":
+                  ::problem name=navbox why="[header1] is not supported: do not number [header]; use [header] for the full-width title":
                 [else]
                   ::element tag=tr:
                     ::element tag=th class=mdpp-navbox__group scope=row:
@@ -360,7 +360,7 @@
             [__template__ header]
               ::if condition-yes={{@item.body_empty}}:
                 [then]
-                  ::problem name=navbox why="[header] 是空的：通栏就是它的标题":
+                  ::problem name=navbox why="[header] cannot be empty: it is the full-width title":
                 [else]
                   ::element tag=tr:
                     ::element tag=td class=mdpp-navbox__head colspan=2:
@@ -368,7 +368,7 @@
             [__template__ link]
               ::if condition-yes={{@item.empty}}:
                 [then]
-                  ::problem name=navbox why="[link] 后面没写页面名：写 [link 某页]，也可以写 [link 某页|显示的字]":
+                  ::problem name=navbox why="[link] is missing a page name: write [link page] or [link page|label]":
                 [else]
                   ::element tag=tr:
                     ::element tag=th class=mdpp-navbox__group scope=row:

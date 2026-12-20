@@ -204,7 +204,7 @@ fn problem_emits_diagnostics_without_echoing_body() {
     assert!(!html.contains("hidden body"), "{html}");
     assert_eq!(
         render("::problem{inline detail}"),
-        "<p><span class=\"mdpp-inline-error\">行内内容有问题：inline detail</span></p>\n"
+        "<p><span class=\"mdpp-inline-error\">Inline content problem: inline detail</span></p>\n"
     );
     let bad = render("::problem what=1:\n  x\n");
     assert!(bad.contains("mdpp-template--problem"), "{bad}");

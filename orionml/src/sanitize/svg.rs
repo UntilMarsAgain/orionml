@@ -51,14 +51,14 @@ pub fn sanitize_svg(
 ) -> Result<String, String> {
     let lower = source.to_ascii_lowercase();
     if lower.contains("<!doctype") || lower.contains("<!entity") {
-        return Err("SVG 正文不能包含 DOCTYPE 或实体声明".to_string());
+        return Err("SVG body cannot contain DOCTYPE or entity declarations".to_string());
     }
 
     let dom = parse_document(RcDom::default(), ParseOpts::default())
         .from_utf8()
         .one(source.as_bytes());
 
-    let body = body_of(&dom.document).ok_or_else(|| "SVG 正文无法解析".to_string())?;
+    let body = body_of(&dom.document).ok_or_else(|| "SVG body could not be parsed".to_string())?;
     let mut roots = Vec::new();
     for child in body.children.borrow().iter() {
         match &child.data {
@@ -66,23 +66,23 @@ pub fn sanitize_svg(
                 if name.ns == ns!(svg) && &*name.local == "svg" {
                     roots.push(child.clone());
                 } else {
-                    return Err("SVG 正文必须是单个完整的 <svg>...</svg>".to_string());
+                    return Err("SVG body must be a single complete <svg>...</svg>".to_string());
                 }
             }
             NodeData::Text { contents } => {
                 if !contents.borrow().trim().is_empty() {
-                    return Err("SVG 正文必须是单个完整的 <svg>...</svg>".to_string());
+                    return Err("SVG body must be a single complete <svg>...</svg>".to_string());
                 }
             }
             NodeData::Comment { .. } | NodeData::ProcessingInstruction { .. } => {}
             NodeData::Doctype { .. } => {
-                return Err("SVG 正文不能包含 DOCTYPE 或实体声明".to_string());
+                return Err("SVG body cannot contain DOCTYPE or entity declarations".to_string());
             }
             _ => {}
         }
     }
     if roots.len() != 1 {
-        return Err("SVG 正文必须是单个完整的 <svg>...</svg>".to_string());
+        return Err("SVG body must be a single complete <svg>...</svg>".to_string());
     }
     let root = &roots[0];
 

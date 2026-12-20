@@ -605,8 +605,8 @@
     function apply(collapsed) {
       navbox.dataset.mdppState = collapsed ? "collapsed" : "expanded";
       toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
-      var show = toggle.dataset.mdppLabelShow || "显示";
-      var hide = toggle.dataset.mdppLabelHide || "隐藏";
+      var show = toggle.dataset.mdppLabelShow || "Show";
+      var hide = toggle.dataset.mdppLabelHide || "Hide";
       toggle.textContent = collapsed ? show : hide;
       if (body) {
         if (collapsed) {

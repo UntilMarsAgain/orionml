@@ -53,7 +53,7 @@ pub(super) fn mode_of(
 ) -> Result<&'static str, String> {
     let Some(value) = raw_named(ctx, header, "mode")? else {
         if args::named_arg(header, "align").is_some() {
-            return Err("align= 已改为 mode=，请写 mode=left / center / right".to_string());
+            return Err("align= was replaced by mode=; use mode=left / center / right".to_string());
         }
         return Ok("center");
     };
@@ -62,14 +62,16 @@ pub(super) fn mode_of(
         "center" => Ok("center"),
         "right" => Ok("right"),
         "inline" if allow_inline => Ok("inline"),
-        "inline" => Err("视频和音频没有 mode=inline，只能 left / center / right".to_string()),
+        "inline" => {
+            Err("video and audio do not support mode=inline; use left / center / right".to_string())
+        }
         other => {
             let allowed = if allow_inline {
                 "left / center / right / inline"
             } else {
                 "left / center / right"
             };
-            Err(format!("mode= 只认 {allowed}，写成了 `{other}`"))
+            Err(format!("mode= only accepts {allowed}, got `{other}`"))
         }
     }
 }

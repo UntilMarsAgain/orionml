@@ -55,15 +55,17 @@ pub(super) fn expand_code(ctx: &ExpandContext) -> Vec<Fragment> {
             Some("on") | Some("closed") => Some(false),
             Some("open") => Some(true),
             Some(other) => {
-                return Err(format!("fold= 只认 on / open / off，写成了 `{other}`"));
+                return Err(format!("fold= only accepts on / open / off, got `{other}`"));
             }
         };
 
         let source = match raw_named(ctx, header, "source")?.as_deref().map(str::trim) {
-            Some("") => return Err("source= 要给出源码地址，或者整项删掉".to_string()),
+            Some("") => {
+                return Err("source= needs a source URL, or remove the parameter".to_string());
+            }
             Some(value) if !safe_source(value) => {
                 return Err(
-                    "source= 用的是不允许的协议（javascript / data / vbscript 会被拒绝）"
+                    "source= uses a disallowed URL scheme (javascript / data / vbscript are rejected)"
                         .to_string(),
                 );
             }
@@ -73,9 +75,9 @@ pub(super) fn expand_code(ctx: &ExpandContext) -> Vec<Fragment> {
         let source_text = raw_named(ctx, header, "source-text")?
             .map(|text| text.trim().to_string())
             .filter(|text| !text.is_empty())
-            .unwrap_or_else(|| "查看源码".to_string());
+            .unwrap_or_else(|| "View source".to_string());
         if source.is_none() && args::named_arg(header, "source-text").is_some() {
-            return Err("source-text= 必须和 source= 一起用".to_string());
+            return Err("source-text= requires source=".to_string());
         }
 
         let lines_param = raw_named(ctx, header, "lines")?.map(|value| value.trim().to_string());
@@ -84,7 +86,7 @@ pub(super) fn expand_code(ctx: &ExpandContext) -> Vec<Fragment> {
             Some("on" | "true" | "yes" | "1") => true,
             Some("off" | "false" | "no" | "0") => false,
             Some(other) => {
-                return Err(format!("lines= 只认 on / off，写成了 `{other}`"));
+                return Err(format!("lines= only accepts on / off, got `{other}`"));
             }
         };
 
@@ -93,11 +95,13 @@ pub(super) fn expand_code(ctx: &ExpandContext) -> Vec<Fragment> {
             None => 1,
             Some(value) => match value.parse::<usize>() {
                 Ok(number) if number > 0 => number,
-                _ => return Err("start= 要写一个从 1 开始的正整数".to_string()),
+                _ => return Err("start= must be a positive integer starting from 1".to_string()),
             },
         };
         if start_param.is_some() && lines_param.as_deref() == Some("off") {
-            return Err("start= 会打开行号，不能同时写 lines=off".to_string());
+            return Err(
+                "start= enables line numbers and cannot be combined with lines=off".to_string(),
+            );
         }
         let lines_on = lines_on || start_param.is_some();
 
@@ -137,14 +141,16 @@ fn safe_source(value: &str) -> bool {
 
 fn normalize_highlight(value: &str, start: usize, line_count: usize) -> Result<String, String> {
     if value.is_empty() {
-        return Err("highlight= 要写行号，例如 `2-3,5`".to_string());
+        return Err("highlight= needs line numbers, for example `2-3,5`".to_string());
     }
     let end = start.saturating_add(line_count).saturating_sub(1);
     let mut parts = Vec::new();
     for piece in value.split(',') {
         let piece = piece.trim();
         if piece.is_empty() {
-            return Err("highlight= 里有空段，写成 `2-3,5` 这样".to_string());
+            return Err(
+                "highlight= contains an empty range; write ranges like `2-3,5`".to_string(),
+            );
         }
         let (from, to) = match piece.split_once('-') {
             Some((from, to)) => (from.trim(), Some(to.trim())),
@@ -156,11 +162,11 @@ fn normalize_highlight(value: &str, start: usize, line_count: usize) -> Result<S
             None => from,
         };
         if to < from {
-            return Err(format!("highlight= 的区间 `{piece}` 结尾小于开头"));
+            return Err(format!("highlight= range `{piece}` ends before it starts"));
         }
         if from < start || to > end {
             return Err(format!(
-                "highlight= 的 `{piece}` 超出代码范围：当前显示第 {start}–{end} 行"
+                "highlight= range `{piece}` is outside the code block: current lines are {start}-{end}"
             ));
         }
         parts.push(if from == to {
@@ -175,7 +181,7 @@ fn normalize_highlight(value: &str, start: usize, line_count: usize) -> Result<S
 fn parse_line_number(value: &str, what: &str) -> Result<usize, String> {
     match value.parse::<usize>() {
         Ok(number) if number > 0 => Ok(number),
-        _ => Err(format!("{what} 里的 `{value}` 不是正整数")),
+        _ => Err(format!("`{value}` in {what} is not a positive integer")),
     }
 }
 
@@ -186,7 +192,12 @@ pub(super) fn expand_mermaid(ctx: &ExpandContext) -> Vec<Fragment> {
     let body = body.trim_end().to_string();
     let source = body.trim();
     if source.is_empty() {
-        return error(ctx, header, "里面还没有图 —— 写一段 mermaid 定义", &body);
+        return error(
+            ctx,
+            header,
+            "no diagram found: add a Mermaid definition",
+            &body,
+        );
     }
     vec![Fragment::leaf(Node::Mermaid {
         source: source.to_string(),
@@ -200,7 +211,7 @@ pub(super) fn expand_math(ctx: &ExpandContext) -> Vec<Fragment> {
     let body = body.trim_end().to_string();
     let tex = body.trim();
     if tex.is_empty() {
-        return error(ctx, header, "里面还没有公式 —— 写一段 TeX", &body);
+        return error(ctx, header, "no formula found: add some TeX", &body);
     }
     vec![Fragment::leaf(Node::MathBlock {
         tex: tex.to_string(),
@@ -213,7 +224,12 @@ pub(super) fn expand_demo(ctx: &ExpandContext) -> Vec<Fragment> {
     };
     let body = body.trim_end().to_string();
     if body.trim().is_empty() {
-        return error(ctx, header, "内容是空的：::demo 要演示点东西", &body);
+        return error(
+            ctx,
+            header,
+            "empty body: ::demo needs something to demonstrate",
+            &body,
+        );
     }
     vec![Fragment::leaf(Node::Demo { content: body })]
 }
@@ -297,7 +313,7 @@ fn substitute_checked(
         out.push_str(&rest[..start]);
         let after = &rest[start + 2..];
         let Some(end) = after.find("}}") else {
-            return Err(format!("占位符没有闭合：{}", &rest[start..]));
+            return Err(format!("unclosed placeholder: {}", &rest[start..]));
         };
         let raw = after[..end].trim();
         let (key, optional) = match raw.strip_prefix('?') {
@@ -309,7 +325,7 @@ fn substitute_checked(
             None => key,
         };
         if key.is_empty() {
-            return Err("占位符的名字不能为空".to_string());
+            return Err("placeholder name cannot be empty".to_string());
         }
         let value = if key == "body" {
             Some(body.to_string())
@@ -320,7 +336,7 @@ fn substitute_checked(
         } else if optional {
             Some(String::new())
         } else {
-            return Err(format!("模板参数 `{key}` 没有传入"));
+            return Err(format!("template parameter `{key}` was not provided"));
         };
         if let Some(value) = value {
             let at = text.len() - rest.len() + start;
@@ -374,7 +390,7 @@ pub(super) fn expand_ignore_heading(ctx: &ExpandContext) -> Vec<Fragment> {
             }
         }
         if body.trim().is_empty() {
-            return Err("内容是空的：::ignore-heading 要包住一些标题".to_string());
+            return Err("empty body: ::ignore-heading needs headings to wrap".to_string());
         }
         let mut attrs = vec![("data-mdpp-no-outline".to_string(), String::new())];
         if let Some(class) = class {

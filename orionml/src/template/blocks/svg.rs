@@ -14,11 +14,14 @@ pub(super) fn expand_svg(ctx: &ExpandContext) -> Vec<Fragment> {
     let body = body.trim_end().to_string();
     let result = (|| -> Result<Vec<Fragment>, String> {
         if super::super::args::named_arg(header, "src").is_some() {
-            return Err("`::svg` 不支持 src=：请把完整的 <svg>...</svg> 写进正文".to_string());
+            return Err(
+                "`::svg` does not support src=: write a complete <svg>...</svg> in the block body"
+                    .to_string(),
+            );
         }
         let source = body.trim();
         if source.is_empty() {
-            return Err("缺少 SVG 正文：请写一个完整的 <svg>...</svg>".to_string());
+            return Err("missing SVG body: write a complete <svg>...</svg>".to_string());
         }
         let mode = mode_of(ctx, header, true)?;
         let alt = raw_named(ctx, header, "alt")?
@@ -26,7 +29,7 @@ pub(super) fn expand_svg(ctx: &ExpandContext) -> Vec<Fragment> {
             .unwrap_or_default();
         let caption = caption_of(ctx, header)?;
         if mode == "inline" && caption.is_some() {
-            return Err("mode=inline 的 SVG 不能写图注".to_string());
+            return Err("mode=inline SVG cannot have a caption".to_string());
         }
 
         let style = size_style(ctx, header)?;

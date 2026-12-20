@@ -6,7 +6,7 @@
 
 ::if condition-empty={{@indent}}:
   [then]
-    ::problem name=indent why="indent= 缺失：写 ::indent indent=2":
+    ::problem name=indent why="indent= is required: write ::indent indent=2":
   [else]
     ::style class="mdpp-indent {{?@class}}" indent={{@indent}} name=indent:
       {{body}}

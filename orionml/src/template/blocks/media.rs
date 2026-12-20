@@ -23,7 +23,7 @@ pub(super) fn expand_image(ctx: &ExpandContext) -> Vec<Fragment> {
 
         if mode == "inline" {
             if caption.is_some() {
-                return Err("mode=inline 的图片不能写图注".to_string());
+                return Err("mode=inline images cannot have a caption".to_string());
             }
             return Ok(vec![element(
                 "img",

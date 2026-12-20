@@ -23,7 +23,7 @@
   }
 
 ::element class="mdpp-columns {{?@class}}":
-  ::each name=columns required empty-why="分栏是空的：每一节要以 [标签] 开头":
+  ::each name=columns required empty-why="empty columns: each section must start with [label]":
     [__template__]
       ::element class=mdpp-columns__col:
         ::if condition-no={{?@labels}}:

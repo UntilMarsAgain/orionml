@@ -30,5 +30,5 @@
     }
   }
 
-::variants control=theme group=theme default=light class="mdpp-theme {{?@class}}" panel-class=mdpp-theme__part panel-variant-class=on label=深浅色主题:
+::variants control=theme group=theme default=light class="mdpp-theme {{?@class}}" panel-class=mdpp-theme__part panel-variant-class=on label="Light/dark theme":
   {{body}}

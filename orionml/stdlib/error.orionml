@@ -1,2 +1,2 @@
-::callout tone=error mark=✕ default=错误 name=error title={{?@title}} color={{?@color}} class={{?@class}} collapsible={{?@collapsible}}:
+::callout tone=error mark=✕ default=Error name=error title={{?@title}} color={{?@color}} class={{?@class}} collapsible={{?@collapsible}}:
   {{body}}

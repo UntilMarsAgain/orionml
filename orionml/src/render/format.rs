@@ -165,19 +165,19 @@ pub(super) fn render_code_template(meta: &CodeTemplateMeta<'_>) -> String {
             out.push_str(" open=\"open\"");
         }
         out.push_str(
-            "><summary class=\"mdpp-code__summary\"><span class=\"mdpp-code__title\">代码</span><span class=\"mdpp-code__actions\">",
+            "><summary class=\"mdpp-code__summary\"><span class=\"mdpp-code__title\">Code</span><span class=\"mdpp-code__actions\">",
         );
         if let Some(source) = meta.source {
             push_source_link(&mut out, source, meta.source_text);
         }
         out.push_str(
-            "<span class=\"mdpp-code__toggle\"><span class=\"mdpp-code__toggle-closed\">查看代码</span><span class=\"mdpp-code__toggle-open\">收起代码</span></span></span></summary>\n",
+            "<span class=\"mdpp-code__toggle\"><span class=\"mdpp-code__toggle-closed\">Show code</span><span class=\"mdpp-code__toggle-open\">Hide code</span></span></span></summary>\n",
         );
         out.push_str(&pre);
         out.push_str("</details>\n");
     } else if let Some(source) = meta.source {
         out.push_str(
-            "<figcaption class=\"mdpp-code__head\"><span class=\"mdpp-code__title\">代码</span>",
+            "<figcaption class=\"mdpp-code__head\"><span class=\"mdpp-code__title\">Code</span>",
         );
         push_source_link(&mut out, source, meta.source_text);
         out.push_str("</figcaption>\n");
@@ -216,7 +216,7 @@ pub(super) fn render_math_block(tex: &str) -> String {
 /// Renders a named internal diagnostic box used by nested-render limits.
 pub(super) fn render_named_problem(name: &str, why: &str) -> String {
     format!(
-        "<div class=\"mdpp-template mdpp-template--problem\">\n<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">块的用法有问题</span><code class=\"mdpp-template__name\">{}</code></p>\n<p class=\"mdpp-template__why\">{}</p>\n</div>\n",
+        "<div class=\"mdpp-template mdpp-template--problem\">\n<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">Block usage problem</span><code class=\"mdpp-template__name\">{}</code></p>\n<p class=\"mdpp-template__why\">{}</p>\n</div>\n",
         escape_text(name),
         escape_text(why)
     )
@@ -246,12 +246,12 @@ pub(super) fn slugify(text: &str) -> String {
 /// position in the tree.
 pub(super) fn render_error(message: Option<&str>, content: &str, inline: bool) -> String {
     if inline {
-        let mut text = String::from("行内内容有问题");
+        let mut text = String::from("Inline content problem");
         let reason = message
             .filter(|message| !message.is_empty())
             .unwrap_or(content);
         if !reason.is_empty() {
-            text.push('：');
+            text.push_str(": ");
             text.push_str(reason);
         }
         format!(
@@ -262,7 +262,7 @@ pub(super) fn render_error(message: Option<&str>, content: &str, inline: bool) -
         let why = message.unwrap_or("");
         let mut out = String::new();
         out.push_str("<div class=\"mdpp-template mdpp-template--problem\">\n");
-        out.push_str("<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">块的用法有问题</span></p>\n");
+        out.push_str("<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">Block usage problem</span></p>\n");
         out.push_str(&format!(
             "<p class=\"mdpp-template__why\">{}</p>\n",
             escape_text(why)
@@ -289,16 +289,16 @@ pub(super) fn render_diagnostic(
 ) -> String {
     if inline {
         let _ = (kind, content);
-        let mut text = String::from("行内内容有问题");
+        let mut text = String::from("Inline content problem");
         if let Some(name) = name.filter(|name| !name.is_empty()) {
-            text.push('：');
+            text.push_str(": ");
             text.push_str(name);
         }
         if !why.is_empty() {
-            if text.contains('：') {
-                text.push('。');
+            if text.contains(": ") {
+                text.push_str(". ");
             } else {
-                text.push('：');
+                text.push_str(": ");
             }
             text.push_str(why);
         }
@@ -309,8 +309,8 @@ pub(super) fn render_diagnostic(
     }
 
     let (badge, class) = match kind {
-        DiagnosticKind::Unknown => ("未知块", "mdpp-template--unknown"),
-        DiagnosticKind::Misused => ("块的用法有问题", "mdpp-template--problem"),
+        DiagnosticKind::Unknown => ("Unknown block", "mdpp-template--unknown"),
+        DiagnosticKind::Misused => ("Block usage problem", "mdpp-template--problem"),
     };
     let mut out = format!("<div class=\"mdpp-template {class}\">\n");
     out.push_str("<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">");

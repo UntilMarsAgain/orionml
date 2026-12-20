@@ -26,17 +26,17 @@ pub(super) enum MediaKind {
 impl MediaKind {
     fn label(self) -> &'static str {
         match self {
-            MediaKind::Image => "图片",
-            MediaKind::Video => "视频",
-            MediaKind::Audio => "音频",
+            MediaKind::Image => "image",
+            MediaKind::Video => "video",
+            MediaKind::Audio => "audio",
         }
     }
 
     fn source_word(self) -> &'static str {
         match self {
-            MediaKind::Image => "图片地址",
-            MediaKind::Video => "视频来源",
-            MediaKind::Audio => "音频来源",
+            MediaKind::Image => "image source",
+            MediaKind::Video => "video source",
+            MediaKind::Audio => "audio source",
         }
     }
 
@@ -138,7 +138,7 @@ pub(super) fn resolve_media_source(
 ) -> Result<String, String> {
     if super::super::args::named_arg(header, "src").is_some() {
         return Err(format!(
-            "`src=` 已移除：{}请直接写在正文（支持 URL、data URI 或 encoding=base64）",
+            "`src=` was removed: write the {} directly in the block body (URL, data URI, or encoding=base64)",
             kind.source_word()
         ));
     }
@@ -148,7 +148,7 @@ pub(super) fn resolve_media_source(
     let trimmed = body.trim();
     if trimmed.is_empty() {
         return Err(format!(
-            "缺少{}：请在正文写 URL、data:<mime>;base64,... 或 encoding=base64",
+            "missing {}: write a URL, data:<mime>;base64,... or encoding=base64 in the block body",
             kind.source_word()
         ));
     }
@@ -157,18 +157,18 @@ pub(super) fn resolve_media_source(
         None => false,
         Some(value) if value.eq_ignore_ascii_case("base64") => true,
         Some(other) => {
-            return Err(format!("encoding= 只支持 base64，写成了 `{other}`"));
+            return Err(format!("encoding= only supports base64, got `{other}`"));
         }
     };
     let declared_mime = match mime_arg {
         Some(value) if value.trim().is_empty() => {
-            return Err("mime= 不能为空".to_string());
+            return Err("mime= cannot be empty".to_string());
         }
         Some(value) => Some(normalize_mime(value.trim())?),
         None => None,
     };
     if !is_base64 && declared_mime.is_some() {
-        return Err("mime= 只能和 encoding=base64 一起使用".to_string());
+        return Err("mime= can only be used with encoding=base64".to_string());
     }
 
     if is_base64 {
@@ -177,7 +177,7 @@ pub(super) fn resolve_media_source(
             .is_some_and(|head| head.eq_ignore_ascii_case("data:"))
         {
             return Err(
-                "data URI 不要再配合 encoding=base64，直接写 data:image/...;base64,... 即可"
+                "do not combine a data URI with encoding=base64; write data:<mime>;base64,... directly"
                     .to_string(),
             );
         }
@@ -197,28 +197,31 @@ pub(super) fn resolve_media_source(
     if trimmed.starts_with('<') {
         if kind == MediaKind::Image {
             return Err(
-                "原始 SVG 正文请使用 ::svg 元模板；::image 只接受 URL、data URI 或 encoding=base64"
+                "raw SVG must use the ::svg meta-template; ::image only accepts URLs, data URIs, or encoding=base64"
                     .to_string(),
             );
         }
         return Err(format!(
-            "{}正文不是有效的 URL、data URI 或 base64",
+            "{} body is not a valid URL, data URI, or base64 payload",
             kind.label()
         ));
     }
 
     if trimmed.contains(['\n', '\r']) {
         return Err(format!(
-            "{}正文只能是单行 URL；多行内容请用 data: 或 encoding=base64",
+            "{} body must be a single-line URL; use data: or encoding=base64 for multi-line content",
             kind.label()
         ));
     }
     if trimmed.chars().any(char::is_control) {
-        return Err(format!("{} URL 不能包含控制字符", kind.label()));
+        return Err(format!(
+            "{} URL cannot contain control characters",
+            kind.label()
+        ));
     }
     if !safe_url(trimmed) {
         return Err(format!(
-            "{} URL 用了不允许的协议（只允许相对路径、http://、https://）",
+            "{} URL uses a disallowed scheme (only relative paths, http://, and https:// are allowed)",
             kind.label()
         ));
     }
@@ -228,7 +231,9 @@ pub(super) fn resolve_media_source(
 fn normalize_mime(value: &str) -> Result<String, String> {
     let mime = value.trim().to_ascii_lowercase();
     let Some((kind, subtype)) = mime.split_once('/') else {
-        return Err(format!("mime= 需要完整的类型/子类型，写成了 `{value}`"));
+        return Err(format!(
+            "mime= must be a complete type/subtype, got `{value}`"
+        ));
     };
     if kind.is_empty()
         || subtype.is_empty()
@@ -236,7 +241,7 @@ fn normalize_mime(value: &str) -> Result<String, String> {
             .chars()
             .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '/' | '+' | '-' | '.'))
     {
-        return Err(format!("mime= 格式无效：`{value}`"));
+        return Err(format!("invalid mime= value: `{value}`"));
     }
     Ok(mime)
 }
@@ -245,11 +250,11 @@ fn parse_data_uri(text: &str) -> Result<(String, String), String> {
     let rest = &text[5..];
     let (header, payload) = rest
         .split_once(',')
-        .ok_or_else(|| "data URI 缺少逗号".to_string())?;
+        .ok_or_else(|| "data URI is missing a comma".to_string())?;
     let mut parts = header.split(';');
     let mime_raw = parts.next().unwrap_or("").trim();
     if mime_raw.is_empty() {
-        return Err("data URI 缺少 MIME 类型".to_string());
+        return Err("data URI is missing a MIME type".to_string());
     }
     let mime = normalize_mime(mime_raw)?;
     let mut saw_base64 = false;
@@ -257,20 +262,20 @@ fn parse_data_uri(text: &str) -> Result<(String, String), String> {
         let part = part.trim();
         if part.eq_ignore_ascii_case("base64") {
             if saw_base64 {
-                return Err("data URI 重复声明了 base64".to_string());
+                return Err("data URI declares base64 more than once".to_string());
             }
             saw_base64 = true;
         } else if part.eq_ignore_ascii_case("charset=utf-8") {
             // Accepted for SVG data URIs; the base64 payload is UTF-8 decoded
             // later as usual.
         } else if part.is_empty() {
-            return Err("data URI 包含空的参数段".to_string());
+            return Err("data URI contains an empty parameter segment".to_string());
         } else {
-            return Err(format!("data URI 不支持参数 `{part}`"));
+            return Err(format!("data URI parameter `{part}` is not supported"));
         }
     }
     if !saw_base64 {
-        return Err("data URI 只支持 ;base64 形式".to_string());
+        return Err("data URI only supports the ;base64 form".to_string());
     }
     Ok((mime, payload.to_string()))
 }
@@ -281,22 +286,22 @@ fn decode_base64_text(text: &str) -> Result<Vec<u8>, String> {
         .filter(|ch| !ch.is_ascii_whitespace())
         .collect();
     if cleaned.is_empty() {
-        return Err("base64 正文为空".to_string());
+        return Err("base64 body is empty".to_string());
     }
     let bytes = match STANDARD.decode(&cleaned) {
         Ok(bytes) => bytes,
         Err(_) => {
             let no_pad = cleaned.trim_end_matches('=');
             if no_pad.is_empty() {
-                return Err("base64 正文为空".to_string());
+                return Err("base64 body is empty".to_string());
             }
-            STANDARD_NO_PAD
-                .decode(no_pad)
-                .map_err(|_| "base64 内容无效（只支持标准 base64 字符）".to_string())?
+            STANDARD_NO_PAD.decode(no_pad).map_err(|_| {
+                "invalid base64 content (only standard base64 characters are supported)".to_string()
+            })?
         }
     };
     if bytes.is_empty() {
-        return Err("base64 正文为空".to_string());
+        return Err("base64 body is empty".to_string());
     }
     Ok(bytes)
 }
@@ -311,14 +316,20 @@ fn encode_inline_source(
     let mime = match declared_mime {
         Some(declared) => {
             if !kind.allows_mime(declared) {
-                return Err(format!("{}不支持 MIME 类型 `{declared}`", kind.label()));
+                return Err(format!(
+                    "{} does not support MIME type `{declared}`",
+                    kind.label()
+                ));
             }
             let Some(detected) = detected else {
-                return Err(format!("无法识别{}的内联内容格式", kind.label()));
+                return Err(format!(
+                    "could not detect the inline {} format",
+                    kind.label()
+                ));
             };
             if !detected.mimes().contains(&declared) {
                 return Err(format!(
-                    "声明的 MIME `{declared}` 与实际内容不符（检测到 {}）",
+                    "declared MIME `{declared}` does not match the content (detected {})",
                     detected.detect_name()
                 ));
             }
@@ -326,7 +337,10 @@ fn encode_inline_source(
         }
         None => {
             let Some(detected) = detected else {
-                return Err(format!("无法识别 base64 中的{}格式", kind.label()));
+                return Err(format!(
+                    "could not detect a {} format in the base64 payload",
+                    kind.label()
+                ));
             };
             let Some(mime) = detected
                 .mimes()
@@ -335,7 +349,7 @@ fn encode_inline_source(
                 .find(|mime| kind.allows_mime(mime))
             else {
                 return Err(format!(
-                    "base64 中是 {} 内容，不是受支持的{}",
+                    "base64 contains {} content, which is not a supported {}",
                     detected.detect_name(),
                     kind.label()
                 ));
@@ -345,8 +359,8 @@ fn encode_inline_source(
     };
 
     if mime == "image/svg+xml" {
-        let text =
-            std::str::from_utf8(&bytes).map_err(|_| "SVG 内容不是有效的 UTF-8 文本".to_string())?;
+        let text = std::str::from_utf8(&bytes)
+            .map_err(|_| "SVG content is not valid UTF-8 text".to_string())?;
         let sanitized = sanitize_svg(text, id_prefix, &[])?;
         return Ok(format!(
             "data:image/svg+xml;base64,{}",

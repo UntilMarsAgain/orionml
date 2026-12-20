@@ -453,7 +453,7 @@ impl Renderer<'_, '_> {
                     highlight: None,
                     fold: None,
                     source: None,
-                    source_text: "查看源码",
+                    source_text: "View source",
                     content: code,
                 })
             }
@@ -856,7 +856,7 @@ impl Renderer<'_, '_> {
             return render_named_problem(
                 "markdown",
                 &format!(
-                    "<markdown> 套了超过 {MAX_MARKDOWN_NESTING} 层，已经停在这里（是不是自己套自己？）"
+                    "<markdown> nested more than {MAX_MARKDOWN_NESTING} levels deep; stopping here (is it including itself?)"
                 ),
             );
         }
@@ -881,7 +881,9 @@ impl Renderer<'_, '_> {
             self.record_misused();
             return render_named_problem(
                 "markdown",
-                &format!("嵌套渲染超过 {MAX_RENDER_DEPTH} 层（是不是自己嵌自己？）"),
+                &format!(
+                    "nested rendering exceeds {MAX_RENDER_DEPTH} levels (is something embedding itself?)"
+                ),
             );
         }
         let parser = self.parser.cloned().unwrap_or_default();
