@@ -29,6 +29,8 @@ fn element_validates_tags_attributes_and_empty_content() {
         "::element tag=div bogus=1:\n  bad\n",
         "::element tag=div:\n",
         "::element tag=div scope=row:\n  bad\n",
+        "::element \"aria-x\\\" onclick=\\\"alert(1)\"=v:\n  bad\n",
+        "::element \"data-mdpp-x\\\" onload=\\\"alert(1)\"=v:\n  bad\n",
     ] {
         let html = render(source);
         assert!(

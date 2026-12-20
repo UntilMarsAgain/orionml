@@ -53,5 +53,5 @@
     margin-bottom: 0.6rem;
   }
 
-::disclose class="mdpp-fold {{?@class}}" button-class=mdpp-fold--custom title={{?@title}} default-title=More open={{?@open}} color={{?@color}} name=fold empty-why="empty body: add content to the folded section or remove the block":
+::disclose class="mdpp-fold {{?class}}" button-class=mdpp-fold--custom title={{?title}} default-title=More open={{?open}} color={{?color}} name=fold empty-why="empty body: add content to the folded section or remove the block":
   {{body}}

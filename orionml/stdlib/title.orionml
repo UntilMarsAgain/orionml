@@ -6,10 +6,10 @@
     font-weight: 700;
   }
 
-::if condition-defined={{@text}}:
+::if condition-defined={{text}}:
   [then]
-    ::style class="mdpp-title-block {{?@class}}" text={{?@color}} inline=on:
+    ::style class="mdpp-title-block {{?class}}" text={{?color}} inline=on:
       {{?text}}
   [else]
-    ::style class="mdpp-title-block {{?@class}}" text={{?@color}} inline=on:
+    ::style class="mdpp-title-block {{?class}}" text={{?color}} inline=on:
       {{body}}

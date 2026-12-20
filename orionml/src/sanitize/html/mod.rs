@@ -20,29 +20,89 @@ use markdown::lift_markdown;
 
 /// Sanitizes an HTML fragment. `render_markdown` renders each lifted
 /// `<markdown>` slot and receives the slot body unchanged.
+///
+/// The callback output is sanitized again as well; internal callers that
+/// already render trusted, safe OrionML HTML use
+/// [`sanitize_with_rendered_markdown`] instead so renderer-generated
+/// attributes are preserved.
 pub fn sanitize(source: &str, render_markdown: &dyn Fn(&str) -> String) -> String {
+    sanitize_impl(source, render_markdown, true)
+}
+
+/// Sanitizes raw HTML while trusting the already-rendered markdown slot HTML.
+///
+/// Used by the renderer: raw HTML skeleton markup still goes through the
+/// whitelist, while slot output (heading IDs, table styles, math attributes,
+/// SVG, components, ...) is emitted directly.
+pub(crate) fn sanitize_with_rendered_markdown(
+    source: &str,
+    render_markdown: &dyn Fn(&str) -> String,
+) -> String {
+    sanitize_impl(source, render_markdown, false)
+}
+
+fn sanitize_impl(
+    source: &str,
+    render_markdown: &dyn Fn(&str) -> String,
+    purify_rendered: bool,
+) -> String {
     let (skeleton, slots) = lift_markdown(source);
     let skeleton = purify(&skeleton, true);
+    let expanded = expand_markers(&skeleton, &slots, render_markdown);
+    let out = if purify_rendered {
+        purify(&expanded, false)
+    } else {
+        expanded
+    };
+    add_noopener(&out)
+}
+
+/// Replaces marker elements left by [`lift_markdown`] with rendered slots,
+/// dropping stray marker tags so they can never leak into the result.
+fn expand_markers(
+    skeleton: &str,
+    slots: &[String],
+    render_markdown: &dyn Fn(&str) -> String,
+) -> String {
+    const OPEN_PREFIX: &str = "<mdpp-markdown";
+    const CLOSE_TAG: &str = "</mdpp-markdown>";
 
     let mut expanded = String::with_capacity(skeleton.len() + 64);
-    let mut rest = skeleton.as_str();
-    while let Some(at) = rest.find("<mdpp-markdown ") {
+    let mut rest = skeleton;
+    while let Some(at) = rest.find(OPEN_PREFIX) {
         expanded.push_str(&rest[..at]);
         let tail = &rest[at..];
-        let index = read_marker(tail).and_then(|i| slots.get(i));
-        let Some(body) = index else {
-            expanded.push_str("<mdpp-markdown ");
-            rest = &tail["<mdpp-markdown ".len()..];
+        let after_name = &tail[OPEN_PREFIX.len()..];
+        let boundary = after_name
+            .chars()
+            .next()
+            .is_some_and(|ch| ch.is_whitespace() || matches!(ch, '>' | '/'));
+        if !boundary {
+            expanded.push_str(OPEN_PREFIX);
+            rest = after_name;
             continue;
+        }
+        let Some(open_end) = tail.find('>').map(|i| i + 1) else {
+            expanded.push_str(tail);
+            rest = "";
+            break;
         };
-        expanded.push_str(&render_markdown(body));
-        let end = tail.find('>').map(|i| i + 1).unwrap_or(tail.len());
+        let mut end = open_end;
+        let after_open = &tail[open_end..];
+        if after_open
+            .get(..CLOSE_TAG.len())
+            .is_some_and(|close| close.eq_ignore_ascii_case(CLOSE_TAG))
+        {
+            end += CLOSE_TAG.len();
+        }
+        let body = read_marker(&tail[..open_end]).and_then(|i| slots.get(i));
+        if let Some(body) = body {
+            expanded.push_str(&render_markdown(body));
+        }
         rest = &tail[end..];
     }
     expanded.push_str(rest);
-
-    let cleaned = purify(&expanded, false);
-    add_noopener(&cleaned)
+    expanded.replace(CLOSE_TAG, "")
 }
 
 /// Sanitizes HTML while dropping `<markdown>` slots.
@@ -65,9 +125,9 @@ fn purify(source: &str, allow_marker: bool) -> String {
     builder.clean(source).to_string()
 }
 
-fn read_marker(tail: &str) -> Option<usize> {
-    let rest = tail.strip_prefix("<mdpp-markdown ")?;
-    let rest = rest.strip_prefix("data-i=\"")?;
+fn read_marker(open_tag: &str) -> Option<usize> {
+    let rest = open_tag.strip_prefix("<mdpp-markdown")?;
+    let rest = rest.split_once("data-i=\"")?.1;
     let end = rest.find('"')?;
     rest[..end].parse().ok()
 }
@@ -116,8 +176,10 @@ fn add_noopener(html: &str) -> String {
 
 fn adjust_rel(attrs: &mut Vec<Attribute>) {
     let Some(index) = attrs.iter().position(|attr| &*attr.name.local == "rel") else {
+        // HTML attributes live in the null namespace; using the HTML
+        // namespace here would serialize as a prefixed `unknown_namespace:rel`.
         attrs.push(Attribute {
-            name: QualName::new(None, ns!(html), local_name!("rel")),
+            name: QualName::new(None, ns!(), local_name!("rel")),
             value: "noopener noreferrer".into(),
         });
         return;
@@ -208,10 +270,17 @@ mod tests {
             assert!(html.contains(needle), "missing {needle}: {html}");
         }
         let blank = clean(r#"<a href="https://example.com" target="_blank" rel="nofollow">外</a>"#);
-        assert!(blank.contains("nofollow"), "{blank}");
-        assert!(blank.contains("noopener"), "{blank}");
-        assert!(blank.contains("noreferrer"), "{blank}");
-        assert!(blank.contains("rel=\""), "{blank}");
+        assert!(
+            blank.contains(r#"rel="nofollow noopener noreferrer""#),
+            "{blank}"
+        );
+        assert!(!blank.contains("unknown_namespace"), "{blank}");
+        let added = clean(r#"<a href="https://example.com" target="_blank">外</a>"#);
+        assert!(
+            added.contains(r#"target="_blank" rel="noopener noreferrer""#),
+            "{added}"
+        );
+        assert!(!added.contains("unknown_namespace"), "{added}");
     }
 
     #[test]

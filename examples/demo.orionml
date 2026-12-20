@@ -156,7 +156,7 @@ fn main() {
 
 ::each as=item:
   [__template__]
-    **{{@item.label}}**：{{@item.body}}
+    **{{item.label}}**：{{item.body}}
   [__data__]
     [甲]
       第一项
@@ -165,7 +165,7 @@ fn main() {
 
 ::rows as=cell max=2:
   [__template__]
-    {{@cell.0}} | {{@cell.1}}（共 {{@cell.count}} 格）
+    {{cell.0}} | {{cell.1}}（共 {{cell.count}} 格）
   [__data__]
     甲 | 乙 | 丙
     丁 | 戊

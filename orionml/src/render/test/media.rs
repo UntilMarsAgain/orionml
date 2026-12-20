@@ -17,6 +17,11 @@ fn image_video_and_audio_render_expected_markup() {
 
     let from_body = render_html(&parse("::image alt=图:\n  /x.svg\n"));
     assert!(from_body.contains("src=\"/x.svg\""), "{from_body}");
+    let normalized = render_html(&parse("::image alt=图:\n  /图 片.png\n"));
+    assert!(
+        normalized.contains("src=\"/%E5%9B%BE%20%E7%89%87.png\""),
+        "{normalized}"
+    );
     assert!(!from_body.contains("<figcaption>"), "{from_body}");
     let no_alt = render_html(&parse("::image:\n  /x.png\n"));
     assert!(no_alt.contains("alt=\"\""), "{no_alt}");
@@ -47,7 +52,7 @@ fn image_video_and_audio_render_expected_markup() {
         video.contains("<figcaption>视频说明</figcaption>"),
         "{video}"
     );
-    assert!(!video.contains("</video>"), "{video}");
+    assert!(video.contains("</video>"), "{video}");
 
     let audio = render_html(&parse("::audio caption=声音注释:\n  /a.mp3\n"));
     assert!(
@@ -55,7 +60,7 @@ fn image_video_and_audio_render_expected_markup() {
         "{audio}"
     );
     assert!(
-        audio.contains("<audio src=\"/a.mp3\" controls=\"controls\" preload=\"metadata\">"),
+        audio.contains("<audio src=\"/a.mp3\" controls=\"controls\" preload=\"metadata\"></audio>"),
         "{audio}"
     );
     assert!(

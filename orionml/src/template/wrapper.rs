@@ -60,6 +60,15 @@ const ELEMENT_TAGS: &[&str] = &[
 
 const MINI_STYLE: &str = "font-size: 0.9em; padding: 0.35rem 0.7rem; margin: 0.3em 0; line-height: 1.4; border-radius: 0.2rem;";
 
+fn valid_attribute_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    match chars.next() {
+        Some(ch) if ch.is_ascii_alphabetic() || matches!(ch, '_' | ':') => {}
+        _ => return false,
+    }
+    chars.all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | ':' | '.'))
+}
+
 pub(super) fn expand_element(ctx: &ExpandContext) -> Vec<Fragment> {
     expand_wrapper(ctx, false)
 }
@@ -138,6 +147,11 @@ fn build_wrapper(
                 }
             }
             key if key.starts_with("aria-") || key.starts_with("data-mdpp-") => {
+                if !valid_attribute_name(key) {
+                    return Err(format!(
+                        "`::{name}` parameter `{key}` is not a valid attribute name"
+                    ));
+                }
                 attrs.push((key.to_string(), args::resolve_arg(ctx, arg)?));
             }
             "scope" if !style_mode => {

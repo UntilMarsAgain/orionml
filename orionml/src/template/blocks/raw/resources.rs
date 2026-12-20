@@ -85,6 +85,25 @@ fn substitute_checked(
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(start) = rest.find("{{") {
+        let at = text.len() - rest.len() + start;
+        let escaped = rest[..start]
+            .bytes()
+            .rev()
+            .take_while(|&byte| byte == b'\\')
+            .count()
+            % 2
+            == 1;
+        if escaped {
+            if markdown_depth_before(text, at) > 0 {
+                // Leave escaped braces intact for the markdown scanner.
+                out.push_str(&rest[..start + 2]);
+            } else {
+                out.push_str(&rest[..start - 1]);
+                out.push_str("{{");
+            }
+            rest = &rest[start + 2..];
+            continue;
+        }
         out.push_str(&rest[..start]);
         let after = &rest[start + 2..];
         let Some(end) = after.find("}}") else {
@@ -95,12 +114,14 @@ fn substitute_checked(
             Some(key) => (key.trim(), true),
             None => (raw, false),
         };
-        let key = match key.strip_prefix('@') {
-            Some(key) => key.trim(),
-            None => key,
-        };
         if key.is_empty() {
             return Err("placeholder name cannot be empty".to_string());
+        }
+        if crate::env::RuntimeField::parse(key).is_some() && markdown_depth_before(text, at) > 0 {
+            // Runtime bindings belong to the markdown scanner inside slots.
+            out.push_str(&text[at..at + 2 + end + 2]);
+            rest = &after[end + 2..];
+            continue;
         }
         let value = if key == "body" {
             Some(body.to_string())
@@ -114,13 +135,48 @@ fn substitute_checked(
             return Err(format!("template parameter `{key}` was not provided"));
         };
         if let Some(value) = value {
-            let at = text.len() - rest.len() + start;
             out.push_str(&reindent(&value, line_indent(text, at)));
         }
         rest = &after[end + 2..];
     }
     out.push_str(rest);
     Ok(out)
+}
+
+/// Returns the `<markdown>` nesting depth at byte offset `at`.
+fn markdown_depth_before(text: &str, at: usize) -> usize {
+    let lower = text[..at].to_ascii_lowercase();
+    let mut depth = 0usize;
+    let mut cursor = 0usize;
+    while let Some(relative) = lower[cursor..].find('<') {
+        let start = cursor + relative;
+        let rest = &lower[start + 1..];
+        let (closing, name) = match rest.strip_prefix("/markdown") {
+            Some(after) => (true, after),
+            None => match rest.strip_prefix("markdown") {
+                Some(after) => (false, after),
+                None => {
+                    cursor = start + 1;
+                    continue;
+                }
+            },
+        };
+        let boundary = name
+            .chars()
+            .next()
+            .is_none_or(|ch| ch.is_whitespace() || matches!(ch, '>' | '/'));
+        if boundary {
+            if closing {
+                depth = depth.saturating_sub(1);
+            } else {
+                depth += 1;
+            }
+            cursor = start + 1 + if closing { 8 + 1 } else { 8 };
+            continue;
+        }
+        cursor = start + 1;
+    }
+    depth
 }
 
 fn line_indent(text: &str, at: usize) -> &str {

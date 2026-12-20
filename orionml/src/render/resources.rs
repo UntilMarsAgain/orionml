@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use crate::sanitize::{escape_script_end, sanitize, take_scripts};
+use crate::sanitize::{escape_script_end, sanitize_with_rendered_markdown, take_scripts};
 
 use super::Renderer;
 use super::asset::{
@@ -144,12 +144,11 @@ impl Renderer<'_, '_> {
     }
 
     pub(super) fn sanitize_html_block(&self, source: &str) -> String {
-        sanitize(source, &|body| self.render_markdown_slot(body))
+        sanitize_with_rendered_markdown(source, &|body| self.render_markdown_slot(body))
     }
 
     pub(super) fn render_markdown_slot(&self, body: &str) -> String {
-        let rendered = self.render_nested(body, "markdown");
-        self.sanitize_html_block(&rendered)
+        self.render_nested(body, "markdown")
     }
 
     pub(super) fn render_nested(&self, source: &str, name: &str) -> String {

@@ -201,15 +201,15 @@ fn includeonly_and_noinclude_follow_template_context() {
 #[test]
 fn body_is_late_bound_with_the_caller_lexical_environment() {
     let mut pages = MemoryTemplates::new();
-    pages.insert("card", "{{name}} / {{body}} / {{@name}}");
+    pages.insert("card", "{{name}} / {{body}} / {{name}}");
     pages.insert("inline-card", "Prefix: {{body}}");
     pages.insert(
         "loop-card",
-        "::each:\n  [__template__]\n    {{@item.body}}\n  [__data__]\n    [row]\n      {{body}}\n",
+        "::each:\n  [__template__]\n    {{item.body}}\n  [__data__]\n    [row]\n      {{body}}\n",
     );
     pages.insert(
         "row-card",
-        "::rows:\n  [__template__]\n    {{@row.0}}\n  [__data__]\n    {{body}}\n",
+        "::rows:\n  [__template__]\n    {{row.0}}\n  [__data__]\n    {{body}}\n",
     );
     pages.insert(
         "variant-card",
@@ -241,6 +241,23 @@ fn body_is_late_bound_with_the_caller_lexical_environment() {
         render_html(&parser.parse("::variant-card name=Template:\n  [A]\n    value {{name}}\n"));
     assert!(varied.contains("value Caller"), "{varied}");
     assert!(!varied.contains("value Template"), "{varied}");
+}
+
+#[test]
+fn loop_data_accepts_parameters_resolved_through_placeholder_references() {
+    let mut pages = MemoryTemplates::new();
+    pages.insert(
+        "list",
+        "::each:\n  [__template__]\n    {{item.label}}: {{item.body}}\n  [__data__]\n    {{items}}\n",
+    );
+    let mut parser = Parser::new().with_templates(pages.into_pages());
+    parser
+        .define_variable("sections", "[A]\n  one\n[B]\n  two\n")
+        .unwrap();
+    let html = render_html(&parser.parse("::list items={{sections}}:\n"));
+    assert!(html.contains("A: one"), "{html}");
+    assert!(html.contains("B: two"), "{html}");
+    assert!(!html.contains("mdpp-template--problem"), "{html}");
 }
 
 #[test]

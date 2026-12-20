@@ -15,17 +15,21 @@ pub(super) fn wrap(tag: &str, inner: String) -> String {
     format!("<{tag}>{inner}</{tag}>")
 }
 
+pub(super) use crate::url::{is_safe_link_url as is_safe_url, normalize_url};
+
 /// Renders an ordinary link (including autolinks).
 pub(super) fn render_link(children: &str, target: &str, title: Option<&str>) -> String {
-    let external = is_external(target);
-    let href = escape_attribute(&normalize_url(target));
+    let safe = is_safe_url(target);
+    let external = safe && is_external(target);
     let mut out = String::from("<a");
     if external {
         out.push_str(" class=\"mdpp-external\"");
     }
-    out.push_str(" href=\"");
-    out.push_str(&href);
-    out.push('"');
+    if safe {
+        out.push_str(" href=\"");
+        out.push_str(&escape_attribute(&normalize_url(target)));
+        out.push('"');
+    }
     if let Some(title) = title {
         out.push_str(" title=\"");
         out.push_str(&escape_attribute(title));
@@ -45,8 +49,16 @@ pub(super) fn render_link(children: &str, target: &str, title: Option<&str>) -> 
 
 /// Renders an image.
 pub(super) fn render_image(target: &str, title: Option<&str>, alt: &str) -> String {
-    let src = escape_attribute(&normalize_url(target));
-    let mut out = format!("<img src=\"{src}\" alt=\"{}\"", escape_attribute(alt));
+    let mut out = String::from("<img");
+    if is_safe_url(target) {
+        let src = escape_attribute(&normalize_url(target));
+        out.push_str(" src=\"");
+        out.push_str(&src);
+        out.push('"');
+    }
+    out.push_str(" alt=\"");
+    out.push_str(&escape_attribute(alt));
+    out.push('"');
     if let Some(title) = title {
         out.push_str(" title=\"");
         out.push_str(&escape_attribute(title));
@@ -127,47 +139,3 @@ pub(super) fn escape_attribute(text: &str) -> String {
     html_escape::encode_quoted_attribute(text).into_owned()
 }
 
-/// Percent-encodes non-ASCII characters, spaces and control characters in a
-/// URL, keeping existing `%XX` sequences untouched.
-pub(super) fn normalize_url(url: &str) -> String {
-    const HEX: &[u8; 16] = b"0123456789ABCDEF";
-
-    fn push_percent(out: &mut String, byte: u8) {
-        out.push('%');
-        out.push(HEX[(byte >> 4) as usize] as char);
-        out.push(HEX[(byte & 0x0f) as usize] as char);
-    }
-
-    let bytes = url.as_bytes();
-    let mut out = String::with_capacity(url.len());
-    let mut i = 0usize;
-    while i < bytes.len() {
-        let byte = bytes[i];
-        if byte == b'%'
-            && i + 2 < bytes.len()
-            && bytes[i + 1].is_ascii_hexdigit()
-            && bytes[i + 2].is_ascii_hexdigit()
-        {
-            out.push_str(&url[i..i + 3]);
-            i += 3;
-            continue;
-        }
-        if byte.is_ascii_control() || byte == b' ' {
-            push_percent(&mut out, byte);
-            i += 1;
-            continue;
-        }
-        if byte.is_ascii() {
-            out.push(byte as char);
-            i += 1;
-            continue;
-        }
-        let ch = url[i..].chars().next().expect("valid UTF-8");
-        let mut buffer = [0u8; 4];
-        for encoded in ch.encode_utf8(&mut buffer).as_bytes() {
-            push_percent(&mut out, *encoded);
-        }
-        i += ch.len_utf8();
-    }
-    out
-}

@@ -10,8 +10,7 @@ pub(crate) struct Placeholder {
 }
 
 /// Resolves placeholders present in `scope` inside literal/template text,
-/// keeping unknown placeholders and `{{@...}}` forms literal. `\\{{` becomes
-/// a literal `{{`.
+/// keeping unknown placeholders literal. `\\{{` becomes a literal `{{`.
 pub(crate) fn resolve_placeholders_literal(text: &str, scope: &Scope) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -29,13 +28,13 @@ pub(crate) fn resolve_placeholders_literal(text: &str, scope: &Scope) -> String 
             };
             let used = 2 + end + 2;
             match parse_placeholder_body(&after[..end]) {
-                Ok(placeholder) if !placeholder.name.starts_with('@') => {
+                Ok(placeholder) => {
                     match scope.resolve_name(&placeholder.name, placeholder.optional) {
                         Ok(value) => out.push_str(&value),
                         Err(_) => out.push_str(&rest[..used]),
                     }
                 }
-                _ => out.push_str(&rest[..used]),
+                Err(_) => out.push_str(&rest[..used]),
             }
             rest = &after[end + 2..];
             continue;
@@ -53,10 +52,6 @@ pub(crate) fn parse_placeholder_body(inner: &str) -> Result<Placeholder, String>
     let (optional, rest) = match raw.strip_prefix('?') {
         Some(rest) => (true, rest.trim()),
         None => (false, raw),
-    };
-    let rest = match rest.strip_prefix('@') {
-        Some(rest) => rest.trim(),
-        None => rest,
     };
     if rest.is_empty() {
         return Err("placeholder name cannot be empty".to_string());

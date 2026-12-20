@@ -5,10 +5,10 @@
     color: var(--orionml-dim, #5c636b);
   }
 
-::if condition-equals="{{@type}}" value=inline:
+::if condition-equals="{{type}}" value=inline:
   [then]
-    ::element tag=span inline=on class="mdpp-small {{?@class}}":
+    ::element tag=span inline=on class="mdpp-small {{?class}}":
       {{body}}
   [else]
-    ::element class="mdpp-small {{?@class}}":
+    ::element class="mdpp-small {{?class}}":
       {{body}}

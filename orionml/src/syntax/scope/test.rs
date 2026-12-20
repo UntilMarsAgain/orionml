@@ -194,6 +194,7 @@ fn placeholder_names_reject_empty_and_braces() {
     assert!(parse_placeholder_body("?").is_err());
     assert!(parse_placeholder_body("a{b").is_err());
     assert_eq!(parse_placeholder_body(" a b ").unwrap().name, "a b");
+    assert_eq!(parse_placeholder_body("@name").unwrap().name, "@name");
     assert!(parse_value("x={{a\nb}}", true).is_err());
 }
 

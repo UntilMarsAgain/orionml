@@ -59,19 +59,19 @@
     }
   }
 
-::style tag=div class="mdpp-hatnote {{?@class}}" --mdpp-hatnote-accent={{?@color}} --mdpp-hatnote-bg={{?@bg}}:
+::style tag=div class="mdpp-hatnote {{?class}}" --mdpp-hatnote-accent={{?color}} --mdpp-hatnote-bg={{?bg}}:
   ::element tag=span class=mdpp-hatnote__icon inline=on aria-hidden=true:
-    ::if condition-exist={{@icon}}:
+    ::if condition-exist={{icon}}:
       [then]
         {{?icon}}
       [else]
         ℹ
   ::element tag=div class=mdpp-hatnote__body:
-    ::if condition-exist={{@title}}:
+    ::if condition-exist={{title}}:
       [then]
         ::element tag=p class=mdpp-hatnote__title inline=on:
           {{?title}}
-    ::if condition-exist={{@body}}:
+    ::if condition-exist={{body}}:
       [then]
         {{body}}
       [else]

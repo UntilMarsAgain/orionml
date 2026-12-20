@@ -7,10 +7,10 @@
     color: var(--orionml-dim, #5c636b);
   }
 
-::element tag=blockquote class="mdpp-quote {{?@class}}":
+::element tag=blockquote class="mdpp-quote {{?class}}":
   {{body}}
 
-  ::if condition-defined={{@origin}}:
+  ::if condition-defined={{origin}}:
     [then]
       ::element tag=p class=mdpp-quote__origin inline=on:
         — {{?origin}}

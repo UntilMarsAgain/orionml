@@ -1,2 +1,2 @@
-::callout tone=danger mark=▲ default=Danger name=danger title={{?@title}} color={{?@color}} class={{?@class}} collapsible={{?@collapsible}}:
+::callout tone=danger mark=▲ default=Danger name=danger title={{?title}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
   {{body}}

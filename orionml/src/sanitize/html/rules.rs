@@ -3,6 +3,8 @@
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
+use crate::url::is_safe_html_url;
+
 /// Attributes accepted on every whitelisted element.
 const COMMON: &[&str] = &["class", "title", "lang", "dir"];
 
@@ -182,7 +184,9 @@ pub(super) fn filter_attribute<'a>(
     match attribute {
         "target" => matches!(value, "_blank" | "_self").then_some(Cow::Borrowed(value)),
         "srcset" => safe_srcset(value).then_some(Cow::Borrowed(value)),
-        "cite" | "poster" | "download" => safe_url(value).then_some(Cow::Borrowed(value)),
+        "cite" | "poster" | "download" => {
+            is_safe_html_url(value).then_some(Cow::Borrowed(value))
+        }
         _ => Some(Cow::Borrowed(value)),
     }
 }
@@ -190,32 +194,13 @@ pub(super) fn filter_attribute<'a>(
 fn safe_srcset(value: &str) -> bool {
     value.split(',').all(|candidate| {
         let url = candidate.split_whitespace().next().unwrap_or("");
-        !url.is_empty() && safe_url(url)
+        !url.is_empty() && is_safe_html_url(url)
     })
-}
-
-/// Allows `http`, `https`, `mailto` and protocol-relative/relative URLs.
-///
-/// Whitespace and control characters are removed before checking the scheme
-/// so disguised values like `java\nscript:` are rejected.
-pub(crate) fn safe_url(value: &str) -> bool {
-    let probe: String = value
-        .chars()
-        .filter(|ch| !ch.is_whitespace() && !ch.is_control())
-        .collect();
-    let Some((scheme, _)) = probe.split_once(':') else {
-        return true;
-    };
-    if scheme.contains(['/', '?', '#']) {
-        return true;
-    }
-    let scheme = scheme.to_ascii_lowercase();
-    matches!(scheme.as_str(), "http" | "https" | "mailto")
 }
 
 #[cfg(test)]
 mod tests {
-    use super::safe_url;
+    use crate::url::is_safe_html_url as safe_url;
 
     #[test]
     fn url_scheme_check_strips_disguises() {

@@ -45,20 +45,20 @@
     }
   }
 
-::if condition-defined={{@text}}:
+::if condition-defined={{text}}:
   [then]
-    ::if condition-exist={{@color}}:
+    ::if condition-exist={{color}}:
       [then]
-        ::style tag=auto class="mdpp-banner mdpp-banner--tinted {{?@class}}" color={{@color}} height={{?@height}} rounded={{?@rounded}} mini={{?@mini}}:
+        ::style tag=auto class="mdpp-banner mdpp-banner--tinted {{?class}}" color={{color}} height={{?height}} rounded={{?rounded}} mini={{?mini}}:
           {{?text}}
       [else]
-        ::style tag=auto class="mdpp-banner {{?@class}}" height={{?@height}} rounded={{?@rounded}} mini={{?@mini}}:
+        ::style tag=auto class="mdpp-banner {{?class}}" height={{?height}} rounded={{?rounded}} mini={{?mini}}:
           {{?text}}
   [else]
-    ::if condition-exist={{@color}}:
+    ::if condition-exist={{color}}:
       [then]
-        ::style tag=auto class="mdpp-banner mdpp-banner--tinted {{?@class}}" color={{@color}} height={{?@height}} rounded={{?@rounded}} mini={{?@mini}}:
+        ::style tag=auto class="mdpp-banner mdpp-banner--tinted {{?class}}" color={{color}} height={{?height}} rounded={{?rounded}} mini={{?mini}}:
           {{body}}
       [else]
-        ::style tag=auto class="mdpp-banner {{?@class}}" height={{?@height}} rounded={{?@rounded}} mini={{?@mini}}:
+        ::style tag=auto class="mdpp-banner {{?class}}" height={{?height}} rounded={{?rounded}} mini={{?mini}}:
           {{body}}

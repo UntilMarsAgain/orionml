@@ -36,6 +36,37 @@ mod table;
 mod test;
 mod util;
 
+/// Whether the given source lines currently end with an open paragraph
+/// (the only place where Markdown lazy continuation lines are allowed).
+pub(super) fn lines_end_with_open_paragraph(
+    lines: &[(String, bool)],
+    placeholders: bool,
+    scope: &Scope,
+) -> bool {
+    if lines
+        .last()
+        .is_none_or(|(text, _)| text.trim().is_empty())
+    {
+        return false;
+    }
+    let source = join_lines(lines);
+    let fragments = parse_blocks(&source, placeholders, scope);
+    fragments.last().is_some_and(fragment_ends_with_paragraph)
+}
+
+fn fragment_ends_with_paragraph(fragment: &Fragment) -> bool {
+    match &fragment.node {
+        Node::UnexpandedBlock {
+            kind: BlockKind::Natural,
+            ..
+        } => true,
+        Node::BlockQuote | Node::List { .. } | Node::ListItem => {
+            fragment.children.last().is_some_and(fragment_ends_with_paragraph)
+        }
+        _ => false,
+    }
+}
+
 /// Parses block-level source text into block fragments.
 pub(super) fn parse_blocks(content: &str, placeholders: bool, scope: &Scope) -> Vec<Fragment> {
     let lines = split_lines(content);
@@ -224,8 +255,11 @@ impl Parser<'_, '_> {
                 break;
             }
             // Lazy continuation: a non-blank line that does not start a new
-            // block remains part of the quote's paragraph.
-            if j > start && !starts_block_like(line.text, self.placeholders) {
+            // block may continue the quote's open paragraph.
+            if j > start
+                && !starts_block_like(line.text, self.placeholders)
+                && lines_end_with_open_paragraph(&inner, self.placeholders, self.scope)
+            {
                 inner.push((line.text.to_string(), line.has_newline()));
                 j += 1;
                 continue;

@@ -10,6 +10,7 @@ mod script;
 mod svg;
 
 pub use css::sanitize_css;
+pub(crate) use html::sanitize_with_rendered_markdown;
 pub use html::{sanitize, sanitize_without_markdown};
 pub use script::{escape_script_end, take_scripts};
 pub use svg::sanitize_svg;

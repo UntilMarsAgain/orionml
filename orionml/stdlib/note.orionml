@@ -1,2 +1,2 @@
-::callout tone=note mark=ℹ default=Note name=note title={{?@title}} color={{?@color}} class={{?@class}} collapsible={{?@collapsible}}:
+::callout tone=note mark=ℹ default=Note name=note title={{?title}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
   {{body}}

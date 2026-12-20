@@ -5,7 +5,8 @@ use indextree::NodeId;
 use crate::syntax::ast::Node;
 
 use super::Renderer;
-use super::format::{escape_attribute, normalize_url, slugify};
+use super::elements::valid_attribute_name;
+use super::format::{escape_attribute, is_safe_url, normalize_url, slugify};
 use super::link::ResolvedLink;
 
 impl Renderer<'_, '_> {
@@ -133,7 +134,7 @@ impl Renderer<'_, '_> {
                 for (key, value) in attributes {
                     if key == "class" {
                         classes.extend(value.split_whitespace().map(str::to_string));
-                    } else {
+                    } else if valid_attribute_name(&key) && !key.eq_ignore_ascii_case("href") {
                         extra.push((key, value));
                     }
                 }
@@ -142,9 +143,12 @@ impl Renderer<'_, '_> {
                 out.push_str(&escape_attribute(&classes.join(" ")));
                 out.push_str("\" data-mdpp-doc=\"");
                 out.push_str(&escape_attribute(target));
-                out.push_str("\" href=\"");
-                out.push_str(&escape_attribute(&normalize_url(&url)));
                 out.push('"');
+                if is_safe_url(&url) {
+                    out.push_str(" href=\"");
+                    out.push_str(&escape_attribute(&normalize_url(&url)));
+                    out.push('"');
+                }
                 for (key, value) in extra {
                     out.push(' ');
                     out.push_str(&key);

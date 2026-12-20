@@ -83,6 +83,31 @@ fn images_render_src_alt_and_title() {
 }
 
 #[test]
+fn unsafe_link_and_image_schemes_are_not_emitted() {
+    assert_eq!(
+        render("[x](javascript:alert(1))"),
+        "<p><a>x</a></p>\n"
+    );
+    assert_eq!(
+        render("[x](data:text/html,x)"),
+        "<p><a>x</a></p>\n"
+    );
+    assert_eq!(
+        render("[x](vbscript:msgbox(1))"),
+        "<p><a>x</a></p>\n"
+    );
+    assert_eq!(
+        render("![a](javascript:alert(1))"),
+        "<p><img alt=\"a\"></p>\n"
+    );
+    let autolink = render("<javascript:alert(2)>");
+    assert!(!autolink.contains("href="), "{autolink}");
+    assert!(autolink.contains("javascript:alert(2)"), "{autolink}");
+    let obfuscated = render("[x](java\tscript:alert(1))");
+    assert!(!obfuscated.contains("href="), "{obfuscated}");
+}
+
+#[test]
 fn wikilinks_render_in_the_missing_form_without_a_resolver() {
     assert_eq!(
         render("[[目标|显示]]"),

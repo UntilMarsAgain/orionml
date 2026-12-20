@@ -47,12 +47,7 @@ pub(super) fn expand_image(ctx: &ExpandContext) -> Vec<Fragment> {
         if !style.is_empty() {
             img_attrs.push(("style", style));
         }
-        let mut children = vec![
-            element("img", img_attrs, true, Vec::new()),
-            Fragment::leaf(crate::syntax::ast::Node::Text {
-                content: "\n".to_string(),
-            }),
-        ];
+        let mut children = vec![element("img", img_attrs, true, Vec::new())];
         if let Some(caption) = caption {
             children.push(element(
                 "figcaption",
@@ -104,12 +99,7 @@ fn expand_media(ctx: &ExpandContext, kind: &str) -> Vec<Fragment> {
         if !style.is_empty() {
             media_attrs.push(("style", style));
         }
-        let mut children = vec![
-            element(kind, media_attrs, true, Vec::new()),
-            Fragment::leaf(crate::syntax::ast::Node::Text {
-                content: "\n".to_string(),
-            }),
-        ];
+        let mut children = vec![element(kind, media_attrs, true, Vec::new())];
         if let Some(caption) = caption {
             children.push(element(
                 "figcaption",

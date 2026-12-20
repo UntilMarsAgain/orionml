@@ -41,6 +41,7 @@ pub mod sanitize;
 pub mod source;
 pub mod syntax;
 pub mod template;
+mod url;
 
 pub use crate::env::{BuildMode, EnvSnapshot};
 pub use crate::parser::Parser;

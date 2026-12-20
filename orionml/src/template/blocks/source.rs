@@ -158,13 +158,13 @@ pub(super) fn resolve_media_source(
             kind.label()
         ));
     }
-    if !safe_url(trimmed) {
+    if !crate::url::is_safe_http_url(trimmed) {
         return Err(format!(
             "{} URL uses a disallowed scheme (only relative paths, http://, and https:// are allowed)",
             kind.label()
         ));
     }
-    Ok(trimmed.to_string())
+    Ok(crate::url::normalize_url(trimmed))
 }
 
 fn normalize_mime(value: &str) -> Result<String, String> {
@@ -185,22 +185,3 @@ fn normalize_mime(value: &str) -> Result<String, String> {
     Ok(mime)
 }
 
-fn safe_url(value: &str) -> bool {
-    let probe: String = value
-        .chars()
-        .filter(|ch| !ch.is_whitespace() && !ch.is_control())
-        .collect();
-    if probe
-        .get(..5)
-        .is_some_and(|head| head.eq_ignore_ascii_case("data:"))
-    {
-        return false;
-    }
-    let Some((scheme, _)) = probe.split_once(':') else {
-        return true;
-    };
-    if scheme.contains(['/', '?', '#']) {
-        return true;
-    }
-    matches!(scheme.to_ascii_lowercase().as_str(), "http" | "https")
-}

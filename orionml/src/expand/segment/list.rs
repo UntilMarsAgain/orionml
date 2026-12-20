@@ -1,7 +1,7 @@
 //! List marker recognition and nested list parsing.
 
 use super::util::{join_lines, leading_indent_columns, starts_block_like, strip_columns};
-use super::{Parser, parse_blocks};
+use super::{Parser, lines_end_with_open_paragraph, parse_blocks};
 use crate::syntax::ast::{Fragment, Node};
 
 pub(super) struct ListMarker {
@@ -138,7 +138,9 @@ pub(super) fn parse_list(parser: &Parser<'_, '_>, start: usize) -> (Fragment, us
                 break;
             }
 
-            if !starts_block_like(line.text, parser.placeholders) {
+            if !starts_block_like(line.text, parser.placeholders)
+                && lines_end_with_open_paragraph(&item_lines, parser.placeholders, parser.scope)
+            {
                 // Lazy paragraph continuation inside the item.
                 item_lines.push((line.text.to_string(), line.has_newline()));
                 k += 1;

@@ -13,7 +13,7 @@
   }
 
 ::style tag=div class="demo-card {{?class}}":
-  ::if condition-exist={{@title}}:
+  ::if condition-exist={{title}}:
     [then]
       ::element tag=p class=demo-card__title inline=on:
         **{{?title}}**

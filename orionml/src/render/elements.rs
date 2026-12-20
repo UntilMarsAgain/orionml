@@ -16,6 +16,9 @@ pub(super) fn render_element(
 ) -> String {
     let mut attr_text = String::new();
     for (key, value) in attrs {
+        if !valid_attribute_name(key) {
+            continue;
+        }
         attr_text.push(' ');
         attr_text.push_str(key);
         attr_text.push_str("=\"");
@@ -60,6 +63,19 @@ pub(super) fn render_element(
         let inner = renderer.render_children(id, false);
         format!("<{tag}{attr_text}>\n{inner}</{tag}>\n")
     }
+}
+
+/// Whether `name` is a structurally safe HTML attribute name.
+///
+/// Attribute names cannot be escaped inside the generated tag, so names from
+/// user-supplied `aria-*` / `data-mdpp-*` parameters must be validated.
+pub(super) fn valid_attribute_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    match chars.next() {
+        Some(ch) if ch.is_ascii_alphabetic() || matches!(ch, '_' | ':') => {}
+        _ => return false,
+    }
+    chars.all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | ':' | '.'))
 }
 
 /// Renders children of an inline element: a single paragraph is unwrapped
@@ -142,8 +158,7 @@ fn is_block_tag(tag: &str) -> bool {
     )
 }
 
-/// HTML void elements render without a closing tag. `video` and `audio` are
-/// included because the media blocks serialize them as empty start tags.
+/// HTML void elements render without a closing tag.
 fn is_void_tag(tag: &str) -> bool {
     matches!(
         tag,
@@ -161,7 +176,5 @@ fn is_void_tag(tag: &str) -> bool {
             | "source"
             | "track"
             | "wbr"
-            | "video"
-            | "audio"
     )
 }

@@ -59,39 +59,39 @@
     }
   }
 
-::if condition-equals={{@align}} value=center:
+::if condition-equals={{align}} value=center:
   [then]
-    ::element tag=aside class="mdpp-aside mdpp-aside--center {{?@class}}":
-      ::if condition-exist={{@title}}:
+    ::element tag=aside class="mdpp-aside mdpp-aside--center {{?class}}":
+      ::if condition-exist={{title}}:
         [then]
           ::element tag=p class=mdpp-aside__title inline=on:
             {{?title}}
       {{body}}
   [else]
-    ::if condition-equals={{@align}} value=left:
+    ::if condition-equals={{align}} value=left:
       [then]
-        ::element tag=aside class="mdpp-aside mdpp-aside--left {{?@class}}":
-          ::if condition-exist={{@title}}:
+        ::element tag=aside class="mdpp-aside mdpp-aside--left {{?class}}":
+          ::if condition-exist={{title}}:
             [then]
               ::element tag=p class=mdpp-aside__title inline=on:
                 {{?title}}
           {{body}}
       [else]
-        ::if condition-defined={{@align}}:
+        ::if condition-defined={{align}}:
           [then]
-            ::if condition-equals={{@align}} value=right:
+            ::if condition-equals={{align}} value=right:
               [then]
-                ::element tag=aside class="mdpp-aside {{?@class}}":
-                  ::if condition-exist={{@title}}:
+                ::element tag=aside class="mdpp-aside {{?class}}":
+                  ::if condition-exist={{title}}:
                     [then]
                       ::element tag=p class=mdpp-aside__title inline=on:
                         {{?title}}
                   {{body}}
               [else]
-                ::problem name=aside why="align= only accepts right / center / left; got {{?@align}}":
+                ::problem name=aside why="align= only accepts right / center / left; got {{?align}}":
           [else]
-            ::element tag=aside class="mdpp-aside {{?@class}}":
-              ::if condition-exist={{@title}}:
+            ::element tag=aside class="mdpp-aside {{?class}}":
+              ::if condition-exist={{title}}:
                 [then]
                   ::element tag=p class=mdpp-aside__title inline=on:
                     {{?title}}

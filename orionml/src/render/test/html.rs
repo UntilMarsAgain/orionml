@@ -86,7 +86,7 @@ fn html_markdown_slots_share_resources_outline_and_limits() {
         "  </section>\n",
     )));
     assert!(
-        rendered.html.contains("<h2>槽位标题</h2>"),
+        rendered.html.contains("<h2 id=\"槽位标题\">槽位标题</h2>"),
         "{}",
         rendered.html
     );
@@ -124,6 +124,7 @@ fn html_markdown_slots_share_resources_outline_and_limits() {
             indent(&format!("<markdown>\n{source}</markdown>\n"))
         );
     }
+
     let mut parser = crate::parser::Parser::new();
     parser.max_depth = 4;
     let tree = parser.parse(&source);
@@ -136,4 +137,61 @@ fn html_markdown_slots_share_resources_outline_and_limits() {
     );
     assert!(rendered.html.contains("stopping here"), "{}", rendered.html);
     assert!(rendered.problems.misused >= 1, "{:?}", rendered.problems);
+}
+
+#[test]
+fn html_markdown_slots_preserve_rendered_attributes_and_components() {
+    let rendered = render_report(&parse(concat!(
+        "::html:\n",
+        "  <markdown>\n",
+        "  ## Slot\n\n",
+        "  | a | b |\n",
+        "  | :- | -: |\n",
+        "  | x | y |\n\n",
+        "  $x^2$\n\n",
+        "  ::ignore-heading:\n",
+        "    ## Hidden\n\n",
+        "  ::svg mode=inline:\n",
+        "    <svg viewBox=\"0 0 10 10\"><path d=\"M0 0\"/></svg>\n",
+        "  </markdown>\n",
+    )));
+    for needle in [
+        "<h2 id=\"slot\">Slot</h2>",
+        "<th style=\"text-align:left\">a</th>",
+        "<th style=\"text-align:right\">b</th>",
+        "data-mdpp-tex=\"x^2\"",
+        "data-mdpp-no-outline",
+        "<svg",
+        "<path",
+    ] {
+        assert!(rendered.html.contains(needle), "missing {needle}: {}", rendered.html);
+    }
+    assert_eq!(rendered.outline.len(), 1, "{:?}", rendered.outline);
+    assert_eq!(rendered.outline[0].text, "Slot");
+}
+
+#[test]
+fn html_markdown_slots_support_runtime_and_escaped_placeholders() {
+    let rendered = render_report(&parse(concat!(
+        "::html:\n",
+        "  <markdown>\n",
+        "  {{runtime.locale}}\n\n",
+        "  \\{{missing}}\n",
+        "  </markdown>\n",
+    )));
+    assert!(
+        rendered
+            .html
+            .contains("<span data-orionml-runtime=\"locale\"></span>"),
+        "{}",
+        rendered.html
+    );
+    assert!(rendered.html.contains("{{missing}}"), "{}", rendered.html);
+    assert!(!rendered.html.contains("\\{{missing}}"), "{}", rendered.html);
+    assert_eq!(rendered.problems.misused, 0, "{:?}", rendered.problems);
+    assert_eq!(rendered.problems.unknown, 0, "{:?}", rendered.problems);
+
+    let plain = render_report(&parse("::html:\n  <p>\\{{literal}}</p>\n"));
+    assert!(plain.html.contains("{{literal}}"), "{}", plain.html);
+    assert_eq!(plain.problems.misused, 0, "{:?}", plain.problems);
 }

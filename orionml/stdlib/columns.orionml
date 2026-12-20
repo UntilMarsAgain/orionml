@@ -22,16 +22,16 @@
     margin-bottom: 0.4em;
   }
 
-::element class="mdpp-columns {{?@class}}":
+::element class="mdpp-columns {{?class}}":
   ::each name=columns required empty-why="empty columns: each section must start with [label]":
     [__template__]
       ::element class=mdpp-columns__col:
-        ::if condition-no={{?@labels}}:
+        ::if condition-no={{?labels}}:
           [then]
           [else]
             ::element class=mdpp-columns__head inline=on:
               ::text:
-                {{@item.label}}
-        {{@item.body}}
+                {{item.label}}
+        {{item.body}}
     [__data__]
       {{body}}

@@ -7,5 +7,5 @@
     white-space: pre-line;
   }
 
-::element class="mdpp-signature {{?@class}}":
+::element class="mdpp-signature {{?class}}":
   {{body}}

@@ -100,6 +100,33 @@ fn horizontal_rules_render_as_hr() {
 }
 
 #[test]
+fn lazy_continuation_stops_outside_open_paragraphs() {
+    assert_eq!(
+        render("> a\n>\noutside\n"),
+        "<blockquote>\n<p>a</p>\n</blockquote>\n<p>outside</p>\n"
+    );
+    assert_eq!(
+        render("> # heading\noutside\n"),
+        "<blockquote>\n<h1 id=\"heading\">heading</h1>\n</blockquote>\n<p>outside</p>\n"
+    );
+    assert_eq!(
+        render("> ```\n> code\n> ```\noutside\n"),
+        "<blockquote>\n<pre><code>code\n</code></pre>\n</blockquote>\n<p>outside</p>\n"
+    );
+    assert_eq!(
+        render("> | a |\n> | - |\noutside\n"),
+        "<blockquote>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n</table>\n</blockquote>\n<p>outside</p>\n"
+    );
+    let list = render("- # heading\noutside\n");
+    assert!(list.contains("</ul>\n<p>outside</p>\n"), "{list}");
+    let code_list = render("- ```\n  code\n  ```\noutside\n");
+    assert!(
+        code_list.contains("</ul>\n<p>outside</p>\n"),
+        "{code_list}"
+    );
+}
+
+#[test]
 fn blockquotes_parse_recursively_and_support_lazy_continuation() {
     assert_eq!(
         render("> 引用\n> 续行\n>\n> 第二段\n"),

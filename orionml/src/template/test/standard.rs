@@ -19,6 +19,17 @@ fn callout_family_and_fold_render_expected_shapes() {
     );
     assert!(fold.contains("mdpp-callout__mark"), "{fold}");
 
+    let direct_callout = render("::callout tone=info:\n  content\n");
+    assert!(
+        direct_callout.contains("mdpp-callout mdpp-callout--info"),
+        "{direct_callout}"
+    );
+    assert!(
+        !direct_callout.contains("mdpp-template--problem"),
+        "{direct_callout}"
+    );
+    assert!(direct_callout.contains("<p>content</p>"), "{direct_callout}");
+
     let tip = render("::tip:\n  t\n");
     assert!(tip.contains("mdpp-callout--tip"), "{tip}");
     let warning = render("::warning:\n  w\n");

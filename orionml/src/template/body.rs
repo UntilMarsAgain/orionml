@@ -58,8 +58,25 @@ pub(super) fn resolve_source_placeholder(
     let placeholder = parse_placeholder_body(inner).ok()?;
     match ctx.env.scope.lookup(&placeholder.name) {
         Some(Value::Source { content, env }) => Some(Ok((content, env))),
-        Some(Value::Text(content)) => Some(Ok((content, Arc::clone(ctx.env)))),
-        Some(_) => None,
+        Some(Value::Ref {
+            name,
+            optional,
+            scope,
+        }) => {
+            let env = scope
+                .map(|scope| ExpansionEnv::new(scope, true))
+                .unwrap_or_else(|| Arc::clone(ctx.env));
+            Some(
+                env.scope
+                    .resolve_name(&name, optional)
+                    .map(|content| (content, env)),
+            )
+        }
+        Some(value) => Some(
+            value
+                .resolve(&ctx.env.scope)
+                .map(|content| (content, Arc::clone(ctx.env))),
+        ),
         None if placeholder.optional => Some(Ok((String::new(), Arc::clone(ctx.env)))),
         None => Some(Err(format!(
             "undefined template variable `{}`",

@@ -4,9 +4,9 @@
     margin-left: calc(var(--orionml-indent, 0) * 1.6em);
   }
 
-::if condition-empty={{@indent}}:
+::if condition-empty={{indent}}:
   [then]
     ::problem name=indent why="indent= is required: write ::indent indent=2":
   [else]
-    ::style class="mdpp-indent {{?@class}}" indent={{@indent}} name=indent:
+    ::style class="mdpp-indent {{?class}}" indent={{indent}} name=indent:
       {{body}}

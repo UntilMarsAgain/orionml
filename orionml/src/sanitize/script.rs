@@ -41,24 +41,7 @@ pub fn take_scripts(html: &str) -> (String, String) {
     .one(html.as_bytes());
 
     let mut scripts = String::new();
-    let mut stack = vec![dom.document.clone()];
-    while let Some(node) = stack.pop() {
-        let mut children = node.children.borrow_mut();
-        children.retain(|child| {
-            let is_script = matches!(
-                &child.data,
-                NodeData::Element { name, .. } if &*name.local == "script"
-            );
-            if is_script {
-                scripts.push_str(&text_content(child));
-                scripts.push('\n');
-            }
-            !is_script
-        });
-        for child in children.iter().rev() {
-            stack.push(child.clone());
-        }
-    }
+    take_scripts_from_node(&dom.document, &mut scripts);
 
     let mut bytes = Vec::new();
     serialize(
@@ -72,6 +55,33 @@ pub fn take_scripts(html: &str) -> (String, String) {
     .expect("serializing to memory cannot fail");
     let remaining = String::from_utf8(bytes).expect("html5ever output is UTF-8");
     (remaining, scripts)
+}
+
+/// Walks the DOM in document order, removing every `<script>` element and
+/// appending its text to `scripts`.
+fn take_scripts_from_node(node: &Handle, scripts: &mut String) {
+    let mut index = 0usize;
+    loop {
+        let child = {
+            let children = node.children.borrow();
+            if index >= children.len() {
+                break;
+            }
+            children[index].clone()
+        };
+        let is_script = matches!(
+            &child.data,
+            NodeData::Element { name, .. } if &*name.local == "script"
+        );
+        if is_script {
+            scripts.push_str(&text_content(&child));
+            scripts.push('\n');
+            node.children.borrow_mut().remove(index);
+        } else {
+            take_scripts_from_node(&child, scripts);
+            index += 1;
+        }
+    }
 }
 
 fn text_content(root: &Handle) -> String {
@@ -112,5 +122,15 @@ mod tests {
         assert!(html.contains("<scripture>y</scripture>"), "{html}");
         assert_eq!(js, "a()\n");
         assert_eq!(take_scripts("<!-- <script>x</script> -->").1, "");
+    }
+
+    #[test]
+    fn extracts_nested_scripts_in_document_order() {
+        let (html, js) = take_scripts(
+            "<script>a()</script><div><script>b()</script></div><script>c()</script>",
+        );
+        assert_eq!(js, "a()\nb()\nc()\n");
+        assert!(!html.contains("<script"), "{html}");
+        assert!(html.contains("<div></div>"), "{html}");
     }
 }

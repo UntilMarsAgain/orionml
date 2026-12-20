@@ -30,7 +30,7 @@ pub(crate) fn expand_code(ctx: &ExpandContext) -> Vec<Fragment> {
             Some("") => {
                 return Err("source= needs a source URL, or remove the parameter".to_string());
             }
-            Some(value) if !safe_source(value) => {
+            Some(value) if !crate::url::is_safe_link_url(value) => {
                 return Err(
                     "source= uses a disallowed URL scheme (javascript / data / vbscript are rejected)"
                         .to_string(),
@@ -95,16 +95,6 @@ pub(crate) fn expand_code(ctx: &ExpandContext) -> Vec<Fragment> {
     result.unwrap_or_else(|message| error(ctx, header, message, &body))
 }
 
-fn safe_source(value: &str) -> bool {
-    let probe: String = value
-        .chars()
-        .filter(|ch| !ch.is_control() && !ch.is_whitespace())
-        .collect();
-    let lower = probe.to_ascii_lowercase();
-    !["javascript:", "data:", "vbscript:"]
-        .iter()
-        .any(|prefix| lower.starts_with(prefix))
-}
 
 fn normalize_highlight(value: &str, start: usize, line_count: usize) -> Result<String, String> {
     if value.is_empty() {

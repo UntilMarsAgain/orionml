@@ -21,7 +21,7 @@
 - Added block/inline template shape alignment and template-page resource deduplication.
 - Added CLI `--template-dir` loading for custom template pages and a template-page example.
 - Added `::includeonly` / `::noinclude` context blocks and made template `{{body}}` a late-bound source value carrying the caller environment.
-- Unified all template placeholders (`{{name}}`, `{{?name}}`, `{{@name}}`, `{{?@name}}`) to late lexical binding.
+- Unified all template placeholders (`{{name}}` and `{{?name}}`) to late lexical binding, and migrated the legacy `@`-prefixed placeholder syntax.
 - Added `--full` CDN mounting for KaTeX, Mermaid and highlight.js based on rendered features.
 - Synced default `orionml.css`/`orionml.js` with deferred assets, explicit themes, code line numbers/highlights and optional Mermaid/KaTeX/highlight.js integration.
 - Added structured diagnostics with unknown/problem classes, template names, parameter echo and explicit template-recursion diagnostics; added `::template:name` block names.
