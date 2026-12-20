@@ -109,6 +109,48 @@ fn linked_asset_mode_emits_links_and_assets() {
 }
 
 #[test]
+fn identical_css_and_js_content_are_separate_assets() {
+    let source = concat!(
+        "::tabs:\n",
+        "  [A]\n",
+        "    ::css:\n",
+        "      /* same */\n",
+        "    ::js:\n",
+        "      /* same */\n",
+        "    a\n",
+        "  [B]\n",
+        "    b\n",
+    );
+    let rendered = render_report(&parse(source));
+    assert_eq!(rendered.assets.len(), 2, "{:?}", rendered.assets);
+    assert_eq!(rendered.assets[0].kind, AssetKind::Css);
+    assert_eq!(rendered.assets[1].kind, AssetKind::Js);
+    assert!(
+        rendered.html.contains("data-mdpp-asset=\"css\""),
+        "{:?}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains("data-mdpp-asset=\"js\""),
+        "{:?}",
+        rendered.html
+    );
+
+    let context = RenderContext::new().with_asset_prefix("assets");
+    let linked = render_with(&parse(source), &context);
+    assert_eq!(linked.assets.len(), 2, "{:?}", linked.assets);
+    assert_eq!(linked.assets[0].kind, AssetKind::Css);
+    assert_eq!(linked.assets[1].kind, AssetKind::Js);
+    assert!(linked.assets[0].file_name().ends_with(".css"));
+    assert!(linked.assets[1].file_name().ends_with(".js"));
+    assert!(
+        linked.html.contains("data-mdpp-href=\"assets/mdpp-"),
+        "{:?}",
+        linked.html
+    );
+}
+
+#[test]
 fn variant_scopes_emit_deferred_css_and_js_placeholders() {
     let rendered = render_report(&parse(concat!(
         "::tabs:\n",

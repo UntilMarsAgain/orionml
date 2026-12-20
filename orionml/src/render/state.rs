@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use super::Features;
 use super::Problems;
 use super::asset::Asset;
+use super::asset::AssetKind;
 use super::asset::AssetMode;
 
 /// Shared per-render state. Nested renders reuse the same state so their
@@ -16,7 +17,7 @@ pub(super) struct RenderState {
     pub(super) styles: Vec<String>,
     pub(super) scripts: Vec<String>,
     pub(super) assets: Vec<Asset>,
-    pub(super) asset_hashes: HashSet<String>,
+    pub(super) asset_hashes: HashSet<(AssetKind, String)>,
     pub(super) asset_mode: AssetMode,
     pub(super) features: Features,
     pub(super) problems: Problems,

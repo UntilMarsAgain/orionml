@@ -18,7 +18,7 @@ impl Renderer<'_, '_> {
     fn register_asset(&self, kind: AssetKind, content: &str) -> (String, Option<String>, bool) {
         let hash = content_hash(content);
         let mut state = self.state.borrow_mut();
-        let inserted = state.asset_hashes.insert(hash.clone());
+        let inserted = state.asset_hashes.insert((kind, hash.clone()));
         let href = match &state.asset_mode {
             AssetMode::Inline => None,
             AssetMode::Linked { prefix } => Some(asset_link(prefix, kind, &hash)),

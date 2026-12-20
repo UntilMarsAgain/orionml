@@ -3,7 +3,7 @@
 use super::format::{escape_attribute, escape_text};
 
 /// The kind of a page resource.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AssetKind {
     /// Stylesheet content.
     Css,
