@@ -1,0 +1,213 @@
+//! Resource collection, HTML block rendering and nested rendering.
+
+use std::rc::Rc;
+
+use crate::sanitize::{escape_script_end, sanitize, take_scripts};
+
+use super::Renderer;
+use super::asset::{
+    Asset, AssetKind, AssetMode, AssetPolicy, AssetUse, DeferredAsset, asset_link, content_hash,
+    inline_script_tag, linked_script_tag,
+};
+use super::format::render_named_problem;
+
+const MAX_RENDER_DEPTH: usize = 16;
+const MAX_MARKDOWN_NESTING: usize = 8;
+
+impl Renderer<'_, '_> {
+    fn register_asset(&self, kind: AssetKind, content: &str) -> (String, Option<String>, bool) {
+        let hash = content_hash(content);
+        let mut state = self.state.borrow_mut();
+        let inserted = state.asset_hashes.insert(hash.clone());
+        let href = match &state.asset_mode {
+            AssetMode::Inline => None,
+            AssetMode::Linked { prefix } => Some(asset_link(prefix, kind, &hash)),
+        };
+        if inserted {
+            state.assets.push(Asset {
+                kind,
+                hash: hash.clone(),
+                content: content.to_string(),
+            });
+        }
+        (hash, href, inserted)
+    }
+
+    fn emit_asset(&self, kind: AssetKind, content: String, policy: AssetPolicy) -> AssetUse {
+        let scope = self.state.borrow().variant_scope.clone();
+        if let Some(scope) = scope {
+            let (hash, href, _) = self.register_asset(kind, &content);
+            let key = format!(
+                "{}:{}:{}:{}",
+                scope.group,
+                scope.value,
+                kind.extension(),
+                hash
+            );
+            return AssetUse::Deferred(DeferredAsset::new(
+                scope.group,
+                scope.value,
+                kind,
+                key,
+                href,
+                content,
+                policy,
+            ));
+        }
+        let (_, href, inserted) = self.register_asset(kind, &content);
+        if !inserted {
+            return AssetUse::Duplicate;
+        }
+        match href {
+            Some(url) => AssetUse::Linked(url),
+            None => AssetUse::Inline(content),
+        }
+    }
+
+    fn register_style(&self, content: String) {
+        if content.trim().is_empty() {
+            return;
+        }
+        let mut state = self.state.borrow_mut();
+        if !state.styles.contains(&content) {
+            state.styles.push(content);
+        }
+    }
+
+    fn register_script_tag(&self, tag: String) {
+        if tag.trim().is_empty() {
+            return;
+        }
+        let mut state = self.state.borrow_mut();
+        if !state.scripts.contains(&tag) {
+            state.scripts.push(tag);
+        }
+    }
+
+    pub(super) fn render_css_resource(&self, content: &str) -> String {
+        if self.state.borrow().variant_scope.is_some() {
+            match self.emit_asset(
+                AssetKind::Css,
+                content.to_string(),
+                AssetPolicy::EveryActivation,
+            ) {
+                AssetUse::Deferred(asset) => format!("{}\n", asset.html()),
+                _ => String::new(),
+            }
+        } else {
+            self.register_style(content.to_string());
+            String::new()
+        }
+    }
+
+    pub(super) fn render_js_resource(&self, content: &str, once: bool) -> String {
+        let escaped = escape_script_end(content);
+        let policy = if once {
+            AssetPolicy::Once
+        } else {
+            AssetPolicy::EveryActivation
+        };
+        match self.emit_asset(AssetKind::Js, escaped, policy) {
+            AssetUse::Inline(content) => {
+                self.register_script_tag(inline_script_tag(&content));
+                String::new()
+            }
+            AssetUse::Linked(url) => {
+                self.register_script_tag(linked_script_tag(&url));
+                String::new()
+            }
+            AssetUse::Deferred(asset) => format!("{}\n", asset.html()),
+            AssetUse::Duplicate => String::new(),
+        }
+    }
+
+    pub(super) fn render_html_block_node(&self, content: &str, js: bool, once: bool) -> String {
+        if js {
+            let (remaining, scripts) = take_scripts(content);
+            let mut out = String::new();
+            if !scripts.is_empty() {
+                out.push_str(&self.render_js_resource(&scripts, once));
+            }
+            if !remaining.is_empty() {
+                out.push_str(&remaining);
+                if !remaining.ends_with('\n') {
+                    out.push('\n');
+                }
+            }
+            return out;
+        }
+        let html = self.sanitize_html_block(content);
+        if html.is_empty() {
+            String::new()
+        } else if html.ends_with('\n') {
+            html
+        } else {
+            format!("{html}\n")
+        }
+    }
+
+    pub(super) fn sanitize_html_block(&self, source: &str) -> String {
+        sanitize(source, &|body| self.render_markdown_slot(body))
+    }
+
+    pub(super) fn render_markdown_slot(&self, body: &str) -> String {
+        let exceeded = {
+            let mut state = self.state.borrow_mut();
+            if state.markdown_depth >= MAX_MARKDOWN_NESTING {
+                true
+            } else {
+                state.markdown_depth += 1;
+                false
+            }
+        };
+        if exceeded {
+            self.record_misused();
+            return render_named_problem(
+                "markdown",
+                &format!(
+                    "<markdown> nested more than {MAX_MARKDOWN_NESTING} levels deep; stopping here (is it including itself?)"
+                ),
+            );
+        }
+        let rendered = self.render_nested(body);
+        let cleaned = self.sanitize_html_block(&rendered);
+        let mut state = self.state.borrow_mut();
+        state.markdown_depth = state.markdown_depth.saturating_sub(1);
+        cleaned
+    }
+
+    pub(super) fn render_nested(&self, source: &str) -> String {
+        let exceeded = {
+            let mut state = self.state.borrow_mut();
+            if state.render_depth >= MAX_RENDER_DEPTH {
+                true
+            } else {
+                state.render_depth += 1;
+                false
+            }
+        };
+        if exceeded {
+            self.record_misused();
+            return render_named_problem(
+                "markdown",
+                &format!(
+                    "nested rendering exceeds {MAX_RENDER_DEPTH} levels (is something embedding itself?)"
+                ),
+            );
+        }
+        let parser = self.parser.cloned().unwrap_or_default();
+        let tree = parser.parse(source);
+        let html = {
+            let renderer = Renderer {
+                tree: &tree,
+                links: self.links,
+                parser: self.parser,
+                state: Rc::clone(&self.state),
+            };
+            renderer.render_children(tree.root, false)
+        };
+        let mut state = self.state.borrow_mut();
+        state.render_depth = state.render_depth.saturating_sub(1);
+        html
+    }
+}

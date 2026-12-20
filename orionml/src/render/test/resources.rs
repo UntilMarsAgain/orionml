@@ -1,0 +1,165 @@
+use super::*;
+
+#[test]
+fn rendered_collects_resources_outline_features_and_problems() {
+    let source = concat!(
+        "# Hello\n\n## Sub\n\n",
+        "::element data-mdpp-no-outline:\n  ## Hidden\n\n",
+        "```rust\nx\n```\n\n",
+        "$y$\n\n",
+        "::mermaid:\n  graph TD;\n    A-->B;\n\n",
+        "::math:\n  x^2\n\n",
+        "::css:\n  .a { color: red; }\n\n",
+        "::css:\n  .a { color: red; }\n\n",
+        "::js:\n  console.log(1)\n\n",
+        "::js:\n  console.log(1)\n\n",
+        "::missing:\n\n",
+        "::problem name=x why=bad:\n",
+    );
+    let tree = parse(source);
+    let rendered = render_report(&tree);
+
+    assert_eq!(rendered.title(), Some("Hello"));
+    assert_eq!(
+        rendered
+            .outline
+            .iter()
+            .map(|heading| (heading.level, heading.text.as_str()))
+            .collect::<Vec<_>>(),
+        vec![(1, "Hello"), (2, "Sub")]
+    );
+    assert_eq!(rendered.styles, vec![".a { color: red; }"]);
+    assert_eq!(rendered.scripts.len(), 1);
+    assert!(
+        rendered.scripts[0].contains("console.log(1)"),
+        "{:?}",
+        rendered.scripts
+    );
+    assert!(rendered.scripts[0].contains("data-mdpp-mode=\"inline\""));
+    assert_eq!(rendered.assets.len(), 1);
+    assert_eq!(rendered.assets[0].kind, AssetKind::Js);
+    assert_eq!(rendered.assets[0].content, "console.log(1)");
+    assert!(rendered.features.highlight);
+    assert!(rendered.features.math);
+    assert!(rendered.features.mermaid);
+    assert_eq!(rendered.problems.unknown, 1);
+    assert_eq!(rendered.problems.misused, 1);
+    assert!(!rendered.html.contains("<style>"), "{}", rendered.html);
+    assert!(!rendered.html.contains("<script"), "{}", rendered.html);
+    let combined = rendered.html_with_styles();
+    assert!(combined.starts_with("<style>\n.a { color: red; }\n</style>\n"));
+    assert!(combined.ends_with("</script>\n"));
+}
+
+#[test]
+fn css_and_js_substitute_placeholders_sanitize_and_escape() {
+    let html = render_html(&parse(
+        "::css color=red:\n  .a { color: {{color}}; content: \"</style><p>x</p>\"; }\n",
+    ));
+    assert!(
+        html.contains(".a { color: red; content: \"<p>x</p>\"; }"),
+        "{html}"
+    );
+    assert_eq!(html.matches("</style>").count(), 1, "{html}");
+
+    let html = render_html(&parse(
+        "::js:\n  const a = \"</script>\"; const b = \"</SCRIPT>\";\n",
+    ));
+    assert!(html.contains("const a = \"<\\/script>\";"), "{html}");
+    assert!(html.contains("const b = \"<\\/SCRIPT>\";"), "{html}");
+    assert_eq!(
+        html.matches("</script>").count(),
+        1,
+        "only the resource wrapper closes: {html}"
+    );
+
+    let empty = render_report(&parse("::css:\n  \n"));
+    assert!(empty.styles.is_empty());
+    let error = render_html(&parse("::css:\n  a { color: {{missing}}; }\n"));
+    assert!(error.contains("mdpp-template--problem"), "{error}");
+    assert!(error.contains("missing"), "{error}");
+}
+
+#[test]
+fn linked_asset_mode_emits_links_and_assets() {
+    let context = RenderContext::new().with_asset_prefix("assets");
+    let rendered = render_with(&parse("::js:\n  x()\n\n::js:\n  x()\n"), &context);
+    assert_eq!(rendered.assets.len(), 1);
+    assert_eq!(rendered.scripts.len(), 1);
+    assert!(
+        rendered.scripts[0].contains("src=\"assets/mdpp-"),
+        "{:?}",
+        rendered.scripts
+    );
+    assert!(
+        rendered.scripts[0].contains(".js\""),
+        "{:?}",
+        rendered.scripts
+    );
+    assert_eq!(
+        rendered.assets[0].file_name(),
+        rendered.scripts[0]
+            .split("src=\"assets/")
+            .nth(1)
+            .unwrap()
+            .split('"')
+            .next()
+            .unwrap()
+    );
+}
+
+#[test]
+fn variant_scopes_emit_deferred_css_and_js_placeholders() {
+    let rendered = render_report(&parse(concat!(
+        "::tabs:\n",
+        "  [甲]\n",
+        "    ::css:\n",
+        "      .tab-a { color: red; }\n",
+        "    ::js once:\n",
+        "      console.log(\"甲\");\n",
+        "    甲文\n",
+        "  [乙]\n",
+        "    乙文\n",
+    )));
+    assert!(
+        rendered.styles.iter().all(|css| !css.contains(".tab-a")),
+        "{:?}",
+        rendered.styles
+    );
+    assert!(rendered.scripts.is_empty(), "{:?}", rendered.scripts);
+    assert!(
+        rendered.html.contains("data-mdpp-asset=\"css\""),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains("data-mdpp-group=\"tabs-1\""),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains("data-mdpp-value=\"0\""),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains("data-mdpp-key=\"tabs-1:0:css:"),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains("data-mdpp-asset=\"js\""),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains("data-mdpp-once=\"once\""),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        rendered.html.contains(".tab-a { color: red; }"),
+        "{}",
+        rendered.html
+    );
+}

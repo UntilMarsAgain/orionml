@@ -1,0 +1,289 @@
+//! Core renderer walk over expanded tree nodes.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use indextree::NodeId;
+
+use crate::parser::Parser;
+use crate::syntax::ast::{DiagnosticKind, Node, TableAlignment};
+use crate::syntax::tree::Tree;
+
+use super::format::{
+    CodeTemplateMeta, escape_text, render_code_block, render_code_template, render_diagnostic,
+    render_error, render_image, render_link, render_math, render_math_block, render_mermaid,
+    render_runtime, wrap,
+};
+use super::link::LinkResolver;
+use super::state::{RenderState, VariantScope};
+use super::variants;
+use super::{Features, elements};
+
+pub(super) struct Renderer<'tree, 'links> {
+    pub(super) tree: &'tree Tree,
+    pub(super) links: Option<&'links dyn LinkResolver>,
+    pub(super) parser: Option<&'links Parser>,
+    pub(super) state: Rc<RefCell<RenderState>>,
+}
+
+impl Renderer<'_, '_> {
+    pub(super) fn render_children(&self, parent: NodeId, inline: bool) -> String {
+        let mut out = String::new();
+        for child in parent.children(&self.tree.arena) {
+            out.push_str(&self.render_node(child, inline));
+        }
+        out
+    }
+
+    pub(super) fn render_node(&self, id: NodeId, inline: bool) -> String {
+        let Some(node) = self.tree.arena.get(id) else {
+            return String::new();
+        };
+        match node.get() {
+            Node::Root => self.render_children(id, false),
+            Node::Paragraph => {
+                let inner = self.render_children(id, true);
+                if inner.is_empty() {
+                    String::new()
+                } else {
+                    format!("<p>{inner}</p>\n")
+                }
+            }
+            Node::Text { content } => escape_text(content),
+            Node::Code { content } => format!("<code>{}</code>", escape_text(content)),
+            Node::Emphasis => wrap("em", self.render_children(id, true)),
+            Node::Strong => wrap("strong", self.render_children(id, true)),
+            Node::Strikethrough => wrap("s", self.render_children(id, true)),
+            Node::Highlight => wrap("mark", self.render_children(id, true)),
+            Node::Underline => wrap("u", self.render_children(id, true)),
+            Node::Subscript => wrap("sub", self.render_children(id, true)),
+            Node::Superscript => wrap("sup", self.render_children(id, true)),
+            Node::Link { target, title } => {
+                render_link(&self.render_children(id, true), target, title.as_deref())
+            }
+            Node::Image { target, title, alt } => render_image(target, title.as_deref(), alt),
+            Node::WikiLink { target } => self.render_wikilink(id, target),
+            Node::Math { tex, display } => {
+                self.record_feature(|features| features.math = true);
+                render_math(tex, *display)
+            }
+            Node::Runtime { field } => render_runtime(*field),
+            Node::HardBreak => "<br>\n".to_string(),
+            Node::SoftBreak => "\n".to_string(),
+            Node::Error { message, content } => {
+                self.record_error(message.as_deref());
+                render_error(message.as_deref(), content, inline)
+            }
+            Node::Diagnostic {
+                kind,
+                name,
+                params,
+                why,
+                content,
+            } => {
+                self.record_diagnostic(*kind);
+                render_diagnostic(
+                    *kind,
+                    name.as_deref(),
+                    params,
+                    why,
+                    content.as_deref(),
+                    inline,
+                )
+            }
+            Node::Element {
+                tag,
+                attrs,
+                inline: element_inline,
+            } => {
+                let rendered = elements::render_element(self, id, tag, attrs, *element_inline);
+                if !inline && *element_inline && tag == "img" {
+                    format!("{rendered}\n")
+                } else {
+                    rendered
+                }
+            }
+            Node::InlineContent => {
+                let inner = self.render_children(id, true);
+                if inline || inner.is_empty() {
+                    inner
+                } else {
+                    format!("{inner}\n")
+                }
+            }
+            Node::Guard | Node::TemplateBoundary { .. } => self.render_children(id, inline),
+            Node::Variants {
+                control,
+                group,
+                default,
+                class,
+                bar_class,
+                button_class,
+                button_on_class,
+                panel_class,
+                panel_variant_class,
+            } => variants::render_variants(
+                self,
+                id,
+                *control,
+                group,
+                default,
+                class.as_deref(),
+                bar_class.as_deref(),
+                button_class.as_deref(),
+                button_on_class.as_deref(),
+                panel_class.as_deref(),
+                *panel_variant_class,
+            ),
+            Node::VariantPanel { .. } => self.render_children(id, false),
+            Node::Heading { level } => self.render_heading(id, *level),
+            Node::CodeBlock { language, content } => {
+                if language.as_deref().is_some_and(|word| !word.is_empty()) {
+                    self.record_feature(|features| features.highlight = true);
+                }
+                render_code_block(language.as_deref(), content)
+            }
+            Node::CodeTemplate {
+                language,
+                lines,
+                line_start,
+                highlight,
+                fold,
+                source,
+                source_text,
+                content,
+            } => {
+                if !language.is_empty() {
+                    self.record_feature(|features| features.highlight = true);
+                }
+                render_code_template(&CodeTemplateMeta {
+                    language,
+                    lines: *lines,
+                    line_start: *line_start,
+                    highlight: highlight.as_deref(),
+                    fold: *fold,
+                    source: source.as_deref(),
+                    source_text,
+                    content,
+                })
+            }
+            Node::Mermaid { source } => {
+                self.record_feature(|features| features.mermaid = true);
+                render_mermaid(source)
+            }
+            Node::MathBlock { tex } => {
+                self.record_feature(|features| features.math = true);
+                render_math_block(tex)
+            }
+            Node::Demo { content } => {
+                let html = self.render_nested(content);
+                let code = html.trim();
+                render_code_template(&CodeTemplateMeta {
+                    language: "html",
+                    lines: None,
+                    line_start: None,
+                    highlight: None,
+                    fold: None,
+                    source: None,
+                    source_text: "View source",
+                    content: code,
+                })
+            }
+            Node::CssResource { content } => self.render_css_resource(content),
+            Node::JsResource { content, once } => self.render_js_resource(content, *once),
+            Node::Svg { content } => content.clone(),
+            Node::HtmlBlock { content, js, once } => {
+                self.render_html_block_node(content, *js, *once)
+            }
+            Node::BlockQuote => {
+                let inner = self.render_children(id, false);
+                format!("<blockquote>\n{inner}</blockquote>\n")
+            }
+            Node::List {
+                ordered,
+                start,
+                tight,
+            } => self.render_list(id, *ordered, *start, *tight),
+            Node::ListItem => self.render_list_item(id, false),
+            Node::HorizontalRule => "<hr>\n".to_string(),
+            Node::Table { .. } => {
+                let inner = self.render_children(id, false);
+                format!("<table>\n{inner}</table>\n")
+            }
+            Node::TableHead => {
+                let inner = self.render_children(id, false);
+                format!("<thead>\n{inner}</thead>\n")
+            }
+            Node::TableBody => {
+                let inner = self.render_children(id, false);
+                format!("<tbody>\n{inner}</tbody>\n")
+            }
+            Node::TableRow => {
+                let inner = self.render_children(id, false);
+                format!("<tr>\n{inner}</tr>\n")
+            }
+            Node::TableCell { header, align } => {
+                let tag = if *header { "th" } else { "td" };
+                let style = match align {
+                    Some(TableAlignment::Left) => " style=\"text-align:left\"",
+                    Some(TableAlignment::Center) => " style=\"text-align:center\"",
+                    Some(TableAlignment::Right) => " style=\"text-align:right\"",
+                    Some(TableAlignment::None) | None => "",
+                };
+                let inner = self.render_children(id, true);
+                format!("<{tag}{style}>{inner}</{tag}>\n")
+            }
+            Node::UnsegmentedDocument { content } | Node::UnexpandedBlock { content, .. } => {
+                escape_text(content)
+            }
+        }
+    }
+
+    fn record_feature(&self, update: impl FnOnce(&mut Features)) {
+        update(&mut self.state.borrow_mut().features);
+    }
+
+    fn record_error(&self, message: Option<&str>) {
+        let unknown = message
+            .is_some_and(|message| message.starts_with("no expander registered for template `"));
+        let mut state = self.state.borrow_mut();
+        if unknown {
+            state.problems.unknown += 1;
+        } else {
+            state.problems.misused += 1;
+        }
+    }
+
+    fn record_diagnostic(&self, kind: DiagnosticKind) {
+        let mut state = self.state.borrow_mut();
+        match kind {
+            DiagnosticKind::Unknown => state.problems.unknown += 1,
+            DiagnosticKind::Misused => state.problems.misused += 1,
+        }
+    }
+
+    pub(super) fn record_misused(&self) {
+        self.state.borrow_mut().problems.misused += 1;
+    }
+
+    pub(super) fn next_variant_sequence(&self) -> usize {
+        let mut state = self.state.borrow_mut();
+        state.variant_seq += 1;
+        state.variant_seq
+    }
+
+    pub(super) fn render_variant_panel(
+        &self,
+        group_id: &str,
+        value: &str,
+        panel_id: NodeId,
+    ) -> String {
+        let previous = self.state.borrow_mut().variant_scope.replace(VariantScope {
+            group: group_id.to_string(),
+            value: value.to_string(),
+        });
+        let out = self.render_children(panel_id, false);
+        self.state.borrow_mut().variant_scope = previous;
+        out
+    }
+}

@@ -1,0 +1,15 @@
+use super::{LinkResolver, RenderContext, ResolvedLink, render_html, render_html_with};
+use crate::parse;
+use crate::render::{AssetKind, render as render_report, render_with};
+
+fn render(source: &str) -> String {
+    render_html(&parse(source))
+}
+
+mod blocks;
+mod code;
+mod html;
+mod inline;
+mod media;
+mod resources;
+mod svg;

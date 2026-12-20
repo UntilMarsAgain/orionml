@@ -1,0 +1,43 @@
+//! Link, image and wiki-link scanning.
+
+use super::super::links;
+use super::super::util::scan_wikilink;
+use super::Scanner;
+
+impl Scanner<'_> {
+    // ---- links / images / internal links ----------------------------
+
+    pub(super) fn scan_bracket(&mut self, rest: &str) {
+        // `[[…]]` has priority over an ordinary `[` link.
+        if rest.starts_with("[[")
+            && let Some((fragment, used)) =
+                scan_wikilink(rest, self.placeholders.then_some(self.scope))
+        {
+            self.push_fragment(fragment);
+            self.pos += used;
+            return;
+        }
+        if self.allow_links
+            && let Some((fragment, used)) =
+                links::try_inline_link(rest, self.scope, self.placeholders)
+        {
+            self.push_fragment(fragment);
+            self.pos += used;
+            return;
+        }
+        self.push_char('[');
+        self.pos += 1;
+    }
+
+    pub(super) fn scan_bang(&mut self, rest: &str) {
+        if rest.starts_with("![")
+            && let Some((fragment, used)) = links::try_image(rest, self.scope, self.placeholders)
+        {
+            self.push_fragment(fragment);
+            self.pos += used;
+            return;
+        }
+        self.push_char('!');
+        self.pos += 1;
+    }
+}
