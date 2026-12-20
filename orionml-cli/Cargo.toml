@@ -1,6 +1,6 @@
 [package]
 name = "orionml-cli"
-version = "0.1.0-rc.1"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.98"
 license = "MIT"
@@ -16,5 +16,5 @@ name = "orionml"
 path = "src/main.rs"
 
 [dependencies]
-orionml = { version = "0.1.0-rc.1", path = "../orionml" }
+orionml = { version = "0.1.0", path = "../orionml" }
 clap = { version = "4", features = ["derive"] }

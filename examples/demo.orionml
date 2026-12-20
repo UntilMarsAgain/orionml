@@ -258,7 +258,7 @@ fn main() {
 
 ::fields class=demo-fields:
   作者 | 某人
-  版本 | 0.1.0-rc.1
+  版本 | 0.1.0
   许可 | 示例
 
 ## 选项卡与主题

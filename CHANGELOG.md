@@ -1,3 +1,9 @@
+# 0.1.0
+- Added crates.io package metadata (`description`, `repository`, `documentation`, `readme`, `keywords`, `categories` and `rust-version`) to `orionml` and `orionml-cli`, and added a version requirement to the CLI path dependency so both crates can be packaged.
+- Fixed render asset deduplication to key on asset kind and content hash, so CSS and JS content with the same hash are not merged.
+- Unified nested render depth limits (`::demo` and `<markdown>` slots) under `Parser.max_depth` (default 64), removing the hardcoded 16- and 8-level limits.
+- Updated dependencies.
+
 # 0.1.0-rc.1
 - Translated built-in page prompts, diagnostics, UI labels and standard-template fallback messages to English; full HTML output does not include a language `<meta>` entry.
 - Added built-in environment variables under `orionml.*`, `build.*` and `platform.*`, with UTC/local time fields, platform/toolchain/Git metadata and reserved namespaces; all fields are always defined with empty or `unknown` fallbacks.
