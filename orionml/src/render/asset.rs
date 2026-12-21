@@ -33,7 +33,7 @@ pub struct Asset {
 }
 
 impl Asset {
-    /// Suggested file name: `mdpp-{hash}.{css|js}`.
+    /// Suggested file name: `orionml-{hash}.{css|js}`.
     pub fn file_name(&self) -> String {
         file_name(self.kind, &self.hash)
     }
@@ -109,28 +109,28 @@ impl DeferredAsset {
         }
     }
 
-    /// Renders the lazy `<template data-mdpp-asset=...>` placeholder.
+    /// Renders the lazy `<template data-orionml-asset=...>` placeholder.
     pub fn html(&self) -> String {
         let kind = self.kind.extension();
         let mut out = String::with_capacity(self.content.len() + 160);
-        out.push_str("<template data-mdpp-asset=\"");
+        out.push_str("<template data-orionml-asset=\"");
         out.push_str(kind);
-        out.push_str("\" data-mdpp-group=\"");
+        out.push_str("\" data-orionml-group=\"");
         out.push_str(&escape_attribute(&self.group));
-        out.push_str("\" data-mdpp-value=\"");
+        out.push_str("\" data-orionml-value=\"");
         out.push_str(&escape_attribute(&self.value));
-        out.push_str("\" data-mdpp-key=\"");
+        out.push_str("\" data-orionml-key=\"");
         out.push_str(&escape_attribute(&self.key));
-        out.push_str("\" data-mdpp-version=\"");
+        out.push_str("\" data-orionml-version=\"");
         out.push_str(&escape_attribute(crate::VERSION));
-        out.push_str("\" data-mdpp-runtime=\"asset\"");
+        out.push_str("\" data-orionml-runtime-kind=\"asset\"");
         if let Some(href) = &self.href {
-            out.push_str(" data-mdpp-href=\"");
+            out.push_str(" data-orionml-href=\"");
             out.push_str(&escape_attribute(href));
             out.push('"');
         }
         if self.policy == AssetPolicy::Once {
-            out.push_str(" data-mdpp-once=\"once\"");
+            out.push_str(" data-orionml-once=\"once\"");
         }
         out.push('>');
         if self.href.is_none() {
@@ -177,7 +177,7 @@ pub(crate) fn content_hash(content: &str) -> String {
 }
 
 fn file_name(kind: AssetKind, hash: &str) -> String {
-    format!("mdpp-{hash}.{}", kind.extension())
+    format!("orionml-{hash}.{}", kind.extension())
 }
 
 pub(crate) fn asset_link(prefix: &str, kind: AssetKind, hash: &str) -> String {
@@ -186,7 +186,7 @@ pub(crate) fn asset_link(prefix: &str, kind: AssetKind, hash: &str) -> String {
 
 pub(crate) fn inline_script_tag(content: &str) -> String {
     format!(
-        "<script class=\"mdpp-js\" data-mdpp-version=\"{}\" data-mdpp-mode=\"inline\" data-mdpp-runtime=\"asset\">\n{}\n</script>\n",
+        "<script class=\"orionml-js\" data-orionml-version=\"{}\" data-orionml-mode=\"inline\" data-orionml-runtime-kind=\"asset\">\n{}\n</script>\n",
         escape_attribute(crate::VERSION),
         content
     )
@@ -194,7 +194,7 @@ pub(crate) fn inline_script_tag(content: &str) -> String {
 
 pub(crate) fn linked_script_tag(url: &str) -> String {
     format!(
-        "<script src=\"{}\" class=\"mdpp-js\" data-mdpp-version=\"{}\" data-mdpp-mode=\"linked\" data-mdpp-runtime=\"asset\"></script>\n",
+        "<script src=\"{}\" class=\"orionml-js\" data-orionml-version=\"{}\" data-orionml-mode=\"linked\" data-orionml-runtime-kind=\"asset\"></script>\n",
         escape_attribute(url),
         escape_attribute(crate::VERSION)
     )
@@ -224,12 +224,15 @@ mod tests {
             AssetPolicy::Once,
         );
         let html = asset.html();
-        assert!(html.contains("data-mdpp-asset=\"js\""), "{html}");
-        assert!(html.contains("data-mdpp-group=\"tabs-1\""), "{html}");
-        assert!(html.contains("data-mdpp-value=\"0\""), "{html}");
-        assert!(html.contains("data-mdpp-key=\"tabs-1:0:js:abc\""), "{html}");
-        assert!(html.contains("data-mdpp-version="), "{html}");
-        assert!(html.contains("data-mdpp-once=\"once\""), "{html}");
+        assert!(html.contains("data-orionml-asset=\"js\""), "{html}");
+        assert!(html.contains("data-orionml-group=\"tabs-1\""), "{html}");
+        assert!(html.contains("data-orionml-value=\"0\""), "{html}");
+        assert!(
+            html.contains("data-orionml-key=\"tabs-1:0:js:abc\""),
+            "{html}"
+        );
+        assert!(html.contains("data-orionml-version="), "{html}");
+        assert!(html.contains("data-orionml-once=\"once\""), "{html}");
         assert!(
             html.contains("if (a &lt; b &amp;&amp; c &gt; d) {}"),
             "{html}"

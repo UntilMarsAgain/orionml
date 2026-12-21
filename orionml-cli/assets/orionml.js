@@ -10,15 +10,15 @@
 (function () {
   "use strict";
 
-  var PAGE_MARK = "data-mdpp-page-bound";
-  var THEME_ATTR = "data-mdpp-theme";
-  var THEME_KEY = "mdpp-theme";
-  var THEME_TOGGLE_BOUND = "data-mdpp-theme-toggle-bound";
-  var MOUNTED = "data-mdpp-mounted";
-  var GROUP_BOUND = "data-mdpp-group-bound";
-  var NAVBOX_BOUND = "data-mdpp-navbox-bound";
-  var CODE_BOUND = "data-mdpp-code-bound";
-  var CODE_LINK_BOUND = "data-mdpp-code-link-bound";
+  var PAGE_MARK = "data-orionml-page-bound";
+  var THEME_ATTR = "data-orionml-theme";
+  var THEME_KEY = "orionml-theme";
+  var THEME_TOGGLE_BOUND = "data-orionml-theme-toggle-bound";
+  var MOUNTED = "data-orionml-mounted";
+  var GROUP_BOUND = "data-orionml-group-bound";
+  var NAVBOX_BOUND = "data-orionml-navbox-bound";
+  var CODE_BOUND = "data-orionml-code-bound";
+  var CODE_LINK_BOUND = "data-orionml-code-link-bound";
 
   var self = typeof document !== "undefined" ? document.currentScript : null;
 
@@ -175,7 +175,7 @@
   }
 
   function runtimeMode() {
-    var mode = self && self.getAttribute("data-mdpp-mode");
+    var mode = self && self.getAttribute("data-orionml-mode");
     if (mode) {
       return mode;
     }
@@ -233,14 +233,14 @@
   }
 
   function groupId(group) {
-    return group.getAttribute("data-mdpp-group") || "";
+    return group.getAttribute("data-orionml-group") || "";
   }
 
   function groupOf(el) {
     if (!el || !el.closest) {
       return null;
     }
-    return el.closest("[data-mdpp-group]");
+    return el.closest("[data-orionml-group]");
   }
 
   function ownElements(group, attribute) {
@@ -254,21 +254,15 @@
   }
 
   function optionValue(el) {
-    return el.getAttribute("data-mdpp-option") || "";
+    return el.getAttribute("data-orionml-option") || "";
   }
 
   function panelValue(el) {
-    return el.getAttribute("data-mdpp-panel") || "";
+    return el.getAttribute("data-orionml-panel") || "";
   }
 
   function emitEvent(name, detail) {
-    var event = new CustomEvent(name, { detail: detail });
-    document.dispatchEvent(event);
-    if (name.indexOf("orionml:") === 0) {
-      document.dispatchEvent(new CustomEvent("mdpp:" + name.slice("orionml:".length), {
-        detail: detail
-      }));
-    }
+    document.dispatchEvent(new CustomEvent(name, { detail: detail }));
   }
 
   function emitChange(group, value, previous) {
@@ -281,9 +275,9 @@
 
   function emitAsset(kind, asset, run, mounted) {
     emitEvent(kind, {
-      group: asset.getAttribute("data-mdpp-group") || "",
-      value: asset.getAttribute("data-mdpp-value") || "",
-      key: asset.getAttribute("data-mdpp-key") || "",
+      group: asset.getAttribute("data-orionml-group") || "",
+      value: asset.getAttribute("data-orionml-value") || "",
+      key: asset.getAttribute("data-orionml-key") || "",
       run: run,
       mounted: mounted
     });
@@ -293,21 +287,21 @@
     var id = groupId(group);
     var previous = active[id];
     active[id] = value;
-    var onClass = group.getAttribute("data-mdpp-on-class") || "";
+    var onClass = group.getAttribute("data-orionml-on-class") || "";
 
-    ownElements(group, "data-mdpp-option").forEach(function (el) {
+    ownElements(group, "data-orionml-option").forEach(function (el) {
       var on = optionValue(el) === value;
       if (el.getAttribute("role") === "tab") {
         el.setAttribute("aria-selected", on ? "true" : "false");
       }
       if (onClass) {
         el.classList.toggle(onClass, on);
-      } else if (el.classList.contains("mdpp-tabs__tab")) {
-        el.classList.toggle("mdpp-tabs__tab--on", on);
+      } else if (el.classList.contains("orionml-tabs__tab")) {
+        el.classList.toggle("orionml-tabs__tab--on", on);
       }
     });
 
-    ownElements(group, "data-mdpp-panel").forEach(function (el) {
+    ownElements(group, "data-orionml-panel").forEach(function (el) {
       if (panelValue(el) === value) {
         el.removeAttribute("hidden");
       } else {
@@ -321,20 +315,20 @@
   }
 
   function resolveInitial(group) {
-    var control = group.getAttribute("data-mdpp-control") || "manual";
+    var control = group.getAttribute("data-orionml-control") || "manual";
     if (control === "theme") {
       return currentTheme();
     }
-    var declared = group.getAttribute("data-mdpp-default");
+    var declared = group.getAttribute("data-orionml-default");
     if (declared !== null) {
       return declared;
     }
-    var first = ownElements(group, "data-mdpp-option")[0];
+    var first = ownElements(group, "data-orionml-option")[0];
     return first ? optionValue(first) : "";
   }
 
   function scanGroups(root) {
-    root.querySelectorAll("[data-mdpp-group]").forEach(function (group) {
+    root.querySelectorAll("[data-orionml-group]").forEach(function (group) {
       var id = groupId(group);
       if (!id) {
         return;
@@ -345,11 +339,11 @@
       }
       setGroupState(group, active[id], true);
 
-      if (group.getAttribute("data-mdpp-control") === "theme" || group.hasAttribute(GROUP_BOUND)) {
+      if (group.getAttribute("data-orionml-control") === "theme" || group.hasAttribute(GROUP_BOUND)) {
         return;
       }
       group.setAttribute(GROUP_BOUND, "");
-      ownElements(group, "data-mdpp-option").forEach(function (el) {
+      ownElements(group, "data-orionml-option").forEach(function (el) {
         el.addEventListener("click", function () {
           setGroupState(group, optionValue(el), false);
           refreshAssets();
@@ -363,7 +357,7 @@
   function ancestorPanelsActive(asset) {
     var node = asset.parentElement;
     while (node) {
-      if (node.hasAttribute && node.hasAttribute("data-mdpp-panel")) {
+      if (node.hasAttribute && node.hasAttribute("data-orionml-panel")) {
         var group = groupOf(node);
         if (!group || active[groupId(group)] !== panelValue(node)) {
           return false;
@@ -375,8 +369,8 @@
   }
 
   function assetActive(asset) {
-    var id = asset.getAttribute("data-mdpp-group") || "";
-    var value = asset.getAttribute("data-mdpp-value") || "";
+    var id = asset.getAttribute("data-orionml-group") || "";
+    var value = asset.getAttribute("data-orionml-value") || "";
     if (id) {
       if (!groupEls[id]) {
         return false;
@@ -396,7 +390,7 @@
   }
 
   function copyEnv(node, asset) {
-    ["data-mdpp-version", "data-mdpp-group", "data-mdpp-value", "data-mdpp-key", "data-mdpp-runtime"].forEach(function (name) {
+    ["data-orionml-version", "data-orionml-group", "data-orionml-value", "data-orionml-key", "data-orionml-runtime-kind"].forEach(function (name) {
       var value = asset.getAttribute(name);
       if (value !== null) {
         node.setAttribute(name, value);
@@ -433,13 +427,13 @@
   }
 
   function mountAsset(asset) {
-    var kind = asset.getAttribute("data-mdpp-asset");
+    var kind = asset.getAttribute("data-orionml-asset");
     if (kind !== "css" && kind !== "js") {
       return;
     }
-    var href = asset.getAttribute("data-mdpp-href");
-    var key = asset.getAttribute("data-mdpp-key") || "";
-    var once = asset.hasAttribute("data-mdpp-once");
+    var href = asset.getAttribute("data-orionml-href");
+    var key = asset.getAttribute("data-orionml-key") || "";
+    var once = asset.hasAttribute("data-orionml-once");
     if (kind === "js" && once && hasRun(key)) {
       return;
     }
@@ -451,11 +445,11 @@
         node = document.createElement("link");
         node.rel = "stylesheet";
         node.href = href;
-        node.setAttribute("data-mdpp-mode", "linked");
+        node.setAttribute("data-orionml-mode", "linked");
       } else {
         node = document.createElement("style");
         node.textContent = assetContent(asset);
-        node.setAttribute("data-mdpp-mode", "inline");
+        node.setAttribute("data-orionml-mode", "inline");
       }
       document.head.appendChild(node);
     } else {
@@ -463,13 +457,13 @@
       node.async = false;
       if (href) {
         node.src = href;
-        node.setAttribute("data-mdpp-mode", "linked");
+        node.setAttribute("data-orionml-mode", "linked");
       } else {
         node.textContent = assetContent(asset);
-        node.setAttribute("data-mdpp-mode", "inline");
+        node.setAttribute("data-orionml-mode", "inline");
       }
       run = bumpRun(key);
-      node.setAttribute("data-mdpp-run", String(run));
+      node.setAttribute("data-orionml-run", String(run));
       copyEnv(node, asset);
       asset.__orionmlMounted = node;
       if (href) {
@@ -500,7 +494,7 @@
   }
 
   function refreshAssets() {
-    document.querySelectorAll("[data-mdpp-asset]").forEach(function (asset) {
+    document.querySelectorAll("[data-orionml-asset]").forEach(function (asset) {
       var shouldMount = assetActive(asset);
       var mounted = asset.__orionmlMounted;
       if (shouldMount && !mounted) {
@@ -515,7 +509,7 @@
 
   function refreshTheme() {
     var value = currentTheme();
-    document.querySelectorAll('[data-mdpp-group][data-mdpp-control="theme"]').forEach(function (group) {
+    document.querySelectorAll('[data-orionml-group][data-orionml-control="theme"]').forEach(function (group) {
       var id = groupId(group);
       var previous = active[id];
       active[id] = value;
@@ -537,7 +531,7 @@
   }
 
   function applyStoredTheme() {
-    if (!document.querySelector("[data-mdpp-theme-toggle]")) {
+    if (!document.querySelector("[data-orionml-theme-toggle]")) {
       return;
     }
     var value = storedTheme();
@@ -547,7 +541,7 @@
   }
 
   function bindThemeToggles() {
-    document.querySelectorAll("[data-mdpp-theme-toggle]").forEach(function (button) {
+    document.querySelectorAll("[data-orionml-theme-toggle]").forEach(function (button) {
       if (button.hasAttribute(THEME_TOGGLE_BOUND)) {
         return;
       }
@@ -595,18 +589,18 @@
     if (navbox.hasAttribute(NAVBOX_BOUND)) {
       return;
     }
-    var toggle = navbox.querySelector(":scope > .mdpp-navbox__bar > .mdpp-navbox__toggle");
+    var toggle = navbox.querySelector(":scope > .orionml-navbox__bar > .orionml-navbox__toggle");
     if (!toggle) {
       return;
     }
     navbox.setAttribute(NAVBOX_BOUND, "");
-    var body = navbox.querySelector(":scope > .mdpp-navbox__body");
+    var body = navbox.querySelector(":scope > .orionml-navbox__body");
 
     function apply(collapsed) {
-      navbox.dataset.mdppState = collapsed ? "collapsed" : "expanded";
+      navbox.dataset.orionmlState = collapsed ? "collapsed" : "expanded";
       toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
-      var show = toggle.dataset.mdppLabelShow || "Show";
-      var hide = toggle.dataset.mdppLabelHide || "Hide";
+      var show = toggle.dataset.orionmlLabelShow || "Show";
+      var hide = toggle.dataset.orionmlLabelHide || "Hide";
       toggle.textContent = collapsed ? show : hide;
       if (body) {
         if (collapsed) {
@@ -618,9 +612,9 @@
     }
 
     toggle.addEventListener("click", function () {
-      apply(navbox.dataset.mdppState !== "collapsed");
+      apply(navbox.dataset.orionmlState !== "collapsed");
     });
-    apply(navbox.dataset.mdppState === "collapsed");
+    apply(navbox.dataset.orionmlState === "collapsed");
   }
 
   // ---- code blocks and optional external renderers ---------------------
@@ -628,14 +622,14 @@
   function splitCodeLines(code) {
     var fragment = document.createDocumentFragment();
     var line = document.createElement("span");
-    line.className = "mdpp-code__line";
+    line.className = "orionml-code__line";
     var stack = [];
     var holder = line;
 
     function newLine() {
       fragment.appendChild(line);
       line = document.createElement("span");
-      line.className = "mdpp-code__line";
+      line.className = "orionml-code__line";
       holder = line;
       for (var i = 0; i < stack.length; i += 1) {
         var clone = stack[i].template.cloneNode(false);
@@ -685,12 +679,12 @@
   }
 
   function applyCodeHighlights(pre, code) {
-    var spec = pre.getAttribute("data-mdpp-highlight");
-    var start = parseInt(pre.getAttribute("data-mdpp-line-start") || "1", 10);
+    var spec = pre.getAttribute("data-orionml-highlight");
+    var start = parseInt(pre.getAttribute("data-orionml-line-start") || "1", 10);
     if (!spec || !(start > 0)) {
       return;
     }
-    var lines = code.querySelectorAll(".mdpp-code__line");
+    var lines = code.querySelectorAll(".orionml-code__line");
     spec.split(",").forEach(function (piece) {
       var bounds = piece.trim().split("-");
       var from = parseInt(bounds[0], 10);
@@ -701,19 +695,19 @@
       for (var number = from; number <= to; number += 1) {
         var index = number - start;
         if (index >= 0 && index < lines.length) {
-          lines[index].classList.add("mdpp-code__line--highlight");
+          lines[index].classList.add("orionml-code__line--highlight");
         }
       }
     });
   }
 
   function bindCodeBlocks(root) {
-    root.querySelectorAll("pre.mdpp-template-code").forEach(function (pre) {
+    root.querySelectorAll("pre.orionml-template-code").forEach(function (pre) {
       if (pre.hasAttribute(CODE_BOUND)) {
         return;
       }
-      var linesOn = pre.getAttribute("data-mdpp-lines") === "on";
-      var highlight = pre.getAttribute("data-mdpp-highlight");
+      var linesOn = pre.getAttribute("data-orionml-lines") === "on";
+      var highlight = pre.getAttribute("data-orionml-highlight");
       if (!linesOn && !highlight) {
         return;
       }
@@ -721,15 +715,15 @@
       if (!code) {
         return;
       }
-      var start = parseInt(pre.getAttribute("data-mdpp-line-start") || "1", 10);
+      var start = parseInt(pre.getAttribute("data-orionml-line-start") || "1", 10);
       if (!(start > 0)) {
         start = 1;
       }
       splitCodeLines(code);
-      code.style.setProperty("--mdpp-line-start", String(start - 1));
-      var lineCount = code.querySelectorAll(".mdpp-code__line").length;
+      code.style.setProperty("--orionml-line-start", String(start - 1));
+      var lineCount = code.querySelectorAll(".orionml-code__line").length;
       var lastNumber = start + Math.max(lineCount, 1) - 1;
-      pre.style.setProperty("--mdpp-code-line-width", String(lastNumber).length + "ch");
+      pre.style.setProperty("--orionml-code-line-width", String(lastNumber).length + "ch");
       if (highlight) {
         applyCodeHighlights(pre, code);
       }
@@ -739,7 +733,7 @@
 
   // Links inside a code summary must not toggle the details element.
   function bindCodeSummaryLinks(root) {
-    root.querySelectorAll(".mdpp-code__summary a").forEach(function (link) {
+    root.querySelectorAll(".orionml-code__summary a").forEach(function (link) {
       if (link.hasAttribute(CODE_LINK_BOUND)) {
         return;
       }
@@ -809,15 +803,15 @@
   function bindDiagrams() {
     if (window.mermaid) {
       window.mermaid.initialize({ startOnLoad: false });
-      window.mermaid.run({ querySelector: ".mdpp-mermaid" });
+      window.mermaid.run({ querySelector: ".orionml-mermaid" });
     }
     if (window.katex) {
-      document.querySelectorAll(".mdpp-math").forEach(function (el) {
-        var tex = el.getAttribute("data-mdpp-tex");
+      document.querySelectorAll(".orionml-math").forEach(function (el) {
+        var tex = el.getAttribute("data-orionml-tex");
         if (tex) {
           window.katex.render(tex, el, {
             throwOnError: false,
-            displayMode: el.classList.contains("mdpp-math--display")
+            displayMode: el.classList.contains("orionml-math--display")
           });
         }
       });
@@ -846,7 +840,7 @@
     refresh: function (group) {
       if (group) {
         var el = groupEls[group];
-        if (el && el.getAttribute("data-mdpp-control") === "theme") {
+        if (el && el.getAttribute("data-orionml-control") === "theme") {
           var value = currentTheme();
           var previous = active[group];
           active[group] = value;
@@ -893,7 +887,7 @@
     }
     applyStoredTheme();
     scanGroups(scope);
-    scope.querySelectorAll(".mdpp-navbox").forEach(initNavbox);
+    scope.querySelectorAll(".orionml-navbox").forEach(initNavbox);
     bindCodeSummaryLinks(scope);
     bindRuntimeFields(scope);
     bindRuntimeTimes(scope);
@@ -916,11 +910,11 @@
       window.OrionML[key] = api[key];
     });
     window.OrionML.init = init;
-    if (!window.mdppEnv) {
-      window.mdppEnv = ENV;
+    if (!window.orionmlEnv) {
+      window.orionmlEnv = ENV;
     }
-    window.mdppVariants = api;
-    window.mdppThemeInject = function () {
+    window.orionmlVariants = api;
+    window.orionmlThemeInject = function () {
       refreshTheme();
     };
   }

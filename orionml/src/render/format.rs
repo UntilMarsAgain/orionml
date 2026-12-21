@@ -23,7 +23,7 @@ pub(super) fn render_link(children: &str, target: &str, title: Option<&str>) -> 
     let external = safe && is_external(target);
     let mut out = String::from("<a");
     if external {
-        out.push_str(" class=\"mdpp-external\"");
+        out.push_str(" class=\"orionml-external\"");
     }
     if safe {
         out.push_str(" href=\"");
@@ -37,7 +37,7 @@ pub(super) fn render_link(children: &str, target: &str, title: Option<&str>) -> 
     }
     out.push('>');
     if external && !children.is_empty() {
-        out.push_str("<span class=\"mdpp-external__text\">");
+        out.push_str("<span class=\"orionml-external__text\">");
         out.push_str(children);
         out.push_str("</span>");
     } else {
@@ -113,12 +113,12 @@ pub(super) fn render_runtime(field: RuntimeField) -> String {
 /// Renders a math node; the front-end math library handles typesetting.
 pub(super) fn render_math(tex: &str, display: bool) -> String {
     let class = if display {
-        "mdpp-math mdpp-math--display"
+        "orionml-math orionml-math--display"
     } else {
-        "mdpp-math mdpp-math--inline"
+        "orionml-math orionml-math--inline"
     };
     format!(
-        "<span class=\"{class}\" data-mdpp-tex=\"{}\">{}</span>",
+        "<span class=\"{class}\" data-orionml-tex=\"{}\">{}</span>",
         escape_attribute(tex),
         escape_text(tex)
     )

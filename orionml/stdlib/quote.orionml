@@ -1,16 +1,16 @@
 ::css:
   
-  blockquote.mdpp-quote__origin,
-  p.mdpp-quote__origin {
+  blockquote.orionml-quote__origin,
+  p.orionml-quote__origin {
     margin-top: 0.5rem;
     font-size: 0.9em;
     color: var(--orionml-dim, #5c636b);
   }
 
-::element tag=blockquote class="mdpp-quote {{?class}}":
+::element tag=blockquote class="orionml-quote {{?class}}":
   {{body}}
 
   ::if condition-defined={{origin}}:
     [then]
-      ::element tag=p class=mdpp-quote__origin inline=on:
+      ::element tag=p class=orionml-quote__origin inline=on:
         — {{?origin}}

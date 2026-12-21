@@ -35,11 +35,11 @@ pub(crate) fn full_document(
     out.push_str(&escape_title(rendered.title().unwrap_or("OrionML")));
     out.push_str("</title>\n");
     out.push_str("<noscript>\n<style>\n");
-    out.push_str(".mdpp-tabs__bar { display: none; }\n");
-    out.push_str(".mdpp-tabs__panel[hidden] { display: block !important; }\n");
-    out.push_str(".mdpp-tabs__panel::before { content: attr(data-mdpp-label); display: block; margin: 0.8em 0 0.3em; font-weight: 600; }\n");
-    out.push_str(".mdpp-navbox__body[hidden], .mdpp-navbox[data-mdpp-state='collapsed'] > .mdpp-navbox__body { display: block !important; }\n");
-    out.push_str(".mdpp-navbox__toggle { display: none; }\n");
+    out.push_str(".orionml-tabs__bar { display: none; }\n");
+    out.push_str(".orionml-tabs__panel[hidden] { display: block !important; }\n");
+    out.push_str(".orionml-tabs__panel::before { content: attr(data-orionml-label); display: block; margin: 0.8em 0 0.3em; font-weight: 600; }\n");
+    out.push_str(".orionml-navbox__body[hidden], .orionml-navbox[data-orionml-state='collapsed'] > .orionml-navbox__body { display: block !important; }\n");
+    out.push_str(".orionml-navbox__toggle { display: none; }\n");
     out.push_str("</style>\n</noscript>\n");
     out.push_str("<script id=\"orionml-env\" type=\"application/json\">");
     out.push_str(&env.to_js_json());
@@ -73,19 +73,19 @@ pub(crate) fn full_document(
     }
     if mount_external && rendered.features.mermaid {
         out.push_str(&format!(
-            "<script src=\"{MERMAID_JS}\" data-mdpp-version=\"{}\" data-mdpp-mode=\"cdn\" data-mdpp-runtime=\"mermaid\"></script>\n",
+            "<script src=\"{MERMAID_JS}\" data-orionml-version=\"{}\" data-orionml-mode=\"cdn\" data-orionml-runtime-kind=\"mermaid\"></script>\n",
             orionml::VERSION
         ));
     }
     if mount_external && rendered.features.math {
         out.push_str(&format!(
-            "<script src=\"{KATEX_JS}\" data-mdpp-version=\"{}\" data-mdpp-mode=\"cdn\" data-mdpp-runtime=\"katex\"></script>\n",
+            "<script src=\"{KATEX_JS}\" data-orionml-version=\"{}\" data-orionml-mode=\"cdn\" data-orionml-runtime-kind=\"katex\"></script>\n",
             orionml::VERSION
         ));
     }
     if mount_external && rendered.features.highlight {
         out.push_str(&format!(
-            "<script src=\"{HLJS_JS}\" data-mdpp-version=\"{}\" data-mdpp-mode=\"cdn\" data-mdpp-runtime=\"highlight\"></script>\n",
+            "<script src=\"{HLJS_JS}\" data-orionml-version=\"{}\" data-orionml-mode=\"cdn\" data-orionml-runtime-kind=\"highlight\"></script>\n",
             orionml::VERSION
         ));
     }

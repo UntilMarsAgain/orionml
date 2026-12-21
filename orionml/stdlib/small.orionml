@@ -1,14 +1,14 @@
 ::css:
   
-  .mdpp-small {
+  .orionml-small {
     font-size: 0.85em;
     color: var(--orionml-dim, #5c636b);
   }
 
 ::if condition-equals="{{type}}" value=inline:
   [then]
-    ::element tag=span inline=on class="mdpp-small {{?class}}":
+    ::element tag=span inline=on class="orionml-small {{?class}}":
       {{body}}
   [else]
-    ::element class="mdpp-small {{?class}}":
+    ::element class="orionml-small {{?class}}":
       {{body}}

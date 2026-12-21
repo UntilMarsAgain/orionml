@@ -1,5 +1,5 @@
 ::css:
-  .mdpp-title-block {
+  .orionml-title-block {
     margin: 1.6em 0 0.6em;
     text-align: center;
     font-size: 1.6em;
@@ -8,8 +8,8 @@
 
 ::if condition-defined={{text}}:
   [then]
-    ::style class="mdpp-title-block {{?class}}" text={{?color}} inline=on:
+    ::style class="orionml-title-block {{?class}}" text={{?color}} inline=on:
       {{?text}}
   [else]
-    ::style class="mdpp-title-block {{?class}}" text={{?color}} inline=on:
+    ::style class="orionml-title-block {{?class}}" text={{?color}} inline=on:
       {{body}}

@@ -6,7 +6,7 @@ fn image_video_and_audio_render_expected_markup() {
         "::image alt=示意图 width=320 height=200 caption=图注:\n  /img/a.png\n",
     ));
     assert!(
-        image.contains("<figure class=\"mdpp-image mdpp-image--center\">"),
+        image.contains("<figure class=\"orionml-image orionml-image--center\">"),
         "{image}"
     );
     assert!(
@@ -32,14 +32,14 @@ fn image_video_and_audio_render_expected_markup() {
 
     let inline = render_html(&parse("::image mode=inline alt=星标:\n  /i.svg\n"));
     assert!(inline.contains(
-        "<img class=\"mdpp-image mdpp-image--inline\" src=\"/i.svg\" alt=\"星标\" loading=\"lazy\">"
+        "<img class=\"orionml-image orionml-image--inline\" src=\"/i.svg\" alt=\"星标\" loading=\"lazy\">"
     ), "{inline}");
     let inline_ignores_size = render_html(&parse(
         "::image mode=inline width=20 height=30 alt=星标:\n  /i.svg\n",
     ));
     assert!(
         inline_ignores_size.contains(
-            "<img class=\"mdpp-image mdpp-image--inline\" src=\"/i.svg\" alt=\"星标\" loading=\"lazy\">"
+            "<img class=\"orionml-image orionml-image--inline\" src=\"/i.svg\" alt=\"星标\" loading=\"lazy\">"
         ),
         "{inline_ignores_size}"
     );
@@ -54,7 +54,8 @@ fn image_video_and_audio_render_expected_markup() {
         "::video caption=视频说明 width=480 mode=right:\n  /v.mp4\n",
     ));
     assert!(
-        video.contains("<figure class=\"mdpp-media mdpp-media--video mdpp-media--right\">"),
+        video
+            .contains("<figure class=\"orionml-media orionml-media--video orionml-media--right\">"),
         "{video}"
     );
     assert!(
@@ -69,7 +70,9 @@ fn image_video_and_audio_render_expected_markup() {
 
     let audio = render_html(&parse("::audio caption=声音注释:\n  /a.mp3\n"));
     assert!(
-        audio.contains("<figure class=\"mdpp-media mdpp-media--audio mdpp-media--center\">"),
+        audio.contains(
+            "<figure class=\"orionml-media orionml-media--audio orionml-media--center\">"
+        ),
         "{audio}"
     );
     assert!(
@@ -166,7 +169,7 @@ fn media_blocks_reject_bad_inline_sources() {
     ] {
         let html = render_html(&parse(source));
         assert!(
-            html.contains("mdpp-template--problem"),
+            html.contains("orionml-template--problem"),
             "{source:?}: {html}"
         );
         assert!(html.contains(needle), "{source:?}: {html}");
@@ -204,7 +207,7 @@ fn media_blocks_report_usage_errors() {
     ] {
         let html = render_html(&parse(source));
         assert!(
-            html.contains("mdpp-template--problem"),
+            html.contains("orionml-template--problem"),
             "{source:?}: {html}"
         );
         assert!(html.contains(needle), "{source:?}: {html}");

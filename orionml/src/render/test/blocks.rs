@@ -5,35 +5,35 @@ fn block_errors_render_as_diagnostic_box() {
     assert_eq!(
         render("::missing:"),
         concat!(
-            "<div class=\"mdpp-template mdpp-template--unknown\">\n",
-            "<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">Unknown block</span><code class=\"mdpp-template__name\">missing</code></p>\n",
-            "<p class=\"mdpp-template__why\"></p>\n",
+            "<div class=\"orionml-template orionml-template--unknown\">\n",
+            "<p class=\"orionml-template__head\"><span class=\"orionml-template__badge\">Unknown block</span><code class=\"orionml-template__name\">missing</code></p>\n",
+            "<p class=\"orionml-template__why\"></p>\n",
             "<pre><code>::missing:</code></pre>\n",
             "</div>\n",
         )
     );
     let unknown = render("::unknown a=1 b=\"x y\":\n  hidden\n");
-    assert!(unknown.contains("mdpp-template--unknown"), "{unknown}");
+    assert!(unknown.contains("orionml-template--unknown"), "{unknown}");
     assert!(
-        unknown.contains("<code class=\"mdpp-template__name\">unknown</code>"),
+        unknown.contains("<code class=\"orionml-template__name\">unknown</code>"),
         "{unknown}"
     );
     assert!(
-        unknown.contains("<code class=\"mdpp-template__param\">a=1</code>"),
+        unknown.contains("<code class=\"orionml-template__param\">a=1</code>"),
         "{unknown}"
     );
     assert!(
-        unknown.contains("<code class=\"mdpp-template__param\">b=x y</code>"),
+        unknown.contains("<code class=\"orionml-template__param\">b=x y</code>"),
         "{unknown}"
     );
     let problem = render("::problem name=example why=bad:\n  hidden\n");
-    assert!(problem.contains("mdpp-template--problem"), "{problem}");
+    assert!(problem.contains("orionml-template--problem"), "{problem}");
     assert!(
-        problem.contains("<code class=\"mdpp-template__name\">example</code>"),
+        problem.contains("<code class=\"orionml-template__name\">example</code>"),
         "{problem}"
     );
     assert!(
-        problem.contains("<p class=\"mdpp-template__why\">bad</p>"),
+        problem.contains("<p class=\"orionml-template__why\">bad</p>"),
         "{problem}"
     );
     assert!(!problem.contains("hidden"), "{problem}");
@@ -43,15 +43,15 @@ fn block_errors_render_as_diagnostic_box() {
 fn inline_errors_render_as_inline_span() {
     assert_eq!(
         render("x ::missing[]{body} y"),
-        "<p>x <span class=\"mdpp-inline-error\">Inline content problem: missing</span> y</p>\n"
+        "<p>x <span class=\"orionml-inline-error\">Inline content problem: missing</span> y</p>\n"
     );
     assert_eq!(
         render("::problem{detail}"),
-        "<p><span class=\"mdpp-inline-error\">Inline content problem: detail</span></p>\n"
+        "<p><span class=\"orionml-inline-error\">Inline content problem: detail</span></p>\n"
     );
     assert_eq!(
         render("::x[a"),
-        "<p><span class=\"mdpp-inline-error\">Inline content problem: inline call arguments are missing the closing `]`</span></p>\n"
+        "<p><span class=\"orionml-inline-error\">Inline content problem: inline call arguments are missing the closing `]`</span></p>\n"
     );
 }
 
@@ -265,8 +265,8 @@ fn heading_slugs_avoid_collisions_and_resource_links_still_work() {
         render("# See [[目标|显示]]\n"),
         concat!(
             "<h1 id=\"see-显示\">See ",
-            "<a class=\"mdpp-wikilink mdpp-wikilink--missing\" data-mdpp-doc=\"目标\" ",
-            "data-mdpp-missing=\"true\">显示</a></h1>\n",
+            "<a class=\"orionml-wikilink orionml-wikilink--missing\" data-orionml-doc=\"目标\" ",
+            "data-orionml-missing=\"true\">显示</a></h1>\n",
         )
     );
 }

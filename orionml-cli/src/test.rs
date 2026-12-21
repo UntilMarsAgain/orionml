@@ -18,14 +18,14 @@ fn parse_args(values: &[&str]) -> Result<Cli, clap::Error> {
 
 #[test]
 fn parses_output_and_file() {
-    let cli = parse_args(&["-o", "out.html", "a.mdpp"]).unwrap();
+    let cli = parse_args(&["-o", "out.html", "a.orionml"]).unwrap();
     assert_eq!(cli.output, Some(PathBuf::from("out.html")));
-    assert_eq!(cli.file, Some(OsString::from("a.mdpp")));
+    assert_eq!(cli.file, Some(OsString::from("a.orionml")));
 }
 
 #[test]
 fn rejects_multiple_input_files() {
-    assert!(parse_args(&["a.mdpp", "b.mdpp"]).is_err());
+    assert!(parse_args(&["a.orionml", "b.orionml"]).is_err());
 }
 
 #[test]
@@ -39,7 +39,7 @@ fn parses_output_equals_and_double_dash() {
 fn parses_full_flag() {
     assert!(parse_args(&["--full"]).unwrap().full);
     assert!(parse_args(&["-f"]).unwrap().full);
-    assert!(!parse_args(&["x.mdpp"]).unwrap().full);
+    assert!(!parse_args(&["x.orionml"]).unwrap().full);
 }
 
 #[test]
@@ -72,7 +72,7 @@ fn full_document_embeds_css_and_wraps_fragment() {
 #[test]
 fn full_document_mounts_external_runtime_assets_by_feature() {
     let rendered = orionml::render::Rendered {
-        html: "<div class=\"mdpp-math\" data-mdpp-tex=\"x\">x</div>\n".to_string(),
+        html: "<div class=\"orionml-math\" data-orionml-tex=\"x\">x</div>\n".to_string(),
         assets: Vec::new(),
         styles: Vec::new(),
         scripts: Vec::new(),
@@ -92,9 +92,18 @@ fn full_document_mounts_external_runtime_assets_by_feature() {
     assert!(html.contains("highlight.min.js"), "{html}");
     assert!(html.contains("github.min.css"), "{html}");
     assert!(html.contains("github-dark.min.css"), "{html}");
-    assert!(html.contains("data-mdpp-runtime=\"katex\""), "{html}");
-    assert!(html.contains("data-mdpp-runtime=\"mermaid\""), "{html}");
-    assert!(html.contains("data-mdpp-runtime=\"highlight\""), "{html}");
+    assert!(
+        html.contains("data-orionml-runtime-kind=\"katex\""),
+        "{html}"
+    );
+    assert!(
+        html.contains("data-orionml-runtime-kind=\"mermaid\""),
+        "{html}"
+    );
+    assert!(
+        html.contains("data-orionml-runtime-kind=\"highlight\""),
+        "{html}"
+    );
     assert!(html.contains("window.OrionML"), "{html}");
 }
 

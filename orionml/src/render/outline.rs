@@ -25,7 +25,7 @@ pub(super) fn outline_of(html: &str) -> Vec<Heading> {
             if attrs
                 .borrow()
                 .iter()
-                .any(|attr| &*attr.name.local == "data-mdpp-no-outline")
+                .any(|attr| &*attr.name.local == "data-orionml-no-outline")
             {
                 continue;
             }

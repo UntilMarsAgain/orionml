@@ -4,7 +4,7 @@ use super::*;
 fn rendered_collects_resources_outline_features_and_problems() {
     let source = concat!(
         "# Hello\n\n## Sub\n\n",
-        "::element data-mdpp-no-outline:\n  ## Hidden\n\n",
+        "::element data-orionml-no-outline:\n  ## Hidden\n\n",
         "```rust\nx\n```\n\n",
         "$y$\n\n",
         "::mermaid:\n  graph TD;\n    A-->B;\n\n",
@@ -35,7 +35,7 @@ fn rendered_collects_resources_outline_features_and_problems() {
         "{:?}",
         rendered.scripts
     );
-    assert!(rendered.scripts[0].contains("data-mdpp-mode=\"inline\""));
+    assert!(rendered.scripts[0].contains("data-orionml-mode=\"inline\""));
     assert_eq!(rendered.assets.len(), 1);
     assert_eq!(rendered.assets[0].kind, AssetKind::Js);
     assert_eq!(rendered.assets[0].content, "console.log(1)");
@@ -76,7 +76,7 @@ fn css_and_js_substitute_placeholders_sanitize_and_escape() {
     let empty = render_report(&parse("::css:\n  \n"));
     assert!(empty.styles.is_empty());
     let error = render_html(&parse("::css:\n  a { color: {{missing}}; }\n"));
-    assert!(error.contains("mdpp-template--problem"), "{error}");
+    assert!(error.contains("orionml-template--problem"), "{error}");
     assert!(error.contains("missing"), "{error}");
 }
 
@@ -87,7 +87,7 @@ fn linked_asset_mode_emits_links_and_assets() {
     assert_eq!(rendered.assets.len(), 1);
     assert_eq!(rendered.scripts.len(), 1);
     assert!(
-        rendered.scripts[0].contains("src=\"assets/mdpp-"),
+        rendered.scripts[0].contains("src=\"assets/orionml-"),
         "{:?}",
         rendered.scripts
     );
@@ -126,12 +126,12 @@ fn identical_css_and_js_content_are_separate_assets() {
     assert_eq!(rendered.assets[0].kind, AssetKind::Css);
     assert_eq!(rendered.assets[1].kind, AssetKind::Js);
     assert!(
-        rendered.html.contains("data-mdpp-asset=\"css\""),
+        rendered.html.contains("data-orionml-asset=\"css\""),
         "{:?}",
         rendered.html
     );
     assert!(
-        rendered.html.contains("data-mdpp-asset=\"js\""),
+        rendered.html.contains("data-orionml-asset=\"js\""),
         "{:?}",
         rendered.html
     );
@@ -144,7 +144,7 @@ fn identical_css_and_js_content_are_separate_assets() {
     assert!(linked.assets[0].file_name().ends_with(".css"));
     assert!(linked.assets[1].file_name().ends_with(".js"));
     assert!(
-        linked.html.contains("data-mdpp-href=\"assets/mdpp-"),
+        linked.html.contains("data-orionml-href=\"assets/orionml-"),
         "{:?}",
         linked.html
     );
@@ -168,8 +168,14 @@ fn duplicate_deferred_assets_are_deduplicated() {
         "    b\n",
     )));
     assert_eq!(rendered.assets.len(), 2, "{:?}", rendered.assets);
-    assert_eq!(rendered.html.matches("data-mdpp-asset=\"css\"").count(), 1);
-    assert_eq!(rendered.html.matches("data-mdpp-asset=\"js\"").count(), 1);
+    assert_eq!(
+        rendered.html.matches("data-orionml-asset=\"css\"").count(),
+        1
+    );
+    assert_eq!(
+        rendered.html.matches("data-orionml-asset=\"js\"").count(),
+        1
+    );
 }
 
 #[test]
@@ -184,7 +190,7 @@ fn empty_resources_are_ignored_in_variants() {
         "    b\n",
     )));
     assert!(rendered.assets.is_empty(), "{:?}", rendered.assets);
-    assert!(!rendered.html.contains("data-mdpp-asset"));
+    assert!(!rendered.html.contains("data-orionml-asset"));
 }
 
 #[test]
@@ -213,32 +219,32 @@ fn variant_scopes_emit_deferred_css_and_js_placeholders() {
     );
     assert!(rendered.scripts.is_empty(), "{:?}", rendered.scripts);
     assert!(
-        rendered.html.contains("data-mdpp-asset=\"css\""),
+        rendered.html.contains("data-orionml-asset=\"css\""),
         "{}",
         rendered.html
     );
     assert!(
-        rendered.html.contains("data-mdpp-group=\"tabs-1\""),
+        rendered.html.contains("data-orionml-group=\"tabs-1\""),
         "{}",
         rendered.html
     );
     assert!(
-        rendered.html.contains("data-mdpp-value=\"0\""),
+        rendered.html.contains("data-orionml-value=\"0\""),
         "{}",
         rendered.html
     );
     assert!(
-        rendered.html.contains("data-mdpp-key=\"tabs-1:0:css:"),
+        rendered.html.contains("data-orionml-key=\"tabs-1:0:css:"),
         "{}",
         rendered.html
     );
     assert!(
-        rendered.html.contains("data-mdpp-asset=\"js\""),
+        rendered.html.contains("data-orionml-asset=\"js\""),
         "{}",
         rendered.html
     );
     assert!(
-        rendered.html.contains("data-mdpp-once=\"once\""),
+        rendered.html.contains("data-orionml-once=\"once\""),
         "{}",
         rendered.html
     );

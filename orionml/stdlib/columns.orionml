@@ -2,34 +2,34 @@
   
 
   
-  .mdpp-columns {
+  .orionml-columns {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--mdpp-gap, 1em);
+    gap: var(--orionml-gap, 1em);
     align-items: flex-start;
-    margin: var(--mdpp-gap, 1em) 0;
+    margin: var(--orionml-gap, 1em) 0;
   }
 
-  .mdpp-columns__col {
+  .orionml-columns__col {
     flex: 1 1 12em;
     min-width: 0; 
   }
 
-  .mdpp-columns__head {
+  .orionml-columns__head {
     font-weight: 600;
     font-size: 0.9em;
     color: var(--orionml-dim, #5c636b);
     margin-bottom: 0.4em;
   }
 
-::element class="mdpp-columns {{?class}}":
+::element class="orionml-columns {{?class}}":
   ::each name=columns required empty-why="empty columns: each section must start with [label]":
     [__template__]
-      ::element class=mdpp-columns__col:
+      ::element class=orionml-columns__col:
         ::if condition-no={{?labels}}:
           [then]
           [else]
-            ::element class=mdpp-columns__head inline=on:
+            ::element class=orionml-columns__head inline=on:
               ::text:
                 {{item.label}}
         {{item.body}}

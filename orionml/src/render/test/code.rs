@@ -9,23 +9,23 @@ fn code_template_renders_hints_folding_and_source_links() {
         "  // 注释\n",
         "  // 三\n",
     )));
-    assert!(html.contains("<figure class=\"mdpp-code\">"), "{html}");
-    assert!(html.contains("mdpp-code__title\">Code</span>"), "{html}");
+    assert!(html.contains("<figure class=\"orionml-code\">"), "{html}");
+    assert!(html.contains("orionml-code__title\">Code</span>"), "{html}");
     assert!(
         html.contains("href=\"https://example.com/a.rs\" target=\"_blank\" rel=\"noopener noreferrer\">源码</a>"),
         "{html}"
     );
     assert!(
-        html.contains("<details class=\"mdpp-code__fold\" open=\"open\"><summary class=\"mdpp-code__summary\"><span class=\"mdpp-code__title\">Code</span><span class=\"mdpp-code__actions\">"),
+        html.contains("<details class=\"orionml-code__fold\" open=\"open\"><summary class=\"orionml-code__summary\"><span class=\"orionml-code__title\">Code</span><span class=\"orionml-code__actions\">"),
         "{html}"
     );
     assert!(
-        html.contains("mdpp-code__toggle-closed\">Show code</span><span class=\"mdpp-code__toggle-open\">Hide code</span>"),
+        html.contains("orionml-code__toggle-closed\">Show code</span><span class=\"orionml-code__toggle-open\">Hide code</span>"),
         "{html}"
     );
     assert!(
         html.contains(
-            "<pre class=\"mdpp-template-code\" data-mdpp-lines=\"on\" data-mdpp-line-start=\"10\" data-mdpp-highlight=\"10-11,12\"><code class=\"language-rust\">"
+            "<pre class=\"orionml-template-code\" data-orionml-lines=\"on\" data-orionml-line-start=\"10\" data-orionml-highlight=\"10-11,12\"><code class=\"language-rust\">"
         ),
         "{html}"
     );
@@ -34,13 +34,13 @@ fn code_template_renders_hints_folding_and_source_links() {
 
     let source_only = render_html(&parse("::code source=https://example.com/a.rs:\n  x\n"));
     assert!(
-        source_only.contains("<figcaption class=\"mdpp-code__head\">"),
+        source_only.contains("<figcaption class=\"orionml-code__head\">"),
         "{source_only}"
     );
 
     let closed = render_html(&parse("::code fold=on:\n  x\n"));
     assert!(
-        closed.contains("<details class=\"mdpp-code__fold\">"),
+        closed.contains("<details class=\"orionml-code__fold\">"),
         "{closed}"
     );
     assert!(!closed.contains("open=\"open\""), "{closed}");
@@ -51,7 +51,7 @@ fn code_template_renders_hints_folding_and_source_links() {
     let literal = render_html(&parse("::code:\n  fn main() {}\n"));
     assert_eq!(
         literal,
-        "<pre class=\"mdpp-template-code\"><code>fn main() {}</code></pre>\n"
+        "<pre class=\"orionml-template-code\"><code>fn main() {}</code></pre>\n"
     );
 }
 
@@ -73,7 +73,7 @@ fn code_template_rejects_invalid_parameters() {
     ] {
         let html = render_html(&parse(source));
         assert!(
-            html.contains("mdpp-template--problem"),
+            html.contains("orionml-template--problem"),
             "{source:?}: {html}"
         );
         assert!(html.contains(needle), "{source:?}: {html}");
@@ -86,11 +86,11 @@ fn mermaid_math_and_demo_render_and_validate() {
         "::mermaid:\n  graph TD;\n    A[开始] --> B{行不行}\n",
     ));
     assert!(
-        mermaid.contains("<div class=\"mdpp-diagram\">"),
+        mermaid.contains("<div class=\"orionml-diagram\">"),
         "{mermaid}"
     );
     assert!(
-        mermaid.contains("data-mdpp-source=\"graph TD;\n  A[开始] --&gt; B{行不行}\""),
+        mermaid.contains("data-orionml-source=\"graph TD;\n  A[开始] --&gt; B{行不行}\""),
         "{mermaid}"
     );
     assert!(!mermaid.contains("<b>"), "{mermaid}");
@@ -98,11 +98,11 @@ fn mermaid_math_and_demo_render_and_validate() {
 
     let math = render_html(&parse("::math:\n  \\frac{a}{b} = c_1 * d\n"));
     assert!(
-        math.contains("class=\"mdpp-math mdpp-math--display\""),
+        math.contains("class=\"orionml-math orionml-math--display\""),
         "{math}"
     );
     assert!(
-        math.contains("data-mdpp-tex=\"\\frac{a}{b} = c_1 * d\""),
+        math.contains("data-orionml-tex=\"\\frac{a}{b} = c_1 * d\""),
         "{math}"
     );
     assert!(!math.contains("<em>"), "{math}");
@@ -110,15 +110,15 @@ fn mermaid_math_and_demo_render_and_validate() {
 
     let demo = render_html(&parse("::demo:\n  **粗** 与 `代码`\n"));
     assert!(
-        demo.contains("<pre class=\"mdpp-template-code\"><code class=\"language-html\">&lt;p&gt;&lt;strong&gt;粗&lt;/strong&gt; 与 &lt;code&gt;代码&lt;/code&gt;&lt;/p&gt;</code></pre>"),
+        demo.contains("<pre class=\"orionml-template-code\"><code class=\"language-html\">&lt;p&gt;&lt;strong&gt;粗&lt;/strong&gt; 与 &lt;code&gt;代码&lt;/code&gt;&lt;/p&gt;</code></pre>"),
         "{demo}"
     );
     assert!(!demo.contains("<strong>粗</strong>"), "{demo}");
 
     let nested = render_html(&parse("::demo:\n  ::note:\n    框里的话\n"));
-    assert!(!nested.contains("<div class=\"mdpp-callout"), "{nested}");
+    assert!(!nested.contains("<div class=\"orionml-callout"), "{nested}");
     assert!(
-        nested.contains("mdpp-callout mdpp-callout--note"),
+        nested.contains("orionml-callout orionml-callout--note"),
         "{nested}"
     );
     assert!(render_html(&parse("::demo:\n")).contains("::demo needs something to demonstrate"));

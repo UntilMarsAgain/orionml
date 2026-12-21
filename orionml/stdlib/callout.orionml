@@ -1,23 +1,23 @@
 ::css:
   
 
-  .mdpp-callout {
-    margin: var(--mdpp-gap, 1em) 0;
+  .orionml-callout {
+    margin: var(--orionml-gap, 1em) 0;
     padding: 0.7rem 1rem;
     border-left: 4px solid currentColor;
     border-radius: var(--orionml-radius, 8px);
     background: var(--orionml-surface, #f6f7f9);
   }
 
-  .mdpp-callout > :first-child {
+  .orionml-callout > :first-child {
     margin-top: 0;
   }
 
-  .mdpp-callout > :last-child {
+  .orionml-callout > :last-child {
     margin-bottom: 0;
   }
 
-  .mdpp-callout__title {
+  .orionml-callout__title {
     display: flex;
     gap: 0.5em;
     align-items: baseline;
@@ -25,27 +25,27 @@
     font-weight: 600;
   }
 
-  .mdpp-callout__mark {
+  .orionml-callout__mark {
     font-weight: 400;
   }
 
   
-  .mdpp-callout__details > summary.mdpp-callout__title {
+  .orionml-callout__details > summary.orionml-callout__title {
     cursor: pointer;
     list-style: none;
     
     margin-bottom: 0;
   }
 
-  .mdpp-callout__details > summary.mdpp-callout__title::-webkit-details-marker {
+  .orionml-callout__details > summary.orionml-callout__title::-webkit-details-marker {
     display: none;
   }
 
-  .mdpp-callout__details > summary.mdpp-callout__title::marker {
+  .orionml-callout__details > summary.orionml-callout__title::marker {
     content: "";
   }
 
-  .mdpp-callout__details > summary.mdpp-callout__title::after {
+  .orionml-callout__details > summary.orionml-callout__title::after {
     content: " ▾";
     margin-left: auto;
     font-size: 0.8em;
@@ -53,34 +53,34 @@
     opacity: 0.6;
   }
 
-  .mdpp-callout__details[open] > summary.mdpp-callout__title::after {
+  .orionml-callout__details[open] > summary.orionml-callout__title::after {
     content: " ▴";
   }
 
-  .mdpp-callout__details > :not(summary) {
+  .orionml-callout__details > :not(summary) {
     margin-top: 0.4em;
   }
 
-  .mdpp-callout__details > :not(summary):last-child {
+  .orionml-callout__details > :not(summary):last-child {
     margin-bottom: 0;
   }
 
-  .mdpp-callout--note { background: var(--orionml-note-bg, #eaf1fb); color: var(--orionml-note-fg, #24487f); }
-  .mdpp-callout--tip { background: var(--orionml-tip-bg, #e9f6ee); color: var(--orionml-tip-fg, #1f6b40); }
-  .mdpp-callout--warning { background: var(--orionml-warning-bg, #fdf3df); color: var(--orionml-warning-fg, #7a5606); }
-  .mdpp-callout--danger { background: var(--orionml-danger-bg, #fbe9e8); color: var(--orionml-danger-fg, #8f211c); }
-  .mdpp-callout--error { background: var(--orionml-error-bg, #f3e7f7); color: var(--orionml-error-fg, #6d2a86); }
+  .orionml-callout--note { background: var(--orionml-note-bg, #eaf1fb); color: var(--orionml-note-fg, #24487f); }
+  .orionml-callout--tip { background: var(--orionml-tip-bg, #e9f6ee); color: var(--orionml-tip-fg, #1f6b40); }
+  .orionml-callout--warning { background: var(--orionml-warning-bg, #fdf3df); color: var(--orionml-warning-fg, #7a5606); }
+  .orionml-callout--danger { background: var(--orionml-danger-bg, #fbe9e8); color: var(--orionml-danger-fg, #8f211c); }
+  .orionml-callout--error { background: var(--orionml-error-bg, #f3e7f7); color: var(--orionml-error-fg, #6d2a86); }
 
   @media print {
-    .mdpp-callout {
+    .orionml-callout {
       page-break-inside: avoid;
     }
   }
 
 ::if condition-exist={{body}}:
   [then]
-    ::style class="mdpp-callout mdpp-callout--{{?tone}} {{?class}}" color={{?color}}:
-      ::disclose class=mdpp-callout__details button-class=mdpp-callout__title prefix={{?mark}} prefix-class=mdpp-callout__mark title={{?title}} default-title={{?default}} collapsible={{?collapsible}} default=plain name={{?name}} empty-why="empty body: write at least one line, or provide title= and add body content":
+    ::style class="orionml-callout orionml-callout--{{?tone}} {{?class}}" color={{?color}}:
+      ::disclose class=orionml-callout__details button-class=orionml-callout__title prefix={{?mark}} prefix-class=orionml-callout__mark title={{?title}} default-title={{?default}} collapsible={{?collapsible}} default=plain name={{?name}} empty-why="empty body: write at least one line, or provide title= and add body content":
         {{body}}
   [else]
     ::problem name={{?name}} why="empty body: write at least one line, or provide title= and add body content":

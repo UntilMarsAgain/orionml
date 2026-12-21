@@ -61,8 +61,8 @@ fn expand_marker_values<F>(skeleton: &str, mut render_slot: F) -> String
 where
     F: FnMut(usize) -> Option<String>,
 {
-    const OPEN_PREFIX: &str = "<mdpp-markdown";
-    const CLOSE_TAG: &str = "</mdpp-markdown>";
+    const OPEN_PREFIX: &str = "<orionml-markdown";
+    const CLOSE_TAG: &str = "</orionml-markdown>";
 
     let mut expanded = String::with_capacity(skeleton.len() + 64);
     let mut rest = skeleton;
@@ -123,7 +123,7 @@ fn purify(source: &str, allow_marker: bool) -> String {
 }
 
 fn read_marker(open_tag: &str) -> Option<usize> {
-    let rest = open_tag.strip_prefix("<mdpp-markdown")?;
+    let rest = open_tag.strip_prefix("<orionml-markdown")?;
     let rest = rest.split_once("data-i=\"")?.1;
     let end = rest.find('"')?;
     rest[..end].parse().ok()

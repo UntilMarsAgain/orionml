@@ -13,7 +13,7 @@ fn embedded_standard_templates_are_orionml_pages_and_can_be_overridden() {
     let parser = Parser::new().with_templates(pages.into_pages());
     let html = render_html(&parser.parse("::note:\n  body\n"));
     assert!(html.contains("OVERRIDE_NOTE"), "{html}");
-    assert!(!html.contains("mdpp-callout"), "{html}");
+    assert!(!html.contains("orionml-callout"), "{html}");
 
     // Native blocks stay ahead of template pages with the same name.
     let mut pages = MemoryTemplates::new();
@@ -75,22 +75,25 @@ fn template_pages_support_parameters_body_types_and_late_refs() {
     );
 
     let bad = render_html(&parser.parse("before ::blocky[]{x} after\n"));
-    assert!(bad.contains("mdpp-inline-error"), "{bad}");
+    assert!(bad.contains("orionml-inline-error"), "{bad}");
     assert!(
         bad.contains("inline call returned block-level output"),
         "{bad}"
     );
 
     let missing = render_html(&parser.parse("::required:\n"));
-    assert!(missing.contains("mdpp-inline-error"), "{missing}");
+    assert!(missing.contains("orionml-inline-error"), "{missing}");
     assert!(missing.contains("title"), "{missing}");
     let invalid_type = render_html(&parser.parse("::badge type=wat:\n  hi\n"));
     assert!(
-        invalid_type.contains("mdpp-template--problem"),
+        invalid_type.contains("orionml-template--problem"),
         "{invalid_type}"
     );
     let inline_type = render_html(&parser.parse("::badge[type=block]{hi}\n"));
-    assert!(inline_type.contains("mdpp-inline-error"), "{inline_type}");
+    assert!(
+        inline_type.contains("orionml-inline-error"),
+        "{inline_type}"
+    );
 }
 
 #[test]
@@ -102,7 +105,7 @@ fn template_pages_preserve_inserted_parameter_text_and_reindent_body() {
 
     let html = render_html(&parser.parse("::echo value=\"literal \\{{missing}}\":\n"));
     assert!(html.contains("{{missing}}"), "{html}");
-    assert!(!html.contains("mdpp-template--problem"), "{html}");
+    assert!(!html.contains("orionml-template--problem"), "{html}");
 
     let wrapped = render_html(&parser.parse("::wrap:\n  first\n\n  second\n    continued\n"));
     assert!(wrapped.contains("<p>first</p>"), "{wrapped}");
@@ -119,7 +122,7 @@ fn template_page_src_and_unreadable_diagnostics_work() {
     let rendered = render_report(&parser.parse("::css src=template:cardstyle:\n"));
     assert_eq!(rendered.styles, vec![".from-page { color: teal; }"]);
     let missing = render_html(&parser.parse("::css src=nope:\n"));
-    assert!(missing.contains("mdpp-template--problem"), "{missing}");
+    assert!(missing.contains("orionml-template--problem"), "{missing}");
     assert!(missing.contains("nope"), "{missing}");
     let unreadable = render_html(&parser.parse("::locked:\n"));
     assert!(unreadable.contains("needs a password"), "{unreadable}");
@@ -133,27 +136,27 @@ fn standard_template_css_is_collected_once_in_first_use_order() {
     let fold = rendered
         .styles
         .iter()
-        .filter(|css| css.contains(".mdpp-fold"))
+        .filter(|css| css.contains(".orionml-fold"))
         .count();
     let callout = rendered
         .styles
         .iter()
-        .filter(|css| css.contains(".mdpp-callout"))
+        .filter(|css| css.contains(".orionml-callout"))
         .count();
     assert_eq!(fold, 1, "{:?}", rendered.styles);
     assert_eq!(callout, 1, "{:?}", rendered.styles);
     let fold_pos = rendered
         .styles
         .iter()
-        .position(|css| css.contains(".mdpp-fold"))
+        .position(|css| css.contains(".orionml-fold"))
         .unwrap();
     let callout_pos = rendered
         .styles
         .iter()
-        .position(|css| css.contains(".mdpp-callout"))
+        .position(|css| css.contains(".orionml-callout"))
         .unwrap();
     assert!(fold_pos < callout_pos, "{:?}", rendered.styles);
-    assert_eq!(rendered.html.matches("mdpp-callout--note").count(), 2);
+    assert_eq!(rendered.html.matches("orionml-callout--note").count(), 2);
 }
 
 #[test]
@@ -195,7 +198,7 @@ fn includeonly_and_noinclude_follow_template_context() {
     assert!(!loops.contains("loop-visible"), "{loops}");
 
     let bad = render_html(&parse("::noinclude why=x:\n  body\n"));
-    assert!(bad.contains("mdpp-template--problem"), "{bad}");
+    assert!(bad.contains("orionml-template--problem"), "{bad}");
 }
 
 #[test]
@@ -257,7 +260,7 @@ fn loop_data_accepts_parameters_resolved_through_placeholder_references() {
     let html = render_html(&parser.parse("::list items={{sections}}:\n"));
     assert!(html.contains("A: one"), "{html}");
     assert!(html.contains("B: two"), "{html}");
-    assert!(!html.contains("mdpp-template--problem"), "{html}");
+    assert!(!html.contains("orionml-template--problem"), "{html}");
 }
 
 #[test]
@@ -289,7 +292,11 @@ fn html_markdown_slots_use_the_captured_template_environment() {
             rendered.html
         );
     }
-    assert!(!rendered.html.contains("mdpp-template--problem"), "{}", rendered.html);
+    assert!(
+        !rendered.html.contains("orionml-template--problem"),
+        "{}",
+        rendered.html
+    );
 
     let js = crate::render::render_with(
         &parser.parse("::slotjs title=Slot:\n"),
@@ -307,17 +314,17 @@ fn html_markdown_slots_use_the_captured_template_environment() {
 #[test]
 fn template_prefix_and_global_recursion_limit_are_diagnosed() {
     let html = render_html(&parse("::template:note:\n  prefixed call\n"));
-    assert!(html.contains("mdpp-callout--note"), "{html}");
+    assert!(html.contains("orionml-callout--note"), "{html}");
     assert!(html.contains("prefixed call"), "{html}");
 
     let mut pages = MemoryTemplates::new();
     pages.insert("loop", "::loop:\n");
     let parser = Parser::new().with_templates(pages.into_pages());
     let rec = render_html(&parser.parse("::loop:\n"));
-    assert!(rec.contains("mdpp-template--problem"), "{rec}");
+    assert!(rec.contains("orionml-template--problem"), "{rec}");
     assert!(rec.contains("block nesting exceeds 64 layers"), "{rec}");
     assert!(
-        rec.contains("<code class=\"mdpp-template__name\">loop</code>"),
+        rec.contains("<code class=\"orionml-template__name\">loop</code>"),
         "{rec}"
     );
 }

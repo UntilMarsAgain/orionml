@@ -1,27 +1,27 @@
 ::css:
   
-  .mdpp-hatnote {
+  .orionml-hatnote {
     display: flex;
     align-items: flex-start;
     gap: 0.85rem;
-    margin: var(--mdpp-gap, 1em) 0;
+    margin: var(--orionml-gap, 1em) 0;
     padding: 0.85rem 1.05rem;
     border: 1px solid color-mix(
       in srgb,
-      var(--mdpp-hatnote-accent, var(--orionml-link, #2f6fed)) 42%,
+      var(--orionml-hatnote-accent, var(--orionml-link, #2f6fed)) 42%,
       var(--orionml-border, #d8dce1)
     );
     border-radius: var(--orionml-radius, 10px);
-    background: var(--mdpp-hatnote-bg, color-mix(
+    background: var(--orionml-hatnote-bg, color-mix(
       in srgb,
-      var(--mdpp-hatnote-accent, var(--orionml-link, #2f6fed)) 9%,
+      var(--orionml-hatnote-accent, var(--orionml-link, #2f6fed)) 9%,
       var(--orionml-surface, #f6f7f9)
     ));
-    color: var(--mdpp-hatnote-fg, var(--orionml-text, #1f2328));
+    color: var(--orionml-hatnote-fg, var(--orionml-text, #1f2328));
     line-height: 1.65;
   }
 
-  .mdpp-hatnote__icon {
+  .orionml-hatnote__icon {
     flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
@@ -30,46 +30,46 @@
     height: 2.2rem;
     border: 1.5px solid currentColor;
     border-radius: 50%;
-    color: var(--mdpp-hatnote-accent, var(--orionml-link, #2f6fed));
+    color: var(--orionml-hatnote-accent, var(--orionml-link, #2f6fed));
     font-size: 1.05rem;
     line-height: 1;
   }
 
-  .mdpp-hatnote__body {
+  .orionml-hatnote__body {
     min-width: 0;
     flex: 1;
   }
 
-  .mdpp-hatnote__title {
+  .orionml-hatnote__title {
     margin: 0 0 0.15rem;
     font-weight: 600;
   }
 
-  .mdpp-hatnote__body > :first-child {
+  .orionml-hatnote__body > :first-child {
     margin-top: 0;
   }
 
-  .mdpp-hatnote__body > :last-child {
+  .orionml-hatnote__body > :last-child {
     margin-bottom: 0;
   }
 
   @media print {
-    .mdpp-hatnote {
+    .orionml-hatnote {
       page-break-inside: avoid;
     }
   }
 
-::style tag=div class="mdpp-hatnote {{?class}}" --mdpp-hatnote-accent={{?color}} --mdpp-hatnote-bg={{?bg}}:
-  ::element tag=span class=mdpp-hatnote__icon inline=on aria-hidden=true:
+::style tag=div class="orionml-hatnote {{?class}}" --orionml-hatnote-accent={{?color}} --orionml-hatnote-bg={{?bg}}:
+  ::element tag=span class=orionml-hatnote__icon inline=on aria-hidden=true:
     ::if condition-exist={{icon}}:
       [then]
         {{?icon}}
       [else]
         ℹ
-  ::element tag=div class=mdpp-hatnote__body:
+  ::element tag=div class=orionml-hatnote__body:
     ::if condition-exist={{title}}:
       [then]
-        ::element tag=p class=mdpp-hatnote__title inline=on:
+        ::element tag=p class=orionml-hatnote__title inline=on:
           {{?title}}
     ::if condition-exist={{body}}:
       [then]

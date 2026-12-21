@@ -94,7 +94,7 @@ fn svg_block_renders_sanitized_inline_svg() {
 "##,
     ));
     assert!(
-        block.contains("<figure class=\"mdpp-svg mdpp-svg--center\">"),
+        block.contains("<figure class=\"orionml-svg orionml-svg--center\">"),
         "{block}"
     );
     assert!(block.contains("role=\"img\""), "{block}");
@@ -122,7 +122,7 @@ fn svg_block_renders_sanitized_inline_svg() {
         "{inline}"
     );
     assert!(
-        inline.contains("class=\"mdpp-svg__graphic mdpp-svg--inline\""),
+        inline.contains("class=\"orionml-svg__graphic orionml-svg--inline\""),
         "{inline}"
     );
     assert!(inline.contains("role=\"img\""), "{inline}");
@@ -153,7 +153,7 @@ fn svg_block_reports_usage_and_structure_errors() {
     ] {
         let html = render_html(&parse(source));
         assert!(
-            html.contains("mdpp-template--problem"),
+            html.contains("orionml-template--problem"),
             "{source:?}: {html}"
         );
         assert!(html.contains(needle), "{source:?}: {html}");

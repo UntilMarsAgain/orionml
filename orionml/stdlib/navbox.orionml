@@ -2,7 +2,7 @@
   
   
 
-  .mdpp-navbox {
+  .orionml-navbox {
     
     margin: 0.5em 0;
     border: 1px solid var(--orionml-border, #d8dce1);
@@ -12,63 +12,63 @@
   }
 
   
-  .mdpp-navbox .mdpp-navbox {
+  .orionml-navbox .orionml-navbox {
     margin: 0;
   }
 
   
-  .mdpp-navbox:not(:has(> .mdpp-navbox__bar)) {
+  .orionml-navbox:not(:has(> .orionml-navbox__bar)) {
     margin: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
   }
 
-  .mdpp-navbox:not(:has(> .mdpp-navbox__bar)) .mdpp-navbox__body {
+  .orionml-navbox:not(:has(> .orionml-navbox__bar)) .orionml-navbox__body {
     padding: 0;
     background: transparent;
   }
 
   
-  .mdpp-navbox:not(:has(> .mdpp-navbox__bar)) .mdpp-navbox__table th.mdpp-navbox__group,
-  .mdpp-navbox:not(:has(> .mdpp-navbox__bar)) .mdpp-navbox__table td.mdpp-navbox__cell {
+  .orionml-navbox:not(:has(> .orionml-navbox__bar)) .orionml-navbox__table th.orionml-navbox__group,
+  .orionml-navbox:not(:has(> .orionml-navbox__bar)) .orionml-navbox__table td.orionml-navbox__cell {
     border-bottom: 0;
     padding: 0.25em 0.5em;
   }
 
   
-  .mdpp-navbox:not(:has(> .mdpp-navbox__bar)) .mdpp-navbox__table th.mdpp-navbox__group {
+  .orionml-navbox:not(:has(> .orionml-navbox__bar)) .orionml-navbox__table th.orionml-navbox__group {
     max-width: 10em;
     padding: 0.25em 0.5em 0.25em 0.3em;
     font-size: 0.9em;
   }
 
   
-  .mdpp-navbox:not(:has(> .mdpp-navbox__bar)) .mdpp-navbox:not(:has(> .mdpp-navbox__bar)) .mdpp-navbox__table th.mdpp-navbox__group {
+  .orionml-navbox:not(:has(> .orionml-navbox__bar)) .orionml-navbox:not(:has(> .orionml-navbox__bar)) .orionml-navbox__table th.orionml-navbox__group {
     max-width: 8em;
     font-size: 0.88em;
   }
 
   
-  .mdpp-navbox:not(:has(> .mdpp-navbox__bar)) .mdpp-navbox__cell > ul > li:not(:last-child)::after,
-  .mdpp-navbox:not(:has(> .mdpp-navbox__bar)) .mdpp-navbox__cell > ol > li:not(:last-child)::after {
+  .orionml-navbox:not(:has(> .orionml-navbox__bar)) .orionml-navbox__cell > ul > li:not(:last-child)::after,
+  .orionml-navbox:not(:has(> .orionml-navbox__bar)) .orionml-navbox__cell > ol > li:not(:last-child)::after {
     padding: 0 0.25em;
   }
 
   
-  .mdpp-navbox[data-mdpp-state='collapsed'] > .mdpp-navbox__body {
+  .orionml-navbox[data-orionml-state='collapsed'] > .orionml-navbox__body {
     display: none;
   }
 
   
-  .mdpp-navbox__body[hidden] {
+  .orionml-navbox__body[hidden] {
     display: none;
   }
 
   
   
 
-  .mdpp-navbox__bar {
+  .orionml-navbox__bar {
     position: relative;
     padding: 0.5em 4em;
     
@@ -78,7 +78,7 @@
     font-weight: 600;
   }
 
-  .mdpp-navbox__toggle {
+  .orionml-navbox__toggle {
     position: absolute;
     top: 50%;
     right: 0.35em;
@@ -95,13 +95,13 @@
     cursor: pointer;
   }
 
-  .mdpp-navbox__toggle:hover {
+  .orionml-navbox__toggle:hover {
     border-color: var(--orionml-link, #2f6fd0);
     color: var(--orionml-text, #1a1c1f);
   }
 
   
-  .mdpp-navbox__toggle:focus-visible {
+  .orionml-navbox__toggle:focus-visible {
     outline: 2px solid var(--orionml-link, #2f6fd0);
     outline-offset: 1px;
   }
@@ -109,7 +109,7 @@
   
   
 
-  table.mdpp-navbox__table {
+  table.orionml-navbox__table {
     width: 100%;
     
     border-collapse: collapse;
@@ -117,8 +117,8 @@
     margin: 0 !important;
   }
 
-  .mdpp-navbox__table th,
-  .mdpp-navbox__table td {
+  .orionml-navbox__table th,
+  .orionml-navbox__table td {
     padding: 0.25em 0.5em;
     border-bottom: 1px solid var(--orionml-border, #d8dce1);
     font-weight: 400;
@@ -126,14 +126,14 @@
   }
 
   
-  .mdpp-navbox__table tr:last-child th,
-  .mdpp-navbox__table tr:last-child td {
+  .orionml-navbox__table tr:last-child th,
+  .orionml-navbox__table tr:last-child td {
     border-bottom: 0;
   }
 
   
 
-  .mdpp-navbox__group {
+  .orionml-navbox__group {
     width: 1%;
     white-space: nowrap;
     max-width: 18em;
@@ -150,8 +150,8 @@
   }
 
   
-  .mdpp-navbox__table th.mdpp-navbox__group,
-  .mdpp-navbox__table td.mdpp-navbox__cell {
+  .orionml-navbox__table th.orionml-navbox__group,
+  .orionml-navbox__table td.orionml-navbox__cell {
     padding: 0.4em 0.8em;
     vertical-align: middle;
   }
@@ -159,114 +159,114 @@
   
   
 
-  .mdpp-navbox__table td.mdpp-navbox__cell:has(.mdpp-navbox) {
+  .orionml-navbox__table td.orionml-navbox__cell:has(.orionml-navbox) {
     padding: 0.3em 0 0.3em 2px;
   }
 
   
-  .mdpp-navbox__table td.mdpp-navbox__cell:has(.mdpp-navbox) > ul,
-  .mdpp-navbox__table td.mdpp-navbox__cell:has(.mdpp-navbox) > ol,
-  .mdpp-navbox__table td.mdpp-navbox__cell:has(.mdpp-navbox) > p {
+  .orionml-navbox__table td.orionml-navbox__cell:has(.orionml-navbox) > ul,
+  .orionml-navbox__table td.orionml-navbox__cell:has(.orionml-navbox) > ol,
+  .orionml-navbox__table td.orionml-navbox__cell:has(.orionml-navbox) > p {
     padding-left: 1.2em;
   }
 
   
   
 
-  .mdpp-navbox__table .mdpp-navbox__head {
+  .orionml-navbox__table .orionml-navbox__head {
     background: var(--navbox-head-bg, var(--orionml-surface, #f6f7f9));
     color: var(--navbox-head-fg, inherit);
     text-align: center;
     font-weight: 600;
   }
 
-  .mdpp-navbox__table .mdpp-navbox__above,
-  .mdpp-navbox__table .mdpp-navbox__below {
+  .orionml-navbox__table .orionml-navbox__above,
+  .orionml-navbox__table .orionml-navbox__below {
     color: var(--orionml-dim, #5c636b);
     text-align: center;
     font-size: 0.94em;
   }
 
-  .mdpp-navbox__table .mdpp-navbox__head > :first-child,
-  .mdpp-navbox__table .mdpp-navbox__above > :first-child,
-  .mdpp-navbox__table .mdpp-navbox__below > :first-child {
+  .orionml-navbox__table .orionml-navbox__head > :first-child,
+  .orionml-navbox__table .orionml-navbox__above > :first-child,
+  .orionml-navbox__table .orionml-navbox__below > :first-child {
     margin-top: 0;
   }
 
-  .mdpp-navbox__table .mdpp-navbox__head > :last-child,
-  .mdpp-navbox__table .mdpp-navbox__above > :last-child,
-  .mdpp-navbox__table .mdpp-navbox__below > :last-child {
+  .orionml-navbox__table .orionml-navbox__head > :last-child,
+  .orionml-navbox__table .orionml-navbox__above > :last-child,
+  .orionml-navbox__table .orionml-navbox__below > :last-child {
     margin-bottom: 0;
   }
 
   
   
 
-  .mdpp-navbox__cell > :first-child {
+  .orionml-navbox__cell > :first-child {
     margin-top: 0;
   }
 
-  .mdpp-navbox__cell > :last-child {
+  .orionml-navbox__cell > :last-child {
     margin-bottom: 0;
   }
 
   
   
 
-  .mdpp-navbox__cell > ul,
-  .mdpp-navbox__cell > ol {
+  .orionml-navbox__cell > ul,
+  .orionml-navbox__cell > ol {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .mdpp-navbox__cell > ul > li,
-  .mdpp-navbox__cell > ol > li {
+  .orionml-navbox__cell > ul > li,
+  .orionml-navbox__cell > ol > li {
     display: inline-block;
     margin-top: 0;
   }
 
-  .mdpp-navbox__cell > ul > li:not(:last-child)::after,
-  .mdpp-navbox__cell > ol > li:not(:last-child)::after {
+  .orionml-navbox__cell > ul > li:not(:last-child)::after,
+  .orionml-navbox__cell > ol > li:not(:last-child)::after {
     content: "·";
     padding: 0 0.35em;
     color: var(--orionml-dim, #5c636b);
   }
 
   
-  .mdpp-navbox__cell ul ul,
-  .mdpp-navbox__cell ul ol,
-  .mdpp-navbox__cell ol ul,
-  .mdpp-navbox__cell ol ol {
+  .orionml-navbox__cell ul ul,
+  .orionml-navbox__cell ul ol,
+  .orionml-navbox__cell ol ul,
+  .orionml-navbox__cell ol ol {
     display: block;
     margin: 0;
     padding-left: 1.2em;
     list-style: disc;
   }
 
-  .mdpp-navbox__cell ul ul > li,
-  .mdpp-navbox__cell ul ol > li,
-  .mdpp-navbox__cell ol ul > li,
-  .mdpp-navbox__cell ol ol > li {
+  .orionml-navbox__cell ul ul > li,
+  .orionml-navbox__cell ul ol > li,
+  .orionml-navbox__cell ol ul > li,
+  .orionml-navbox__cell ol ol > li {
     display: list-item;
   }
 
-  .mdpp-navbox__cell ul ul > li:not(:last-child)::after,
-  .mdpp-navbox__cell ul ol > li:not(:last-child)::after,
-  .mdpp-navbox__cell ol ul > li:not(:last-child)::after,
-  .mdpp-navbox__cell ol ol > li:not(:last-child)::after {
+  .orionml-navbox__cell ul ul > li:not(:last-child)::after,
+  .orionml-navbox__cell ul ol > li:not(:last-child)::after,
+  .orionml-navbox__cell ol ul > li:not(:last-child)::after,
+  .orionml-navbox__cell ol ol > li:not(:last-child)::after {
     content: none;
   }
 
   
   @media (max-width: 34rem) {
-    .mdpp-navbox__table th,
-    .mdpp-navbox__table td {
+    .orionml-navbox__table th,
+    .orionml-navbox__table td {
       display: block;
       border-bottom: 0;
     }
 
-    .mdpp-navbox__group {
+    .orionml-navbox__group {
       padding-bottom: 0.1em;
       border-bottom: 1px solid var(--orionml-border, #d8dce1);
     }
@@ -274,16 +274,16 @@
 
   
   @media print {
-    .mdpp-navbox__body[hidden],
-    .mdpp-navbox[data-mdpp-state='collapsed'] > .mdpp-navbox__body {
+    .orionml-navbox__body[hidden],
+    .orionml-navbox[data-orionml-state='collapsed'] > .orionml-navbox__body {
       display: block !important;
     }
 
-    .mdpp-navbox__toggle {
+    .orionml-navbox__toggle {
       display: none;
     }
 
-    .mdpp-navbox:not(:has(> .mdpp-navbox__bar)) {
+    .orionml-navbox:not(:has(> .orionml-navbox__bar)) {
       margin: 0;
       border-left: 0;
     }
@@ -315,11 +315,11 @@
     [__template__]
     [__data__]
       {{body}}
-  ::style tag=div class=mdpp-navbox data-mdpp-state="{{?state}}" --navbox-group-bg="{{?group-bg}}" --navbox-title-bg="{{?title-bg}}" --navbox-head-bg="{{?header-bg}}":
+  ::style tag=div class=orionml-navbox data-orionml-state="{{?state}}" --navbox-group-bg="{{?group-bg}}" --navbox-title-bg="{{?title-bg}}" --navbox-head-bg="{{?header-bg}}":
     ::if condition-local-exist={{title}}:
       [then]
-        ::element tag=div class=mdpp-navbox__bar:
-          ::element tag=span class=mdpp-navbox__title:
+        ::element tag=div class=orionml-navbox__bar:
+          ::element tag=span class=orionml-navbox__title:
             ::inline:
               {{?title}}
           ::if condition-local-equals={{state}} value=plain:
@@ -330,18 +330,18 @@
                 [else]
                   ::if condition-local-equals={{state}} value=collapsed:
                     [then]
-                      ::element tag=button class=mdpp-navbox__toggle type=button aria-expanded=false data-mdpp-label-show=Show data-mdpp-label-hide=Hide inline=on:
+                      ::element tag=button class=orionml-navbox__toggle type=button aria-expanded=false data-orionml-label-show=Show data-orionml-label-hide=Hide inline=on:
                         Show
                     [else]
-                      ::element tag=button class=mdpp-navbox__toggle type=button aria-expanded=true data-mdpp-label-show=Show data-mdpp-label-hide=Hide inline=on:
+                      ::element tag=button class=orionml-navbox__toggle type=button aria-expanded=true data-orionml-label-show=Show data-orionml-label-hide=Hide inline=on:
                         Hide
-    ::element tag=div class=mdpp-navbox__body:
-      ::element tag=table class=mdpp-navbox__table:
+    ::element tag=div class=orionml-navbox__body:
+      ::element tag=table class=orionml-navbox__table:
         ::element tag=tbody:
           ::each only=above max=1 name=navbox:
             [__template__]
               ::element tag=tr:
-                ::element tag=td class=mdpp-navbox__above colspan=2:
+                ::element tag=td class=orionml-navbox__above colspan=2:
                   {{item.body}}
             [__data__]
               {{body}}
@@ -352,10 +352,10 @@
                   ::problem name=navbox why="[header1] is not supported: do not number [header]; use [header] for the full-width title":
                 [else]
                   ::element tag=tr:
-                    ::element tag=th class=mdpp-navbox__group scope=row:
+                    ::element tag=th class=orionml-navbox__group scope=row:
                       ::inline:
                         {{item.label}}
-                    ::element tag=td class=mdpp-navbox__cell:
+                    ::element tag=td class=orionml-navbox__cell:
                       {{item.body}}
             [__template__ header]
               ::if condition-yes={{item.body_empty}}:
@@ -363,7 +363,7 @@
                   ::problem name=navbox why="[header] cannot be empty: it is the full-width title":
                 [else]
                   ::element tag=tr:
-                    ::element tag=td class=mdpp-navbox__head colspan=2:
+                    ::element tag=td class=orionml-navbox__head colspan=2:
                       {{item.body}}
             [__template__ link]
               ::if condition-yes={{item.empty}}:
@@ -371,17 +371,17 @@
                   ::problem name=navbox why="[link] is missing a page name: write [link page] or [link page|label]":
                 [else]
                   ::element tag=tr:
-                    ::element tag=th class=mdpp-navbox__group scope=row:
+                    ::element tag=th class=orionml-navbox__group scope=row:
                       ::inline:
                         [[{{item.label}}]]
-                    ::element tag=td class=mdpp-navbox__cell:
+                    ::element tag=td class=orionml-navbox__cell:
                       {{item.body}}
             [__data__]
               {{body}}
           ::each only=below max=1 name=navbox:
             [__template__]
               ::element tag=tr:
-                ::element tag=td class=mdpp-navbox__below colspan=2:
+                ::element tag=td class=orionml-navbox__below colspan=2:
                   {{item.body}}
             [__data__]
               {{body}}

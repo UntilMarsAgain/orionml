@@ -1,6 +1,6 @@
 ::css:
   
-  .mdpp-indent {
+  .orionml-indent {
     margin-left: calc(var(--orionml-indent, 0) * 1.6em);
   }
 
@@ -8,5 +8,5 @@
   [then]
     ::problem name=indent why="indent= is required: write ::indent indent=2":
   [else]
-    ::style class="mdpp-indent {{?class}}" indent={{indent}} name=indent:
+    ::style class="orionml-indent {{?class}}" indent={{indent}} name=indent:
       {{body}}

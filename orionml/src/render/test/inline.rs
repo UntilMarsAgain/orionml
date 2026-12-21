@@ -37,11 +37,11 @@ fn line_breaks_render_as_br_and_newline() {
 fn external_links_get_class_and_text_wrapper() {
     assert_eq!(
         render("[x](https://example.com/a \"标题\")"),
-        "<p><a class=\"mdpp-external\" href=\"https://example.com/a\" title=\"标题\"><span class=\"mdpp-external__text\">x</span></a></p>\n"
+        "<p><a class=\"orionml-external\" href=\"https://example.com/a\" title=\"标题\"><span class=\"orionml-external__text\">x</span></a></p>\n"
     );
     assert_eq!(
         render("[x](//cdn.example.com/a)"),
-        "<p><a class=\"mdpp-external\" href=\"//cdn.example.com/a\"><span class=\"mdpp-external__text\">x</span></a></p>\n"
+        "<p><a class=\"orionml-external\" href=\"//cdn.example.com/a\"><span class=\"orionml-external__text\">x</span></a></p>\n"
     );
 }
 
@@ -57,7 +57,7 @@ fn non_external_links_have_no_class_or_wrapper() {
 fn autolinks_render_as_links() {
     assert_eq!(
         render("<https://example.com/a>"),
-        "<p><a class=\"mdpp-external\" href=\"https://example.com/a\"><span class=\"mdpp-external__text\">example.com/a</span></a></p>\n"
+        "<p><a class=\"orionml-external\" href=\"https://example.com/a\"><span class=\"orionml-external__text\">example.com/a</span></a></p>\n"
     );
     assert_eq!(
         render("<user@example.com>"),
@@ -111,7 +111,7 @@ fn unsafe_link_and_image_schemes_are_not_emitted() {
 fn wikilinks_are_disabled_inside_link_text() {
     assert_eq!(
         render("[outer [[inner]]](https://example.com)"),
-        "<p><a class=\"mdpp-external\" href=\"https://example.com\"><span class=\"mdpp-external__text\">outer [[inner]]</span></a></p>\n"
+        "<p><a class=\"orionml-external\" href=\"https://example.com\"><span class=\"orionml-external__text\">outer [[inner]]</span></a></p>\n"
     );
 }
 
@@ -119,7 +119,7 @@ fn wikilinks_are_disabled_inside_link_text() {
 fn wikilinks_render_in_the_missing_form_without_a_resolver() {
     assert_eq!(
         render("[[目标|显示]]"),
-        "<p><a class=\"mdpp-wikilink mdpp-wikilink--missing\" data-mdpp-doc=\"目标\" data-mdpp-missing=\"true\">显示</a></p>\n"
+        "<p><a class=\"orionml-wikilink orionml-wikilink--missing\" data-orionml-doc=\"目标\" data-orionml-missing=\"true\">显示</a></p>\n"
     );
 }
 
@@ -147,7 +147,7 @@ fn wikilinks_use_the_registered_resolver() {
     let tree = parse("[[首页|主页]] [[missing]] [[node|x]]");
     assert_eq!(
         render_html_with(&tree, &context),
-        "<p><a class=\"mdpp-wikilink ok\" data-mdpp-doc=\"首页\" href=\"/page/%E9%A6%96%E9%A1%B5\" data-x=\"1\">主页</a> <a class=\"mdpp-wikilink mdpp-wikilink--missing\" data-mdpp-doc=\"missing\" data-mdpp-missing=\"true\">missing</a> <b>x</b></p>\n"
+        "<p><a class=\"orionml-wikilink ok\" data-orionml-doc=\"首页\" href=\"/page/%E9%A6%96%E9%A1%B5\" data-x=\"1\">主页</a> <a class=\"orionml-wikilink orionml-wikilink--missing\" data-orionml-doc=\"missing\" data-orionml-missing=\"true\">missing</a> <b>x</b></p>\n"
     );
 }
 
@@ -155,10 +155,10 @@ fn wikilinks_use_the_registered_resolver() {
 fn math_renders_with_tex_attribute_and_text() {
     assert_eq!(
         render("$a < b$"),
-        "<p><span class=\"mdpp-math mdpp-math--inline\" data-mdpp-tex=\"a &lt; b\">a &lt; b</span></p>\n"
+        "<p><span class=\"orionml-math orionml-math--inline\" data-orionml-tex=\"a &lt; b\">a &lt; b</span></p>\n"
     );
     assert_eq!(
         render("$$ x $$"),
-        "<p><span class=\"mdpp-math mdpp-math--display\" data-mdpp-tex=\"x\">x</span></p>\n"
+        "<p><span class=\"orionml-math orionml-math--display\" data-orionml-tex=\"x\">x</span></p>\n"
     );
 }

@@ -146,7 +146,7 @@ fn build_wrapper(
                     attrs.push(("role".to_string(), value));
                 }
             }
-            key if key.starts_with("aria-") || key.starts_with("data-mdpp-") => {
+            key if key.starts_with("aria-") || key.starts_with("data-orionml-") => {
                 if !valid_attribute_name(key) {
                     return Err(format!(
                         "`::{name}` parameter `{key}` is not a valid attribute name"

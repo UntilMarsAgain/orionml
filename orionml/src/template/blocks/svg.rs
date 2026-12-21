@@ -39,9 +39,9 @@ pub(super) fn expand_svg(ctx: &ExpandContext) -> Vec<Fragment> {
 
         let style = size_style(ctx, header)?;
         let root_class = if mode == "inline" {
-            "mdpp-svg__graphic mdpp-svg--inline"
+            "orionml-svg__graphic orionml-svg--inline"
         } else {
-            "mdpp-svg__graphic"
+            "orionml-svg__graphic"
         };
         let mut extra_attrs: Vec<(&str, String)> = vec![("class", root_class.to_string())];
         if alt.is_empty() {
@@ -87,7 +87,7 @@ pub(super) fn expand_svg(ctx: &ExpandContext) -> Vec<Fragment> {
         }
         Ok(vec![element(
             "figure",
-            vec![("class", format!("mdpp-svg mdpp-svg--{mode}"))],
+            vec![("class", format!("orionml-svg orionml-svg--{mode}"))],
             false,
             children,
         )])

@@ -35,7 +35,7 @@ pub(super) fn expand_image(ctx: &ExpandContext) -> Vec<Fragment> {
             return Ok(vec![element(
                 "img",
                 vec![
-                    ("class", "mdpp-image mdpp-image--inline".to_string()),
+                    ("class", "orionml-image orionml-image--inline".to_string()),
                     ("src", source),
                     ("alt", alt),
                     ("loading", "lazy".to_string()),
@@ -67,7 +67,7 @@ pub(super) fn expand_image(ctx: &ExpandContext) -> Vec<Fragment> {
         }
         Ok(vec![element(
             "figure",
-            vec![("class", format!("mdpp-image mdpp-image--{mode}"))],
+            vec![("class", format!("orionml-image orionml-image--{mode}"))],
             false,
             children,
         )])
@@ -128,7 +128,7 @@ fn expand_media(ctx: &ExpandContext, kind: &str) -> Vec<Fragment> {
             "figure",
             vec![(
                 "class",
-                format!("mdpp-media mdpp-media--{kind} mdpp-media--{mode}"),
+                format!("orionml-media orionml-media--{kind} orionml-media--{mode}"),
             )],
             false,
             children,

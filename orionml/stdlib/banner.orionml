@@ -1,37 +1,37 @@
 ::css:
   
   
-  .mdpp-banner--tinted:not(pre) > code {
+  .orionml-banner--tinted:not(pre) > code {
     background: color-mix(in srgb, currentColor 22%, #808080);
   }
 
-  .mdpp-banner--tinted pre {
+  .orionml-banner--tinted pre {
     background: color-mix(in srgb, currentColor 28%, #808080);
     border-color: color-mix(in srgb, currentColor 42%, #808080);
   }
 
   
 
-  .mdpp-banner {
-    margin: var(--mdpp-gap, 1em) 0;
+  .orionml-banner {
+    margin: var(--orionml-gap, 1em) 0;
     padding: 0.7rem 1rem;
     border-radius: var(--orionml-radius, 8px);
     background: var(--orionml-surface, #f6f7f9);
     text-align: center;
   }
 
-  .mdpp-banner--sized {
+  .orionml-banner--sized {
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
-  .mdpp-banner--square {
+  .orionml-banner--square {
     border-radius: 0;
   }
 
   
-  .mdpp-banner.mdpp-banner--mini {
+  .orionml-banner.orionml-banner--mini {
     font-size: 0.9em;
     padding: 0.35rem 0.7rem;
     margin: 0.3em 0;
@@ -40,7 +40,7 @@
   }
 
   @media print {
-    .mdpp-banner {
+    .orionml-banner {
       page-break-inside: avoid;
     }
   }
@@ -49,16 +49,16 @@
   [then]
     ::if condition-exist={{color}}:
       [then]
-        ::style tag=auto class="mdpp-banner mdpp-banner--tinted {{?class}}" color={{color}} height={{?height}} rounded={{?rounded}} mini={{?mini}}:
+        ::style tag=auto class="orionml-banner orionml-banner--tinted {{?class}}" color={{color}} height={{?height}} rounded={{?rounded}} mini={{?mini}}:
           {{?text}}
       [else]
-        ::style tag=auto class="mdpp-banner {{?class}}" height={{?height}} rounded={{?rounded}} mini={{?mini}}:
+        ::style tag=auto class="orionml-banner {{?class}}" height={{?height}} rounded={{?rounded}} mini={{?mini}}:
           {{?text}}
   [else]
     ::if condition-exist={{color}}:
       [then]
-        ::style tag=auto class="mdpp-banner mdpp-banner--tinted {{?class}}" color={{color}} height={{?height}} rounded={{?rounded}} mini={{?mini}}:
+        ::style tag=auto class="orionml-banner orionml-banner--tinted {{?class}}" color={{color}} height={{?height}} rounded={{?rounded}} mini={{?mini}}:
           {{body}}
       [else]
-        ::style tag=auto class="mdpp-banner {{?class}}" height={{?height}} rounded={{?rounded}} mini={{?mini}}:
+        ::style tag=auto class="orionml-banner {{?class}}" height={{?height}} rounded={{?rounded}} mini={{?mini}}:
           {{body}}

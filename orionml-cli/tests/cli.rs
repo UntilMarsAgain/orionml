@@ -36,7 +36,7 @@ fn renders_stdin_to_stdout() {
 #[test]
 fn renders_file_to_output_file() {
     let dir = env::temp_dir();
-    let input = dir.join(format!("orionml-cli-test-{}-in.mdpp", std::process::id()));
+    let input = dir.join(format!("orionml-cli-test-{}-in.orionml", std::process::id()));
     let output = dir.join(format!("orionml-cli-test-{}-out.html", std::process::id()));
     fs::write(&input, "**bold**").expect("write input");
 
@@ -117,9 +117,18 @@ fn full_mode_mounts_external_runtime_assets_for_features() {
     assert!(html.contains("highlight.min.js"), "{html}");
     assert!(html.contains("github.min.css"), "{html}");
     assert!(html.contains("github-dark.min.css"), "{html}");
-    assert!(html.contains("data-mdpp-runtime=\"mermaid\""), "{html}");
-    assert!(html.contains("data-mdpp-runtime=\"katex\""), "{html}");
-    assert!(html.contains("data-mdpp-runtime=\"highlight\""), "{html}");
+    assert!(
+        html.contains("data-orionml-runtime-kind=\"mermaid\""),
+        "{html}"
+    );
+    assert!(
+        html.contains("data-orionml-runtime-kind=\"katex\""),
+        "{html}"
+    );
+    assert!(
+        html.contains("data-orionml-runtime-kind=\"highlight\""),
+        "{html}"
+    );
 }
 
 #[test]
@@ -141,7 +150,7 @@ fn link_prefix_resolves_wikilinks() {
     assert!(output.status.success());
     assert_eq!(
         String::from_utf8(output.stdout).expect("utf-8 stdout"),
-        "<p>x <a class=\"mdpp-wikilink\" data-mdpp-doc=\"目标\" href=\"/notes/%E7%9B%AE%E6%A0%87\" data-mdpp-doc-target=\"目标\">显示</a> y</p>\n"
+        "<p>x <a class=\"orionml-wikilink\" data-orionml-doc=\"目标\" href=\"/notes/%E7%9B%AE%E6%A0%87\" data-orionml-doc-target=\"目标\">显示</a> y</p>\n"
     );
 }
 
@@ -330,7 +339,7 @@ fn template_dir_loads_custom_pages_and_can_override_standard_templates() {
     assert!(html.contains("class=\"card\""), "{html}");
     assert!(html.contains("<strong>Hi</strong>: body text"), "{html}");
     assert!(html.contains("CUSTOM_NOTE"), "{html}");
-    assert!(!html.contains("mdpp-callout"), "{html}");
+    assert!(!html.contains("orionml-callout"), "{html}");
 }
 
 #[test]

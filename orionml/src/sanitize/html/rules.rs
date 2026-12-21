@@ -140,7 +140,7 @@ const RULES: &[(&str, &[&str])] = &[
 ];
 
 /// Marker element used to carry `<markdown>` slots through the first pass.
-pub(super) const MARKER_TAG: &str = "mdpp-markdown";
+pub(super) const MARKER_TAG: &str = "orionml-markdown";
 
 /// Whitelisted tag names, optionally including the marker element.
 pub(super) fn tags(allow_marker: bool) -> HashSet<&'static str> {

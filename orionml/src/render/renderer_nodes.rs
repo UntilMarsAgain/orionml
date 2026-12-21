@@ -129,7 +129,7 @@ impl Renderer<'_, '_> {
         match resolved {
             Some(ResolvedLink::Node(render)) => render(&display),
             Some(ResolvedLink::Link { url, attributes }) => {
-                let mut classes: Vec<String> = vec!["mdpp-wikilink".to_string()];
+                let mut classes: Vec<String> = vec!["orionml-wikilink".to_string()];
                 let mut extra: Vec<(String, String)> = Vec::new();
                 for (key, value) in attributes {
                     if key == "class" {
@@ -141,7 +141,7 @@ impl Renderer<'_, '_> {
 
                 let mut out = String::from("<a class=\"");
                 out.push_str(&escape_attribute(&classes.join(" ")));
-                out.push_str("\" data-mdpp-doc=\"");
+                out.push_str("\" data-orionml-doc=\"");
                 out.push_str(&escape_attribute(target));
                 out.push('"');
                 if is_safe_url(&url) {
@@ -164,7 +164,7 @@ impl Renderer<'_, '_> {
             None => {
                 let doc = escape_attribute(target);
                 format!(
-                    "<a class=\"mdpp-wikilink mdpp-wikilink--missing\" data-mdpp-doc=\"{doc}\" data-mdpp-missing=\"true\">{display}</a>"
+                    "<a class=\"orionml-wikilink orionml-wikilink--missing\" data-orionml-doc=\"{doc}\" data-orionml-missing=\"true\">{display}</a>"
                 )
             }
         }

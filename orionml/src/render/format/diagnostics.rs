@@ -7,7 +7,7 @@ use super::escape_text;
 /// Renders a named internal diagnostic box used by nested-render limits.
 pub(crate) fn render_named_problem(name: &str, why: &str) -> String {
     format!(
-        "<div class=\"mdpp-template mdpp-template--problem\">\n<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">Block usage problem</span><code class=\"mdpp-template__name\">{}</code></p>\n<p class=\"mdpp-template__why\">{}</p>\n</div>\n",
+        "<div class=\"orionml-template orionml-template--problem\">\n<p class=\"orionml-template__head\"><span class=\"orionml-template__badge\">Block usage problem</span><code class=\"orionml-template__name\">{}</code></p>\n<p class=\"orionml-template__why\">{}</p>\n</div>\n",
         escape_text(name),
         escape_text(why)
     )
@@ -46,16 +46,16 @@ pub(crate) fn render_error(message: Option<&str>, content: &str, inline: bool) -
             text.push_str(reason);
         }
         format!(
-            "<span class=\"mdpp-inline-error\">{}</span>",
+            "<span class=\"orionml-inline-error\">{}</span>",
             escape_text(&text)
         )
     } else {
         let why = message.unwrap_or("");
         let mut out = String::new();
-        out.push_str("<div class=\"mdpp-template mdpp-template--problem\">\n");
-        out.push_str("<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">Block usage problem</span></p>\n");
+        out.push_str("<div class=\"orionml-template orionml-template--problem\">\n");
+        out.push_str("<p class=\"orionml-template__head\"><span class=\"orionml-template__badge\">Block usage problem</span></p>\n");
         out.push_str(&format!(
-            "<p class=\"mdpp-template__why\">{}</p>\n",
+            "<p class=\"orionml-template__why\">{}</p>\n",
             escape_text(why)
         ));
         if !content.is_empty() {
@@ -94,26 +94,26 @@ pub(crate) fn render_diagnostic(
             text.push_str(why);
         }
         return format!(
-            "<span class=\"mdpp-inline-error\">{}</span>",
+            "<span class=\"orionml-inline-error\">{}</span>",
             escape_text(&text)
         );
     }
 
     let (badge, class) = match kind {
-        DiagnosticKind::Unknown => ("Unknown block", "mdpp-template--unknown"),
-        DiagnosticKind::Misused => ("Block usage problem", "mdpp-template--problem"),
+        DiagnosticKind::Unknown => ("Unknown block", "orionml-template--unknown"),
+        DiagnosticKind::Misused => ("Block usage problem", "orionml-template--problem"),
     };
-    let mut out = format!("<div class=\"mdpp-template {class}\">\n");
-    out.push_str("<p class=\"mdpp-template__head\"><span class=\"mdpp-template__badge\">");
+    let mut out = format!("<div class=\"orionml-template {class}\">\n");
+    out.push_str("<p class=\"orionml-template__head\"><span class=\"orionml-template__badge\">");
     out.push_str(badge);
     out.push_str("</span>");
     if let Some(name) = name.filter(|name| !name.is_empty()) {
-        out.push_str("<code class=\"mdpp-template__name\">");
+        out.push_str("<code class=\"orionml-template__name\">");
         out.push_str(&escape_text(name));
         out.push_str("</code>");
     }
     for (key, value) in params {
-        out.push_str("<code class=\"mdpp-template__param\">");
+        out.push_str("<code class=\"orionml-template__param\">");
         if value.is_empty() {
             out.push_str(&escape_text(key));
         } else {
@@ -123,7 +123,7 @@ pub(crate) fn render_diagnostic(
     }
     out.push_str("</p>\n");
     out.push_str(&format!(
-        "<p class=\"mdpp-template__why\">{}</p>\n",
+        "<p class=\"orionml-template__why\">{}</p>\n",
         escape_text(why)
     ));
     if let Some(content) = content.filter(|content| !content.is_empty()) {

@@ -12,13 +12,13 @@
 //! - URLs are normalized: non-ASCII characters, spaces and control characters
 //!   are percent-encoded, while existing `%XX` sequences are kept;
 //! - ordinary links whose target starts with `http://`, `https://` or `//`
-//!   get `class="mdpp-external"` and wrap their children in
-//!   `<span class="mdpp-external__text">…</span>`;
+//!   get `class="orionml-external"` and wrap their children in
+//!   `<span class="orionml-external__text">…</span>`;
 //! - internal wiki links (`[[…]]`) are resolved through an optional
 //!   [`LinkResolver`] registered on a [`RenderContext`]; without a resolver
 //!   they render in the missing/red form;
-//! - math renders as a `<span>` carrying the TeX source in `data-mdpp-tex`;
-//! - an `Error` node renders as an inline `<span class="mdpp-inline-error">`
+//! - math renders as a `<span>` carrying the TeX source in `data-orionml-tex`;
+//! - an `Error` node renders as an inline `<span class="orionml-inline-error">`
 //!   when it sits in inline content and as a block diagnostic box otherwise;
 //! - `::css` collects page styles, `::js` and `::html js` collect scripts and
 //!   assets, and `::html` sanitizes raw markup through a whitelist;

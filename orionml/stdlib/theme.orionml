@@ -1,34 +1,34 @@
 ::css:
   
-  .mdpp-theme__part--light { display: none; }
-  .mdpp-theme__part--dark { display: none; }
+  .orionml-theme__part--light { display: none; }
+  .orionml-theme__part--dark { display: none; }
 
   
   @media (prefers-color-scheme: dark) {
-    :root:not([data-mdpp-theme='light']) .mdpp-theme__part--dark { display: block; }
+    :root:not([data-orionml-theme='light']) .orionml-theme__part--dark { display: block; }
   }
 
   @media (prefers-color-scheme: light) {
-    :root:not([data-mdpp-theme='dark']) .mdpp-theme__part--light { display: block; }
+    :root:not([data-orionml-theme='dark']) .orionml-theme__part--light { display: block; }
   }
 
   
-  :root[data-mdpp-theme='dark'] .mdpp-theme__part--dark { display: block; }
-  :root[data-mdpp-theme='light'] .mdpp-theme__part--light { display: block; }
+  :root[data-orionml-theme='dark'] .orionml-theme__part--dark { display: block; }
+  :root[data-orionml-theme='light'] .orionml-theme__part--light { display: block; }
 
   @media print {
     
-    .mdpp-theme__part--light,
-    .mdpp-theme__part--dark {
+    .orionml-theme__part--light,
+    .orionml-theme__part--dark {
       display: block !important;
     }
 
-    .mdpp-theme__part + .mdpp-theme__part {
+    .orionml-theme__part + .orionml-theme__part {
       margin-top: 0.8em;
       border-top: 1px solid var(--orionml-border, #d8dce1);
       padding-top: 0.6em;
     }
   }
 
-::variants control=theme group=theme default=light class="mdpp-theme {{?class}}" panel-class=mdpp-theme__part panel-variant-class=on label="Light/dark theme":
+::variants control=theme group=theme default=light class="orionml-theme {{?class}}" panel-class=orionml-theme__part panel-variant-class=on label="Light/dark theme":
   {{body}}

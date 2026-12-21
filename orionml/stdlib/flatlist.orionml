@@ -2,8 +2,8 @@
   
   
 
-  .mdpp-flatlist.mdpp-hlist > ul,
-  .mdpp-flatlist.mdpp-hlist > ol {
+  .orionml-flatlist.orionml-hlist > ul,
+  .orionml-flatlist.orionml-hlist > ol {
     margin: 0;
     padding: 0;
     list-style: none;
@@ -11,52 +11,52 @@
     flex-wrap: wrap;
   }
 
-  .mdpp-flatlist.mdpp-hlist > ul > li,
-  .mdpp-flatlist.mdpp-hlist > ol > li {
+  .orionml-flatlist.orionml-hlist > ul > li,
+  .orionml-flatlist.orionml-hlist > ol > li {
     margin-top: 0;
   }
 
   
-  .mdpp-flatlist.mdpp-hlist > ul > li:not(:last-child)::after,
-  .mdpp-flatlist.mdpp-hlist > ol > li:not(:last-child)::after {
+  .orionml-flatlist.orionml-hlist > ul > li:not(:last-child)::after,
+  .orionml-flatlist.orionml-hlist > ol > li:not(:last-child)::after {
     content: " · ";
     padding: 0 0.35em;
     color: var(--orionml-dim, #5c636b);
   }
 
   
-  .mdpp-flatlist.mdpp-hlist ul ul,
-  .mdpp-flatlist.mdpp-hlist ul ol,
-  .mdpp-flatlist.mdpp-hlist ol ul,
-  .mdpp-flatlist.mdpp-hlist ol ol {
+  .orionml-flatlist.orionml-hlist ul ul,
+  .orionml-flatlist.orionml-hlist ul ol,
+  .orionml-flatlist.orionml-hlist ol ul,
+  .orionml-flatlist.orionml-hlist ol ol {
     display: block;
     margin: 0;
     padding-left: 1.2em;
     list-style: disc;
   }
 
-  .mdpp-flatlist.mdpp-hlist ul ul > li,
-  .mdpp-flatlist.mdpp-hlist ul ol > li,
-  .mdpp-flatlist.mdpp-hlist ol ul > li,
-  .mdpp-flatlist.mdpp-hlist ol ol > li {
+  .orionml-flatlist.orionml-hlist ul ul > li,
+  .orionml-flatlist.orionml-hlist ul ol > li,
+  .orionml-flatlist.orionml-hlist ol ul > li,
+  .orionml-flatlist.orionml-hlist ol ol > li {
     display: list-item;
   }
 
-  .mdpp-flatlist.mdpp-hlist ul ul > li:not(:last-child)::after,
-  .mdpp-flatlist.mdpp-hlist ul ol > li:not(:last-child)::after,
-  .mdpp-flatlist.mdpp-hlist ol ul > li:not(:last-child)::after,
-  .mdpp-flatlist.mdpp-hlist ol ol > li:not(:last-child)::after {
+  .orionml-flatlist.orionml-hlist ul ul > li:not(:last-child)::after,
+  .orionml-flatlist.orionml-hlist ul ol > li:not(:last-child)::after,
+  .orionml-flatlist.orionml-hlist ol ul > li:not(:last-child)::after,
+  .orionml-flatlist.orionml-hlist ol ol > li:not(:last-child)::after {
     content: none;
   }
 
   
   @media (max-width: 34rem) {
-    .mdpp-flatlist.mdpp-hlist > ul > li:not(:last-child)::after,
-    .mdpp-flatlist.mdpp-hlist > ol > li:not(:last-child)::after {
+    .orionml-flatlist.orionml-hlist > ul > li:not(:last-child)::after,
+    .orionml-flatlist.orionml-hlist > ol > li:not(:last-child)::after {
       content: " · ";
       padding: 0 0.2em;
     }
   }
 
-::element class="mdpp-flatlist mdpp-hlist {{?class}}":
+::element class="orionml-flatlist orionml-hlist {{?class}}":
   {{body}}

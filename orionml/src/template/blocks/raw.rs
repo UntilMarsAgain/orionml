@@ -65,7 +65,7 @@ pub(super) fn expand_ignore_heading(ctx: &ExpandContext) -> Vec<Fragment> {
         if body.trim().is_empty() {
             return Err("empty body: ::ignore-heading needs headings to wrap".to_string());
         }
-        let mut attrs = vec![("data-mdpp-no-outline".to_string(), String::new())];
+        let mut attrs = vec![("data-orionml-no-outline".to_string(), String::new())];
         if let Some(class) = class {
             attrs.push(("class".to_string(), class));
         }

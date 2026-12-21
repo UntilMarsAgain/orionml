@@ -38,11 +38,11 @@ fn element_validates_tags_attributes_and_empty_content() {
         "::element tag=div:\n",
         "::element tag=div scope=row:\n  bad\n",
         "::element \"aria-x\\\" onclick=\\\"alert(1)\"=v:\n  bad\n",
-        "::element \"data-mdpp-x\\\" onload=\\\"alert(1)\"=v:\n  bad\n",
+        "::element \"data-orionml-x\\\" onload=\\\"alert(1)\"=v:\n  bad\n",
     ] {
         let html = render(source);
         assert!(
-            html.contains("mdpp-template--problem"),
+            html.contains("orionml-template--problem"),
             "{source:?}: {html}"
         );
     }
@@ -82,7 +82,7 @@ fn style_rejects_invalid_colors_and_unknown_parameters() {
     ] {
         let html = render(source);
         assert!(
-            html.contains("mdpp-template--problem"),
+            html.contains("orionml-template--problem"),
             "{source:?}: {html}"
         );
     }
@@ -102,8 +102,8 @@ fn text_and_inline_control_inline_rendering() {
         render("::element tag=p inline=on:\n  ::text:\n    <x>\n"),
         "<p>&lt;x&gt;</p>\n"
     );
-    assert!(render("::text:\n").contains("mdpp-template--problem"));
-    assert!(render("::inline:\n  a\n\n  b\n").contains("mdpp-template--problem"));
+    assert!(render("::text:\n").contains("orionml-template--problem"));
+    assert!(render("::inline:\n  a\n\n  b\n").contains("orionml-template--problem"));
 }
 
 #[test]
@@ -153,11 +153,11 @@ fn if_selects_branches_and_evaluates_conditions() {
 
     assert!(
         render("::if condition-equals={{val}}:\n  [then]\n    x\n")
-            .contains("mdpp-template--problem")
+            .contains("orionml-template--problem")
     );
     assert!(
         render("::if condition-exist=x unknown=y:\n  [then]\n    x\n")
-            .contains("mdpp-template--problem")
+            .contains("orionml-template--problem")
     );
 }
 
@@ -174,10 +174,10 @@ fn each_iterates_sections_and_exposes_item_metadata() {
     assert!(!html.contains("alpha"), "{html}");
 
     let required = "::each required:\n  [__template__]\n    x\n  [__data__]\n";
-    assert!(render(required).contains("mdpp-template--problem"));
+    assert!(render(required).contains("orionml-template--problem"));
 
     let duplicate = "::each as=item as=x:\n  [__template__]\n    x\n  [__data__]\n";
-    assert!(render(duplicate).contains("mdpp-template--problem"));
+    assert!(render(duplicate).contains("orionml-template--problem"));
 }
 
 #[test]
@@ -198,21 +198,21 @@ fn rows_splits_cells_with_max_and_metadata() {
     assert!(html.contains("d|e|2|1|"), "{html}");
 
     let bad = "::rows max=0:\n  [__template__]\n    x\n  [__data__]\n    a\n";
-    assert!(render(bad).contains("mdpp-template--problem"));
+    assert!(render(bad).contains("orionml-template--problem"));
 }
 
 #[test]
 fn problem_emits_diagnostics_without_echoing_body() {
     let html = render("::problem name=sample why=\"broken input\":\n  hidden body\n");
-    assert!(html.contains("mdpp-template--problem"), "{html}");
+    assert!(html.contains("orionml-template--problem"), "{html}");
     assert!(html.contains("broken input"), "{html}");
     assert!(!html.contains("hidden body"), "{html}");
     assert_eq!(
         render("::problem{inline detail}"),
-        "<p><span class=\"mdpp-inline-error\">Inline content problem: inline detail</span></p>\n"
+        "<p><span class=\"orionml-inline-error\">Inline content problem: inline detail</span></p>\n"
     );
     let bad = render("::problem what=1:\n  x\n");
-    assert!(bad.contains("mdpp-template--problem"), "{bad}");
+    assert!(bad.contains("orionml-template--problem"), "{bad}");
 }
 
 #[test]
@@ -222,7 +222,11 @@ fn guard_is_transparent_on_success_and_collapses_on_error() {
     assert!(!html.contains("before"), "{html}");
     assert!(!html.contains("after"), "{html}");
     assert!(html.contains("broken row"), "{html}");
-    assert_eq!(html.matches("mdpp-template--problem").count(), 1, "{html}");
+    assert_eq!(
+        html.matches("orionml-template--problem").count(),
+        1,
+        "{html}"
+    );
 
     let nested = render(
         "::guard:\n  outer\n  ::guard:\n    inner\n    ::problem why=\"inner bad\":\n  tail\n",
@@ -230,7 +234,7 @@ fn guard_is_transparent_on_success_and_collapses_on_error() {
     assert!(!nested.contains("outer"), "{nested}");
     assert!(!nested.contains("tail"), "{nested}");
     assert_eq!(
-        nested.matches("mdpp-template--problem").count(),
+        nested.matches("orionml-template--problem").count(),
         1,
         "{nested}"
     );
@@ -260,7 +264,7 @@ fn block_parameters_are_validated_consistently() {
     ] {
         let html = render(source);
         assert!(
-            html.contains("mdpp-template--problem"),
+            html.contains("orionml-template--problem"),
             "{source:?}: {html}"
         );
     }
@@ -275,29 +279,32 @@ fn variants_render_choice_and_theme_protocols() {
         "::variants control=choice group=tabs default=1 class=tabs bar-class=bar button-class=tab button-on-class=on panel-class=panel:\n  [甲]\n    one\n  [乙]\n    two\n",
     );
     assert!(choice.contains("class=\"tabs\""), "{choice}");
-    assert!(choice.contains("data-mdpp-group=\"tabs-1\""), "{choice}");
-    assert!(choice.contains("data-mdpp-control=\"choice\""), "{choice}");
-    assert!(choice.contains("data-mdpp-default=\"1\""), "{choice}");
-    assert!(choice.contains("role=\"tablist\""), "{choice}");
-    assert!(choice.contains("class=\"tab on\""), "{choice}");
-    assert!(choice.contains("data-mdpp-label=\"甲\""), "{choice}");
+    assert!(choice.contains("data-orionml-group=\"tabs-1\""), "{choice}");
     assert!(
-        choice.contains("data-mdpp-panel=\"0\" hidden=\"hidden\""),
+        choice.contains("data-orionml-control=\"choice\""),
         "{choice}"
     );
-    assert!(choice.contains("data-mdpp-panel=\"1\">"), "{choice}");
+    assert!(choice.contains("data-orionml-default=\"1\""), "{choice}");
+    assert!(choice.contains("role=\"tablist\""), "{choice}");
+    assert!(choice.contains("class=\"tab on\""), "{choice}");
+    assert!(choice.contains("data-orionml-label=\"甲\""), "{choice}");
+    assert!(
+        choice.contains("data-orionml-panel=\"0\" hidden=\"hidden\""),
+        "{choice}"
+    );
+    assert!(choice.contains("data-orionml-panel=\"1\">"), "{choice}");
 
     let theme = render(
         "::variants control=theme group=theme panel-class=part panel-variant-class:\n  [light]\n    L\n  [dark]\n    D\n  [both]\n    B\n",
     );
-    assert!(theme.contains("data-mdpp-group=\"theme-1\""), "{theme}");
-    assert!(theme.contains("data-mdpp-control=\"theme\""), "{theme}");
-    assert!(theme.contains("data-mdpp-value=\"light\""), "{theme}");
-    assert!(theme.contains("data-mdpp-value=\"dark\""), "{theme}");
-    assert!(theme.contains("data-mdpp-value=\"*\""), "{theme}");
+    assert!(theme.contains("data-orionml-group=\"theme-1\""), "{theme}");
+    assert!(theme.contains("data-orionml-control=\"theme\""), "{theme}");
+    assert!(theme.contains("data-orionml-value=\"light\""), "{theme}");
+    assert!(theme.contains("data-orionml-value=\"dark\""), "{theme}");
+    assert!(theme.contains("data-orionml-value=\"*\""), "{theme}");
     assert!(theme.contains("part part--light"), "{theme}");
     assert!(!theme.contains("role=\"tablist\""), "{theme}");
 
     let bad = render("::variants control=choice default=9:\n  [a]\n    A\n");
-    assert!(bad.contains("mdpp-template--problem"), "{bad}");
+    assert!(bad.contains("orionml-template--problem"), "{bad}");
 }

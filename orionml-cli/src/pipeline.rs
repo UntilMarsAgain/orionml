@@ -18,7 +18,7 @@ impl orionml::render::LinkResolver for PrefixResolver {
     fn resolve(&self, target: &str) -> Option<orionml::render::ResolvedLink> {
         Some(
             orionml::render::ResolvedLink::link(format!("{}{}", self.prefix, target))
-                .attribute("data-mdpp-doc-target", target),
+                .attribute("data-orionml-doc-target", target),
         )
     }
 }

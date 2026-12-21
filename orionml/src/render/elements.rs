@@ -78,7 +78,7 @@ pub(super) fn render_element(
 /// Whether `name` is a structurally safe HTML attribute name.
 ///
 /// Attribute names cannot be escaped inside the generated tag, so names from
-/// user-supplied `aria-*` / `data-mdpp-*` parameters must be validated.
+/// user-supplied `aria-*` / `data-orionml-*` parameters must be validated.
 pub(super) fn valid_attribute_name(name: &str) -> bool {
     let mut chars = name.chars();
     match chars.next() {

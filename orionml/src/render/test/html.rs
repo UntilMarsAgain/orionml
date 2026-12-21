@@ -34,7 +34,7 @@ fn html_sanitizes_markdown_slots_and_scripts() {
         "{:?}",
         rendered.scripts
     );
-    assert!(rendered.scripts[0].contains("data-mdpp-mode=\"inline\""));
+    assert!(rendered.scripts[0].contains("data-orionml-mode=\"inline\""));
 
     let rendered = render_report(&parse("::js:\n  const s = \"</script>\";\n"));
     assert_eq!(rendered.scripts.len(), 1);
@@ -60,7 +60,7 @@ fn ignore_heading_wraps_and_hides_headings_from_outline() {
     assert!(
         rendered
             .html
-            .contains("<div data-mdpp-no-outline=\"\" class=\"toc-skip\">"),
+            .contains("<div data-orionml-no-outline=\"\" class=\"toc-skip\">"),
         "{}",
         rendered.html
     );
@@ -160,8 +160,8 @@ fn html_markdown_slots_preserve_rendered_attributes_and_components() {
         "<h2 id=\"slot\">Slot</h2>",
         "<th style=\"text-align:left\">a</th>",
         "<th style=\"text-align:right\">b</th>",
-        "data-mdpp-tex=\"x^2\"",
-        "data-mdpp-no-outline",
+        "data-orionml-tex=\"x^2\"",
+        "data-orionml-no-outline",
         "<svg",
         "<path",
     ] {

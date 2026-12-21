@@ -43,15 +43,15 @@ pub(super) fn render_variants(
         out.push_str(&escape_attribute(class));
         out.push('"');
     }
-    out.push_str(" data-mdpp-group=\"");
+    out.push_str(" data-orionml-group=\"");
     out.push_str(&escape_attribute(&group_id));
-    out.push_str("\" data-mdpp-control=\"");
+    out.push_str("\" data-orionml-control=\"");
     out.push_str(control_name);
-    out.push_str("\" data-mdpp-default=\"");
+    out.push_str("\" data-orionml-default=\"");
     out.push_str(&escape_attribute(default));
     out.push('"');
     if let Some(on_class) = button_on_class {
-        out.push_str(" data-mdpp-on-class=\"");
+        out.push_str(" data-orionml-on-class=\"");
         out.push_str(&escape_attribute(on_class));
         out.push('"');
     }
@@ -81,11 +81,11 @@ pub(super) fn render_variants(
                 out.push_str(&escape_attribute(&class));
                 out.push('"');
             }
-            out.push_str(" type=\"button\" role=\"tab\" data-mdpp-tab=\"");
+            out.push_str(" type=\"button\" role=\"tab\" data-orionml-tab=\"");
             out.push_str(&escape_attribute(value));
             out.push_str("\" aria-selected=\"");
             out.push_str(if selected { "true" } else { "false" });
-            out.push_str("\" data-mdpp-option=\"");
+            out.push_str("\" data-orionml-option=\"");
             out.push_str(&escape_attribute(value));
             out.push_str("\">");
             out.push_str(&escape_text(label));
@@ -116,9 +116,9 @@ pub(super) fn render_variants(
         }
         match control {
             VariantControl::Choice => {
-                out.push_str(" role=\"tabpanel\" data-mdpp-label=\"");
+                out.push_str(" role=\"tabpanel\" data-orionml-label=\"");
                 out.push_str(&escape_attribute(label));
-                out.push_str("\" data-mdpp-panel=\"");
+                out.push_str("\" data-orionml-panel=\"");
                 out.push_str(&escape_attribute(value));
                 out.push('"');
                 if value != default {
@@ -126,7 +126,7 @@ pub(super) fn render_variants(
                 }
             }
             VariantControl::Theme => {
-                out.push_str(" data-mdpp-value=\"");
+                out.push_str(" data-orionml-value=\"");
                 out.push_str(&escape_attribute(value));
                 out.push('"');
             }

@@ -1,11 +1,11 @@
 ::css:
   
 
-  .mdpp-aside {
+  .orionml-aside {
     float: right;
     width: 18rem;
     max-width: 100%;
-    margin: 0 0 var(--mdpp-gap, 1em) var(--mdpp-gap, 1em);
+    margin: 0 0 var(--orionml-gap, 1em) var(--orionml-gap, 1em);
     padding: 0.8rem 1rem;
     border: 1px solid var(--orionml-border, #d8dce1);
     border-radius: var(--orionml-radius, 8px);
@@ -14,36 +14,36 @@
   }
 
   
-  .mdpp-aside .mdpp-banner {
+  .orionml-aside .orionml-banner {
     background: var(--orionml-surface, #f6f7f9);
     border: 1px solid var(--orionml-border, #d8dce1);
   }
 
-  .mdpp-aside__title {
+  .orionml-aside__title {
     margin: 0 0 0.4em;
     font-weight: 600;
   }
 
   
   @media (max-width: 40em) {
-    .mdpp-aside {
+    .orionml-aside {
       float: none;
       width: auto;
-      margin: var(--mdpp-gap, 1em) 0;
+      margin: var(--orionml-gap, 1em) 0;
     }
   }
 
   
-  .mdpp-aside.mdpp-aside--center {
+  .orionml-aside.orionml-aside--center {
     float: none;
     display: block;
-    margin: var(--mdpp-gap, 1em) auto;
+    margin: var(--orionml-gap, 1em) auto;
     width: fit-content;
     max-width: 28rem;
   }
 
   
-  .mdpp-aside.mdpp-aside--left {
+  .orionml-aside.orionml-aside--left {
     float: left !important;
     width: fit-content;
     max-width: 28rem;
@@ -51,7 +51,7 @@
 
   @media print {
     
-    .mdpp-aside {
+    .orionml-aside {
       float: none;
       width: auto;
       margin: 0.8em 0;
@@ -61,19 +61,19 @@
 
 ::if condition-equals={{align}} value=center:
   [then]
-    ::element tag=aside class="mdpp-aside mdpp-aside--center {{?class}}":
+    ::element tag=aside class="orionml-aside orionml-aside--center {{?class}}":
       ::if condition-exist={{title}}:
         [then]
-          ::element tag=p class=mdpp-aside__title inline=on:
+          ::element tag=p class=orionml-aside__title inline=on:
             {{?title}}
       {{body}}
   [else]
     ::if condition-equals={{align}} value=left:
       [then]
-        ::element tag=aside class="mdpp-aside mdpp-aside--left {{?class}}":
+        ::element tag=aside class="orionml-aside orionml-aside--left {{?class}}":
           ::if condition-exist={{title}}:
             [then]
-              ::element tag=p class=mdpp-aside__title inline=on:
+              ::element tag=p class=orionml-aside__title inline=on:
                 {{?title}}
           {{body}}
       [else]
@@ -81,18 +81,18 @@
           [then]
             ::if condition-equals={{align}} value=right:
               [then]
-                ::element tag=aside class="mdpp-aside {{?class}}":
+                ::element tag=aside class="orionml-aside {{?class}}":
                   ::if condition-exist={{title}}:
                     [then]
-                      ::element tag=p class=mdpp-aside__title inline=on:
+                      ::element tag=p class=orionml-aside__title inline=on:
                         {{?title}}
                   {{body}}
               [else]
                 ::problem name=aside why="align= only accepts right / center / left; got {{?align}}":
           [else]
-            ::element tag=aside class="mdpp-aside {{?class}}":
+            ::element tag=aside class="orionml-aside {{?class}}":
               ::if condition-exist={{title}}:
                 [then]
-                  ::element tag=p class=mdpp-aside__title inline=on:
+                  ::element tag=p class=orionml-aside__title inline=on:
                     {{?title}}
               {{body}}
