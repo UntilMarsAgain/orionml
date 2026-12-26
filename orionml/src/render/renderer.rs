@@ -25,6 +25,7 @@ pub(super) struct Renderer<'tree, 'links> {
     pub(super) parser: Option<&'links Parser>,
     pub(super) state: Rc<RefCell<RenderState>>,
     pub(super) recursion: Rc<RenderRecursion>,
+    pub(super) max_render_depth: usize,
 }
 
 impl Renderer<'_, '_> {

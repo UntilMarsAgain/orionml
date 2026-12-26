@@ -195,9 +195,7 @@ impl Renderer<'_, '_> {
         env: Option<&Arc<ExpansionEnv>>,
         state: Rc<RefCell<RenderState>>,
     ) -> String {
-        let limit = self
-            .parser
-            .map_or(crate::expand::DEFAULT_MAX_DEPTH, |parser| parser.max_depth);
+        let limit = self.max_render_depth;
         if !self.recursion.enter(limit) {
             return render_named_problem(
                 name,
@@ -218,6 +216,7 @@ impl Renderer<'_, '_> {
                 parser: self.parser,
                 state,
                 recursion: Rc::clone(&self.recursion),
+                max_render_depth: self.max_render_depth,
             };
             renderer.render_children(tree.root, false)
         };

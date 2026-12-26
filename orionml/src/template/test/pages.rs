@@ -26,13 +26,14 @@ fn embedded_standard_templates_are_orionml_pages_and_can_be_overridden() {
 }
 
 #[test]
-fn nested_demo_recursion_is_bounded_by_parser_max_depth() {
+fn nested_demo_recursion_is_bounded_by_render_depth() {
     let mut pages = MemoryTemplates::new();
     pages.insert("loop-demo", "::demo:\n  ::loop-demo:\n");
-    let mut parser = Parser::new().with_templates(pages.into_pages());
-    parser.max_depth = 6;
+    let parser = Parser::new().with_templates(pages.into_pages());
     let tree = parser.parse("::loop-demo:\n");
-    let context = crate::render::RenderContext::new().with_parser(parser);
+    let context = crate::render::RenderContext::new()
+        .with_parser(parser)
+        .with_max_render_depth(6);
     let rendered = crate::render::render_with(&tree, &context);
     assert!(
         rendered.html.contains("nested rendering exceeds 6 levels"),

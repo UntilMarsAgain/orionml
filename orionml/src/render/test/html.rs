@@ -124,10 +124,11 @@ fn html_markdown_slots_share_resources_outline_and_limits() {
         );
     }
 
-    let mut parser = crate::parser::Parser::new();
-    parser.max_depth = 4;
+    let parser = crate::parser::Parser::new();
     let tree = parser.parse(&source);
-    let context = RenderContext::new().with_parser(parser);
+    let context = RenderContext::new()
+        .with_parser(parser)
+        .with_max_render_depth(4);
     let rendered = render_with(&tree, &context);
     assert!(
         rendered.html.contains("nested rendering exceeds 4 levels"),

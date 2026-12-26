@@ -125,6 +125,36 @@ fn mermaid_math_and_demo_render_and_validate() {
 }
 
 #[test]
+fn render_recursion_budget_is_independent_of_parser_max_depth() {
+    let source = "::demo:\n  ::demo:\n    ::demo:\n      ::demo:\n        inner\n";
+    let mut parser = crate::Parser::new();
+    parser.max_depth = 3;
+    let tree = parser.parse(source);
+    let rendered = render_with(&tree, &RenderContext::new().with_parser(parser));
+    assert!(
+        !rendered.html.contains("nested rendering exceeds"),
+        "{}",
+        rendered.html
+    );
+    assert!(rendered.html.contains("inner"), "{}", rendered.html);
+
+    let parser = crate::Parser::new();
+    let tree = parser.parse("::demo:\n  ::demo:\n    inner\n");
+    let rendered = render_with(
+        &tree,
+        &RenderContext::new()
+            .with_parser(parser)
+            .with_max_render_depth(1),
+    );
+    assert!(
+        rendered.html.contains("nested rendering exceeds 1 levels"),
+        "{}",
+        rendered.html
+    );
+    assert!(rendered.problems.misused >= 1, "{:?}", rendered.problems);
+}
+
+#[test]
 fn nested_rendering_uses_parser_configuration_and_shared_resources() {
     let mut parser = crate::Parser::new();
     parser.define_variable("name", "Orion").unwrap();

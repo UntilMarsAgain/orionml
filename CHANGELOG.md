@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Added dynamic crates.io version badges to the README files.
+- Split parse expansion depth (`Parser.max_depth`) from the render-time recursion budget (`RenderContext::with_max_render_depth`, default `DEFAULT_MAX_RENDER_DEPTH = 64`).
+
 ## [0.1.0] - 2026-12-26
 - Added crates.io package metadata (`description`, `repository`, `documentation`, `readme`, `keywords`, `categories` and `rust-version`) to `orionml` and `orionml-cli`, and added a version requirement to the CLI path dependency so both crates can be packaged.
 - Fixed render asset deduplication to key on asset kind and content hash, so CSS and JS content with the same hash are not merged.

@@ -24,9 +24,10 @@ pub struct Parser {
     /// `>= max_depth` are left unexpanded. Defaults to
     /// [`DEFAULT_MAX_DEPTH`] (64).
     ///
-    /// Render-time nested rendering (`::demo` and `<markdown>` slots) uses
-    /// the same value as its depth limit when this parser is supplied to
-    /// [`RenderContext::with_parser`](crate::render::RenderContext::with_parser).
+    /// This only limits parse/expansion depth. Render-time nested rendering
+    /// (`::demo` and `<markdown>` slots) has its own independent recursion
+    /// budget configured with
+    /// [`RenderContext::with_max_render_depth`](crate::render::RenderContext::with_max_render_depth).
     pub max_depth: usize,
     /// Global variables mounted in the root lexical scope.
     globals: Vec<(String, Value)>,

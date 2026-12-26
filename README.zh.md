@@ -13,7 +13,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 ![Rust](https://img.shields.io/badge/Rust-2024_edition-F74C00?logo=rust&logoColor=white)
-![Version](https://img.shields.io/badge/version-0.1.0-blue)
+![Version](https://img.shields.io/crates/v/orionml.svg)
 ![Form](https://img.shields.io/badge/form-CLI_%2B_Library-black)
 ![AI](https://img.shields.io/badge/AI-assisted-8B5CF6)
 

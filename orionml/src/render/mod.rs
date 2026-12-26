@@ -48,13 +48,29 @@ use outline::outline_of;
 use renderer::Renderer;
 use state::{RenderRecursion, RenderState};
 
+/// Default maximum recursion depth for render-time nested rendering
+/// (`::demo` and `<markdown>` slots). This is independent from the parser's
+/// expansion depth.
+pub const DEFAULT_MAX_RENDER_DEPTH: usize = 64;
+
 /// Rendering context: host link resolver, parser configuration for nested
-/// rendering, and resource emission mode.
-#[derive(Default)]
+/// rendering, render recursion limit, and resource emission mode.
 pub struct RenderContext<'a> {
     links: Option<&'a dyn LinkResolver>,
     parser: Option<Parser>,
     asset_mode: AssetMode,
+    max_render_depth: usize,
+}
+
+impl Default for RenderContext<'_> {
+    fn default() -> Self {
+        Self {
+            links: None,
+            parser: None,
+            asset_mode: AssetMode::default(),
+            max_render_depth: DEFAULT_MAX_RENDER_DEPTH,
+        }
+    }
 }
 
 impl<'a> RenderContext<'a> {
@@ -73,6 +89,16 @@ impl<'a> RenderContext<'a> {
     /// rendering (`::demo`, `::html` `<markdown>` slots).
     pub fn with_parser(mut self, parser: Parser) -> Self {
         self.parser = Some(parser);
+        self
+    }
+
+    /// Sets the recursion budget for render-time nested rendering (`::demo`
+    /// and `<markdown>` slots). This is independent from
+    /// [`Parser::max_depth`], which only limits parse/expansion depth.
+    ///
+    /// Defaults to [`DEFAULT_MAX_RENDER_DEPTH`] (64).
+    pub fn with_max_render_depth(mut self, max_render_depth: usize) -> Self {
+        self.max_render_depth = max_render_depth;
         self
     }
 
@@ -187,6 +213,7 @@ pub fn render_with(tree: &Tree, context: &RenderContext<'_>) -> Rendered {
         parser: context.parser.as_ref(),
         state: Rc::clone(&state),
         recursion: Rc::clone(&recursion),
+        max_render_depth: context.max_render_depth,
     };
     let html = renderer.render_children(tree.root, false);
     let stopped = recursion.exceeded();
@@ -219,6 +246,7 @@ pub fn render_with_assets(
         asset_mode: AssetMode::Linked {
             prefix: prefix.into(),
         },
+        max_render_depth: context.max_render_depth,
     };
     render_with(tree, &linked)
 }
