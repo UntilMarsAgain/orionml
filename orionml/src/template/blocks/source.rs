@@ -184,4 +184,3 @@ fn normalize_mime(value: &str) -> Result<String, String> {
     }
     Ok(mime)
 }
-

@@ -21,9 +21,7 @@ fn html_sanitizes_markdown_slots_and_scripts() {
         "  <div onclick=\"y()\">带脚本</div><script>window.z=1</script>\n",
     )));
     assert!(
-        rendered
-            .html
-            .contains("<div onclick=\"y()\">带脚本</div>"),
+        rendered.html.contains("<div onclick=\"y()\">带脚本</div>"),
         "{}",
         rendered.html
     );
@@ -165,7 +163,11 @@ fn html_markdown_slots_preserve_rendered_attributes_and_components() {
         "<svg",
         "<path",
     ] {
-        assert!(rendered.html.contains(needle), "missing {needle}: {}", rendered.html);
+        assert!(
+            rendered.html.contains(needle),
+            "missing {needle}: {}",
+            rendered.html
+        );
     }
     assert_eq!(rendered.outline.len(), 1, "{:?}", rendered.outline);
     assert_eq!(rendered.outline[0].text, "Slot");
@@ -188,7 +190,11 @@ fn html_markdown_slots_support_runtime_and_escaped_placeholders() {
         rendered.html
     );
     assert!(rendered.html.contains("{{missing}}"), "{}", rendered.html);
-    assert!(!rendered.html.contains("\\{{missing}}"), "{}", rendered.html);
+    assert!(
+        !rendered.html.contains("\\{{missing}}"),
+        "{}",
+        rendered.html
+    );
     assert_eq!(rendered.problems.misused, 0, "{:?}", rendered.problems);
     assert_eq!(rendered.problems.unknown, 0, "{:?}", rendered.problems);
 

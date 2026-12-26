@@ -110,7 +110,10 @@ mod tests {
 
     #[test]
     fn normalize_url_percent_encodes_without_double_encoding() {
-        assert_eq!(normalize_url("/中文 路径"), "/%E4%B8%AD%E6%96%87%20%E8%B7%AF%E5%BE%84");
+        assert_eq!(
+            normalize_url("/中文 路径"),
+            "/%E4%B8%AD%E6%96%87%20%E8%B7%AF%E5%BE%84"
+        );
         assert_eq!(normalize_url("/a%2Fb"), "/a%2Fb");
     }
 }

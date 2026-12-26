@@ -84,18 +84,9 @@ fn images_render_src_alt_and_title() {
 
 #[test]
 fn unsafe_link_and_image_schemes_are_not_emitted() {
-    assert_eq!(
-        render("[x](javascript:alert(1))"),
-        "<p><a>x</a></p>\n"
-    );
-    assert_eq!(
-        render("[x](data:text/html,x)"),
-        "<p><a>x</a></p>\n"
-    );
-    assert_eq!(
-        render("[x](vbscript:msgbox(1))"),
-        "<p><a>x</a></p>\n"
-    );
+    assert_eq!(render("[x](javascript:alert(1))"), "<p><a>x</a></p>\n");
+    assert_eq!(render("[x](data:text/html,x)"), "<p><a>x</a></p>\n");
+    assert_eq!(render("[x](vbscript:msgbox(1))"), "<p><a>x</a></p>\n");
     assert_eq!(
         render("![a](javascript:alert(1))"),
         "<p><img alt=\"a\"></p>\n"

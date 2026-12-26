@@ -15,7 +15,7 @@ use super::format::{
     render_runtime, wrap,
 };
 use super::link::LinkResolver;
-use super::state::{RenderState, VariantScope};
+use super::state::{RenderRecursion, RenderState, VariantScope};
 use super::variants;
 use super::{Features, elements};
 
@@ -24,6 +24,7 @@ pub(super) struct Renderer<'tree, 'links> {
     pub(super) links: Option<&'links dyn LinkResolver>,
     pub(super) parser: Option<&'links Parser>,
     pub(super) state: Rc<RefCell<RenderState>>,
+    pub(super) recursion: Rc<RenderRecursion>,
 }
 
 impl Renderer<'_, '_> {
@@ -180,7 +181,11 @@ impl Renderer<'_, '_> {
                 // Expected behavior: `::demo` does not carry the expansion
                 // lexical environment; its body is re-parsed standalone at
                 // render time so template locals/body are intentionally hidden.
-                let html = self.render_nested(content, "demo", None);
+                // Its render state is isolated too, so resources, features,
+                // diagnostics and slug counters cannot leak into the page.
+                let asset_mode = self.state.borrow().asset_mode.clone();
+                let demo_state = Rc::new(RefCell::new(RenderState::new(asset_mode)));
+                let html = self.render_nested_with_state(content, "demo", None, demo_state);
                 let code = html.trim();
                 render_code_template(&CodeTemplateMeta {
                     language: "html",
@@ -282,7 +287,12 @@ impl Renderer<'_, '_> {
         state.variant_seq
     }
 
-    fn render_svg_node(&self, source: &str, extra_attrs: &[(String, String)], inline: bool) -> String {
+    fn render_svg_node(
+        &self,
+        source: &str,
+        extra_attrs: &[(String, String)],
+        inline: bool,
+    ) -> String {
         let sequence = {
             let mut state = self.state.borrow_mut();
             state.svg_seq += 1;

@@ -33,7 +33,7 @@ All in one file: familiar Markdown writing habits, built-in environment and runt
 | Table alignment | ✅ |
 | Escaped \| pipe | ✅ |
 
-- Built-in environment metadata: version {{orionml.version}}, built at {{build.datetime.local}}
+- Built-in environment metadata: built at {{build.datetime.local}}
 - Browser local time: {{runtime.datetime.local}}
 - Wiki-style links supported: [[Home]]
 - External links: [OrionML repository](https://github.com/UntilMarsAgain/orionml)

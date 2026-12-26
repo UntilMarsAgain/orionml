@@ -32,10 +32,7 @@ pub fn sanitize(source: &str, render_markdown: &dyn Fn(&str) -> String) -> Strin
 
 /// Sanitizes a pre-lifted raw HTML skeleton and inserts already-rendered
 /// markdown slot HTML without re-sanitizing the trusted slot output.
-pub(crate) fn sanitize_with_rendered_slots(
-    skeleton: &str,
-    rendered_slots: &[String],
-) -> String {
+pub(crate) fn sanitize_with_rendered_slots(skeleton: &str, rendered_slots: &[String]) -> String {
     let skeleton = purify(skeleton, true);
     let expanded = expand_marker_slots(&skeleton, rendered_slots);
     add_noopener(&expanded)

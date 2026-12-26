@@ -1,5 +1,6 @@
 //! Resource collection, HTML block rendering and nested rendering.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -15,6 +16,7 @@ use super::asset::{
     inline_script_tag, linked_script_tag,
 };
 use super::format::render_named_problem;
+use super::state::RenderState;
 
 impl Renderer<'_, '_> {
     fn register_asset(&self, kind: AssetKind, content: &str) -> (String, Option<String>, bool) {
@@ -46,7 +48,12 @@ impl Renderer<'_, '_> {
                 kind.extension(),
                 hash
             );
-            if !self.state.borrow_mut().deferred_asset_keys.insert(key.clone()) {
+            if !self
+                .state
+                .borrow_mut()
+                .deferred_asset_keys
+                .insert(key.clone())
+            {
                 return AssetUse::Duplicate;
             }
             return AssetUse::Deferred(DeferredAsset::new(
@@ -178,20 +185,20 @@ impl Renderer<'_, '_> {
         name: &str,
         env: Option<&Arc<ExpansionEnv>>,
     ) -> String {
+        self.render_nested_with_state(source, name, env, Rc::clone(&self.state))
+    }
+
+    pub(super) fn render_nested_with_state(
+        &self,
+        source: &str,
+        name: &str,
+        env: Option<&Arc<ExpansionEnv>>,
+        state: Rc<RefCell<RenderState>>,
+    ) -> String {
         let limit = self
             .parser
             .map_or(crate::expand::DEFAULT_MAX_DEPTH, |parser| parser.max_depth);
-        let exceeded = {
-            let mut state = self.state.borrow_mut();
-            if state.nested_depth >= limit {
-                true
-            } else {
-                state.nested_depth += 1;
-                false
-            }
-        };
-        if exceeded {
-            self.record_misused();
+        if !self.recursion.enter(limit) {
             return render_named_problem(
                 name,
                 &format!(
@@ -209,12 +216,12 @@ impl Renderer<'_, '_> {
                 tree: &tree,
                 links: self.links,
                 parser: self.parser,
-                state: Rc::clone(&self.state),
+                state,
+                recursion: Rc::clone(&self.recursion),
             };
             renderer.render_children(tree.root, false)
         };
-        let mut state = self.state.borrow_mut();
-        state.nested_depth = state.nested_depth.saturating_sub(1);
+        self.recursion.leave();
         html
     }
 }

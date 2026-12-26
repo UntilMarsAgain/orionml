@@ -43,10 +43,7 @@ pub(super) fn lines_end_with_open_paragraph(
     placeholders: bool,
     scope: &Scope,
 ) -> bool {
-    if lines
-        .last()
-        .is_none_or(|(text, _)| text.trim().is_empty())
-    {
+    if lines.last().is_none_or(|(text, _)| text.trim().is_empty()) {
         return false;
     }
     let source = join_lines(lines);
@@ -60,9 +57,10 @@ fn fragment_ends_with_paragraph(fragment: &Fragment) -> bool {
             kind: BlockKind::Natural,
             ..
         } => true,
-        Node::BlockQuote | Node::List { .. } | Node::ListItem => {
-            fragment.children.last().is_some_and(fragment_ends_with_paragraph)
-        }
+        Node::BlockQuote | Node::List { .. } | Node::ListItem => fragment
+            .children
+            .last()
+            .is_some_and(fragment_ends_with_paragraph),
         _ => false,
     }
 }

@@ -91,14 +91,10 @@ pub(crate) fn expand_html(ctx: &ExpandContext) -> Vec<Fragment> {
     result.unwrap_or_else(|message| error(ctx, header, message, &body))
 }
 
-
 /// Builds the environment for `<markdown>` slots: the lexical expansion
 /// environment, plus non-reserved call parameters so `::html title=...`
 /// works inside slots just like outside them.
-fn slot_environment(
-    ctx: &ExpandContext,
-    header: &CallHeader,
-) -> Arc<ExpansionEnv> {
+fn slot_environment(ctx: &ExpandContext, header: &CallHeader) -> Arc<ExpansionEnv> {
     let params: Vec<(String, Value)> = header
         .args
         .iter()
@@ -106,9 +102,7 @@ fn slot_environment(
         .map(|arg| {
             (
                 arg.key.clone(),
-                arg.value
-                    .clone()
-                    .unwrap_or_else(|| Value::text("on")),
+                arg.value.clone().unwrap_or_else(|| Value::text("on")),
             )
         })
         .collect();

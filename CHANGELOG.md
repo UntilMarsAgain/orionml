@@ -10,6 +10,10 @@
 - Fixed direct `::callout` calls failing when `collapsible` was omitted, `video` / `audio` rendering without closing tags, blockquote/list lazy continuation swallowing following blocks, loop data parameters passed through placeholder references, and include-only context detection inside loop scopes.
 - Unified block parameter validation: unknown and duplicate parameters are diagnosed consistently, while `::css` / `::js` / `::html` still accept arbitrary template variables.
 - Removed multi-file concatenation from the CLI; the CLI now accepts at most one `FILE` argument (or standard input when omitted or `-`).
+- Renamed generated `mdpp-*` CSS classes, `data-mdpp-*` attributes, `--mdpp-*` custom properties and DOM markers to `orionml-*`.
+- Isolated `::demo` rendering from the outer `RenderState` so demo-only resources, feature flags, diagnostics, heading slug counters and variant/SVG sequences cannot leak into the page; the shared render recursion guard still prevents demo self-recursion.
+- Fixed `::html js` fragment extraction so it no longer emits a synthetic `<html>` wrapper and preserves external `<script src>` elements; `<markdown>` slots now see `::html` call parameters; inline `tag=auto` renders as `<span>`; media blocks reject conflicting `align=` and invalid non-empty sizes; duplicate and empty variant resources are omitted; changing list marker type starts a new list; WikiLinks are disabled inside link text; `::demo` reports the highlight feature; `# ###` renders as an empty heading.
+- Removed the version placeholder from README preview examples and regenerated the preview images so release bumps no longer require new screenshots.
 - Updated dependencies.
 
 # 0.1.0-rc.1

@@ -184,9 +184,7 @@ pub(super) fn filter_attribute<'a>(
     match attribute {
         "target" => matches!(value, "_blank" | "_self").then_some(Cow::Borrowed(value)),
         "srcset" => safe_srcset(value).then_some(Cow::Borrowed(value)),
-        "cite" | "poster" | "download" => {
-            is_safe_html_url(value).then_some(Cow::Borrowed(value))
-        }
+        "cite" | "poster" | "download" => is_safe_html_url(value).then_some(Cow::Borrowed(value)),
         _ => Some(Cow::Borrowed(value)),
     }
 }

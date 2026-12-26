@@ -138,4 +138,3 @@ pub(super) fn escape_text(text: &str) -> String {
 pub(super) fn escape_attribute(text: &str) -> String {
     html_escape::encode_quoted_attribute(text).into_owned()
 }
-

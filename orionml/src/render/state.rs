@@ -1,5 +1,6 @@
 //! Shared per-render state and slug tracking.
 
+use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 
 use super::Features;
@@ -8,9 +9,9 @@ use super::asset::Asset;
 use super::asset::AssetKind;
 use super::asset::AssetMode;
 
-/// Shared per-render state. Nested renders reuse the same state so their
-/// resources, features, problem counts and heading slugs merge into the
-/// outer product.
+/// Per-render state. Lexical nested renders (`<markdown>` slots) reuse the
+/// outer state so their resources, features, problem counts and heading slugs
+/// merge into the outer product. `::demo` renders use an isolated state.
 pub(super) struct RenderState {
     pub(super) heading_slugs: HeadingSlugState,
     pub(super) variant_seq: usize,
@@ -24,7 +25,6 @@ pub(super) struct RenderState {
     pub(super) features: Features,
     pub(super) problems: Problems,
     pub(super) variant_scope: Option<VariantScope>,
-    pub(super) nested_depth: usize,
 }
 
 impl RenderState {
@@ -42,8 +42,38 @@ impl RenderState {
             features: Features::default(),
             problems: Problems::default(),
             variant_scope: None,
-            nested_depth: 0,
         }
+    }
+}
+
+/// Recursion budget shared across all nested renderers in one render pass,
+/// including isolated `::demo` renders.
+#[derive(Default)]
+pub(super) struct RenderRecursion {
+    depth: Cell<usize>,
+    exceeded: Cell<usize>,
+}
+
+impl RenderRecursion {
+    /// Enters one nested render level if the shared budget allows it.
+    pub(super) fn enter(&self, limit: usize) -> bool {
+        if self.depth.get() >= limit {
+            self.exceeded.set(self.exceeded.get().saturating_add(1));
+            false
+        } else {
+            self.depth.set(self.depth.get() + 1);
+            true
+        }
+    }
+
+    /// Leaves the nested render level entered by [`Self::enter`].
+    pub(super) fn leave(&self) {
+        self.depth.set(self.depth.get().saturating_sub(1));
+    }
+
+    /// Number of nested-render attempts stopped by the recursion budget.
+    pub(super) fn exceeded(&self) -> usize {
+        self.exceeded.get()
     }
 }
 

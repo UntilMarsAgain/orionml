@@ -91,10 +91,9 @@ fn take_scripts_from_node(node: &Handle, scripts: &mut String) {
         );
         if is_script {
             let external = match &child.data {
-                NodeData::Element { attrs, .. } => attrs
-                    .borrow()
-                    .iter()
-                    .any(|attr| &*attr.name.local == "src"),
+                NodeData::Element { attrs, .. } => {
+                    attrs.borrow().iter().any(|attr| &*attr.name.local == "src")
+                }
                 _ => false,
             };
             if external {
@@ -153,9 +152,8 @@ mod tests {
 
     #[test]
     fn extracts_nested_scripts_in_document_order() {
-        let (html, js) = take_scripts(
-            "<script>a()</script><div><script>b()</script></div><script>c()</script>",
-        );
+        let (html, js) =
+            take_scripts("<script>a()</script><div><script>b()</script></div><script>c()</script>");
         assert_eq!(js, "a()\nb()\nc()\n");
         assert!(!html.contains("<script"), "{html}");
         assert!(html.contains("<div></div>"), "{html}");
@@ -163,9 +161,8 @@ mod tests {
 
     #[test]
     fn keeps_fragments_unwrapped_and_preserves_external_scripts() {
-        let (html, js) = take_scripts(
-            "<div>x</div><script src=\"https://example.com/a.js\"></script>",
-        );
+        let (html, js) =
+            take_scripts("<div>x</div><script src=\"https://example.com/a.js\"></script>");
         assert_eq!(js, "");
         assert!(!html.contains("<html"), "{html}");
         assert!(html.contains("<div>x</div>"), "{html}");

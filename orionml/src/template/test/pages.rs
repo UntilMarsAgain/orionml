@@ -302,13 +302,13 @@ fn html_markdown_slots_use_the_captured_template_environment() {
         &parser.parse("::slotjs title=Slot:\n"),
         &crate::render::RenderContext::new().with_parser(parser),
     );
-    assert!(
-        js.html.contains("<strong>Slot</strong>"),
-        "{}",
-        js.html
-    );
+    assert!(js.html.contains("<strong>Slot</strong>"), "{}", js.html);
     assert_eq!(js.scripts.len(), 1, "{:?}", js.scripts);
-    assert!(js.scripts[0].contains("window.slot = 1"), "{:?}", js.scripts);
+    assert!(
+        js.scripts[0].contains("window.slot = 1"),
+        "{:?}",
+        js.scripts
+    );
 }
 
 #[test]

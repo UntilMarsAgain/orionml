@@ -200,6 +200,60 @@ fn demo_marks_highlight_feature_for_its_rendered_source() {
 }
 
 #[test]
+fn demo_isolates_render_state_from_the_outer_page() {
+    let rendered = render_report(&parse(concat!(
+        "# Same\n\n",
+        "::demo:\n",
+        "  # Same\n\n",
+        "  ::css:\n",
+        "    .demo-only { color: red; }\n\n",
+        "  ::js:\n",
+        "    demoOnly()\n\n",
+        "  $x$\n\n",
+        "  ::mermaid:\n",
+        "    graph TD;\n\n",
+        "  ::missing:\n\n",
+        "  ::variants control=choice group=tabs:\n",
+        "    [A]\n",
+        "      inner\n",
+        "\n",
+        "# Same\n\n",
+        "::variants control=choice group=tabs class=outer:\n",
+        "  [Outer]\n",
+        "    ::demo:\n",
+        "      ::css:\n",
+        "        .nested-demo { color: red; }\n",
+    )));
+
+    assert!(rendered.styles.is_empty(), "{:?}", rendered.styles);
+    assert!(rendered.scripts.is_empty(), "{:?}", rendered.scripts);
+    assert!(rendered.assets.is_empty(), "{:?}", rendered.assets);
+    assert!(!rendered.html.contains("data-orionml-asset"));
+    assert!(!rendered.features.math, "{:?}", rendered.features);
+    assert!(!rendered.features.mermaid, "{:?}", rendered.features);
+    assert!(rendered.features.highlight);
+    assert_eq!(rendered.problems.unknown, 0, "{:?}", rendered.problems);
+    assert_eq!(rendered.problems.misused, 0, "{:?}", rendered.problems);
+
+    let ids: Vec<Option<&str>> = rendered
+        .outline
+        .iter()
+        .map(|heading| heading.id.as_deref())
+        .collect();
+    assert_eq!(ids, vec![Some("same"), Some("same-1")]);
+    assert!(
+        rendered.html.contains("data-orionml-group=\"tabs-1\""),
+        "{}",
+        rendered.html
+    );
+    assert!(
+        !rendered.html.contains("data-orionml-group=\"tabs-2\""),
+        "{}",
+        rendered.html
+    );
+}
+
+#[test]
 fn variant_scopes_emit_deferred_css_and_js_placeholders() {
     let rendered = render_report(&parse(concat!(
         "::tabs:\n",

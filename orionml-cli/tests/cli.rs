@@ -36,7 +36,10 @@ fn renders_stdin_to_stdout() {
 #[test]
 fn renders_file_to_output_file() {
     let dir = env::temp_dir();
-    let input = dir.join(format!("orionml-cli-test-{}-in.orionml", std::process::id()));
+    let input = dir.join(format!(
+        "orionml-cli-test-{}-in.orionml",
+        std::process::id()
+    ));
     let output = dir.join(format!("orionml-cli-test-{}-out.html", std::process::id()));
     fs::write(&input, "**bold**").expect("write input");
 

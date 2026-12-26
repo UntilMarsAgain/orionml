@@ -120,10 +120,7 @@ fn lazy_continuation_stops_outside_open_paragraphs() {
     let list = render("- # heading\noutside\n");
     assert!(list.contains("</ul>\n<p>outside</p>\n"), "{list}");
     let code_list = render("- ```\n  code\n  ```\noutside\n");
-    assert!(
-        code_list.contains("</ul>\n<p>outside</p>\n"),
-        "{code_list}"
-    );
+    assert!(code_list.contains("</ul>\n<p>outside</p>\n"), "{code_list}");
 }
 
 #[test]

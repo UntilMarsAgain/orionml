@@ -46,7 +46,7 @@ pub use link::{LinkResolver, ResolvedLink};
 
 use outline::outline_of;
 use renderer::Renderer;
-use state::RenderState;
+use state::{RenderRecursion, RenderState};
 
 /// Rendering context: host link resolver, parser configuration for nested
 /// rendering, and resource emission mode.
@@ -180,13 +180,19 @@ pub fn render(tree: &Tree) -> Rendered {
 /// `context`.
 pub fn render_with(tree: &Tree, context: &RenderContext<'_>) -> Rendered {
     let state = Rc::new(RefCell::new(RenderState::new(context.asset_mode.clone())));
+    let recursion = Rc::new(RenderRecursion::default());
     let renderer = Renderer {
         tree,
         links: context.links,
         parser: context.parser.as_ref(),
         state: Rc::clone(&state),
+        recursion: Rc::clone(&recursion),
     };
     let html = renderer.render_children(tree.root, false);
+    let stopped = recursion.exceeded();
+    if stopped > 0 {
+        state.borrow_mut().problems.misused += stopped;
+    }
     let outline = outline_of(&html);
     let state = state.borrow();
     Rendered {

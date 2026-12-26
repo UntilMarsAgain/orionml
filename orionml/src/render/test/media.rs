@@ -191,10 +191,7 @@ fn media_blocks_report_usage_errors() {
             "::image mode=left align=right:\n  /x.png\n",
             "align= was replaced by mode=",
         ),
-        (
-            "::image width=wide:\n  /x.png\n",
-            "`width=` only accepts",
-        ),
+        ("::image width=wide:\n  /x.png\n", "`width=` only accepts"),
         (
             "::image mode=inline alt=a caption=c:\n  /x.png\n",
             "mode=inline",

@@ -108,7 +108,6 @@ pub(crate) fn expand_code(ctx: &ExpandContext) -> Vec<Fragment> {
     result.unwrap_or_else(|message| error(ctx, header, message, &body))
 }
 
-
 fn normalize_highlight(value: &str, start: usize, line_count: usize) -> Result<String, String> {
     if value.is_empty() {
         return Err("highlight= needs line numbers, for example `2-3,5`".to_string());

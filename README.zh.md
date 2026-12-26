@@ -33,7 +33,7 @@
 | 表格对齐 | ✅ |
 | 转义 \| 管道 | ✅ |
 
-- 内建环境元数据：版本 {{orionml.version}}，构建于 {{build.datetime.local}}
+- 内建环境元数据：构建于 {{build.datetime.local}}
 - 浏览器当前时间：{{runtime.datetime.local}}
 - 支持wiki风格链接：[[首页]]
 - 外部链接:[OrionML 仓库](https://github.com/UntilMarsAgain/orionml)
