@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1](https://github.com/UntilMarsAgain/orionml/compare/v0.1.0...v0.1.1) - 2026-12-26
+
+### Other
+
+- split expansion depth from render recursion budget
+- update crates.io installation instructions
+
 - Added dynamic crates.io version badges to the README files.
 - Split parse expansion depth (`Parser.max_depth`) from the render-time recursion budget (`RenderContext::with_max_render_depth`, default `DEFAULT_MAX_RENDER_DEPTH = 64`).
 
