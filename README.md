@@ -93,7 +93,13 @@ OrionML adds a variety of practical features on top of Markdown, while staying m
 
 ## 🚀 Quick Start
 
-Install from source (crates.io release in progress):
+Install from crates.io:
+
+```bash
+cargo install orionml-cli
+```
+
+Or install from source:
 
 ```bash
 git clone https://github.com/UntilMarsAgain/orionml.git

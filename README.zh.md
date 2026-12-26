@@ -93,7 +93,13 @@ OrionML 在 Markdown 的基础上添加了多种实用功能，相比于 WikiTex
 
 ## 🚀 快速上手
 
-从源码安装（crates.io 发布进行中）：
+从 crates.io 安装：
+
+```bash
+cargo install orionml-cli
+```
+
+或从源码安装：
 
 ```bash
 git clone https://github.com/UntilMarsAgain/orionml.git
