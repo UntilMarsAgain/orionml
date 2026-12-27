@@ -242,6 +242,12 @@ fn collection_standard_templates_render() {
     assert!(fields.contains("<th>\n作者\n</th>"), "{fields}");
     assert!(fields.contains("<td>\n某人\n</td>"), "{fields}");
 
+    let mut parser = Parser::new();
+    parser.define_variable("ver", "1.2.3").unwrap();
+    let dynamic = render_html(&parser.parse("::fields:\n  版本 | {{ver}}\n  格式 | **粗体**\n"));
+    assert!(dynamic.contains("1.2.3"), "{dynamic}");
+    assert!(dynamic.contains("<strong>粗体</strong>"), "{dynamic}");
+
     let tabs = render("::tabs default=1:\n  [甲]\n    one\n  [乙]\n    two\n");
     assert!(tabs.contains("orionml-tabs"), "{tabs}");
     assert!(tabs.contains("data-orionml-default=\"1\""), "{tabs}");

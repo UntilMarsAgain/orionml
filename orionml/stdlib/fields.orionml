@@ -20,12 +20,12 @@
           ::element tag=th:
             ::if condition-exist={{row.0}}:
               [then]
-                ::text:
+                ::inline:
                   {{row.0}}
           ::element tag=td:
             ::if condition-exist={{?row.1}}:
               [then]
-                ::text:
+                ::inline:
                   {{?row.1}}
       [__data__]
         {{body}}
