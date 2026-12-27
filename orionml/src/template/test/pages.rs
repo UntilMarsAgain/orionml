@@ -4,24 +4,29 @@ use super::*;
 fn embedded_standard_templates_are_orionml_pages_and_can_be_overridden() {
     let parser = Parser::new();
     assert!(matches!(
-        parser.template_page("template:note"),
+        parser.template_page("template:aside"),
         Some(TemplatePage::Ready(_))
     ));
+    assert!(parser.template_page("template:note").is_none());
 
     let mut pages = MemoryTemplates::new();
-    pages.insert("note", "OVERRIDE_NOTE");
+    pages.insert("aside", "OVERRIDE_ASIDE");
     let parser = Parser::new().with_templates(pages.into_pages());
-    let html = render_html(&parser.parse("::note:\n  body\n"));
-    assert!(html.contains("OVERRIDE_NOTE"), "{html}");
-    assert!(!html.contains("orionml-callout"), "{html}");
+    let html = render_html(&parser.parse("::aside:\n  body\n"));
+    assert!(html.contains("OVERRIDE_ASIDE"), "{html}");
+    assert!(!html.contains("orionml-aside"), "{html}");
 
     // Native blocks stay ahead of template pages with the same name.
     let mut pages = MemoryTemplates::new();
     pages.insert("element", "NOT_USED");
+    pages.insert("callout", "NOT_USED");
     let mut parser = Parser::new();
     parser.set_templates(pages.into_pages());
     let html = render_html(&parser.parse("::element tag=div:\n  native\n"));
     assert!(html.contains("<div>"), "{html}");
+    assert!(!html.contains("NOT_USED"), "{html}");
+    let html = render_html(&parser.parse("::callout type=note:\n  native\n"));
+    assert!(html.contains("orionml-callout--note"), "{html}");
     assert!(!html.contains("NOT_USED"), "{html}");
 }
 
@@ -132,7 +137,7 @@ fn template_page_src_and_unreadable_diagnostics_work() {
 #[test]
 fn standard_template_css_is_collected_once_in_first_use_order() {
     let rendered = render_report(&parse(
-        "::fold title=more:\n  folded\n\n::note:\n  one\n\n::note:\n  two\n\n::tip:\n  tip\n",
+        "::fold title=more:\n  folded\n\n::callout type=note:\n  one\n\n::callout type=note:\n  two\n\n::callout type=tip:\n  tip\n",
     ));
     let fold = rendered
         .styles
@@ -314,8 +319,8 @@ fn html_markdown_slots_use_the_captured_template_environment() {
 
 #[test]
 fn template_prefix_and_global_recursion_limit_are_diagnosed() {
-    let html = render_html(&parse("::template:note:\n  prefixed call\n"));
-    assert!(html.contains("orionml-callout--note"), "{html}");
+    let html = render_html(&parse("::template:aside:\n  prefixed call\n"));
+    assert!(html.contains("orionml-aside"), "{html}");
     assert!(html.contains("prefixed call"), "{html}");
 
     let mut pages = MemoryTemplates::new();

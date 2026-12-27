@@ -7,7 +7,7 @@ use clap::{Parser, ValueEnum};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub(crate) enum ExternalScript {
-    /// Mount KaTeX/Mermaid/highlight.js from jsDelivr when needed.
+    /// Mount KaTeX/Mermaid/highlight.js/Lucide from jsDelivr when needed.
     Cdn,
     /// Do not mount external runtime assets.
     None,

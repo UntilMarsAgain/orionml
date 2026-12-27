@@ -2,7 +2,8 @@
  *
  * Covers variant groups, deferred variant CSS/JS assets, theme following,
  * collapsible navboxes, numbered/highlighted code blocks, and optional
- * integrations with window.mermaid, window.katex and window.hljs.
+ * integrations with window.mermaid, window.katex, window.hljs and
+ * window.lucide.
  *
  * The script is designed to be safe to run more than once and to run before
  * or after DOMContentLoaded.
@@ -818,6 +819,9 @@
     }
     if (window.hljs) {
       window.hljs.highlightAll();
+    }
+    if (window.lucide && window.lucide.createIcons) {
+      window.lucide.createIcons();
     }
     bindCodeBlocks(document);
   }

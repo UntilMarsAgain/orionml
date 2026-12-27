@@ -11,7 +11,7 @@
 ::card title=第二个卡片:
   同一份模板页再次调用；样式不会重复。
 
-::note title=标准模板:
-  标准模板同样来自编译期内置的 `orionml/stdlib/*.orionml`，无需额外参数即可使用。
+::callout type=note title=标准模板:
+  标准模板同样来自编译期内置的 `orionml/stdlib/*.orionml`，无需额外参数即可使用；`::callout` 是原生块，支持 `type=` 类型与 Lucide 图标。
 
 行内标准模板调用：::small[]{这段小字来自标准模板页}。

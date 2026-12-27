@@ -1,17 +1,115 @@
 use super::*;
 
 #[test]
-fn callout_family_and_fold_render_expected_shapes() {
-    let note = render("::note title=注意:\n  body **text**\n");
+fn callout_types_icons_and_titles_render_expected_shapes() {
+    let note = render("::callout title=注意:\n  body **text**\n");
     assert!(
-        note.contains("orionml-callout orionml-callout--note"),
+        note.contains("class=\"orionml-callout orionml-callout--note\""),
         "{note}"
     );
-    assert!(note.contains("orionml-callout__mark"), "{note}");
+    assert!(
+        note.contains("<p class=\"orionml-callout__title\">"),
+        "{note}"
+    );
+    assert!(
+        note.contains(
+            "<span class=\"orionml-icon\" data-lucide=\"file-text\" aria-hidden=\"true\"></span>"
+        ),
+        "{note}"
+    );
     assert!(note.contains("注意"), "{note}");
     assert!(note.contains("<strong>text</strong>"), "{note}");
 
-    let fold = render("::note collapsible=closed title=折叠:\n  body\n");
+    for (ty, icon) in [
+        ("note", "file-text"),
+        ("abstract", "clipboard-list"),
+        ("info", "info"),
+        ("todo", "list-todo"),
+        ("tip", "lightbulb"),
+        ("success", "circle-check"),
+        ("question", "circle-help"),
+        ("warning", "triangle-alert"),
+        ("caution", "circle-alert"),
+        ("important", "badge-alert"),
+        ("failure", "circle-x"),
+        ("danger", "shield-alert"),
+        ("error", "octagon-x"),
+        ("bug", "bug"),
+        ("example", "flask-conical"),
+        ("quote", "quote"),
+        ("seealso", "eye"),
+    ] {
+        let html = render(&format!("::callout type={ty}:\n  body\n"));
+        assert!(
+            html.contains(&format!("orionml-callout--{ty}")),
+            "{ty}: {html}"
+        );
+        assert!(
+            html.contains(&format!("data-lucide=\"{icon}\"")),
+            "{ty}: {html}"
+        );
+        assert!(!html.contains("orionml-template--problem"), "{ty}: {html}");
+    }
+
+    let alias = render("::callout type=summary:\n  body\n");
+    assert!(alias.contains("orionml-callout--abstract"), "{alias}");
+    assert!(alias.contains("data-lucide=\"clipboard-list\""), "{alias}");
+    assert!(alias.contains("Abstract"), "{alias}");
+    let hint = render("::callout type=hint:\n  body\n");
+    assert!(hint.contains("orionml-callout--tip"), "{hint}");
+    assert!(hint.contains("Tip"), "{hint}");
+
+    let custom_title = render("::callout type=tip title=\"**自定义**\":\n  body\n");
+    assert!(
+        custom_title.contains("<strong>自定义</strong>"),
+        "{custom_title}"
+    );
+    assert!(
+        custom_title.contains("data-lucide=\"lightbulb\""),
+        "{custom_title}"
+    );
+
+    let custom_icon = render("::callout type=note icon=star:\n  body\n");
+    assert!(
+        custom_icon.contains("data-lucide=\"star\""),
+        "{custom_icon}"
+    );
+    let no_icon = render("::callout type=note icon=none:\n  body\n");
+    assert!(!no_icon.contains("data-lucide"), "{no_icon}");
+    assert!(no_icon.contains("Note"), "{no_icon}");
+    let hidden_title = render("::callout type=note title=\"\" icon=star:\n  body\n");
+    assert!(
+        !hidden_title.contains("<p class=\"orionml-callout__title\">"),
+        "{hidden_title}"
+    );
+    assert!(!hidden_title.contains("data-lucide"), "{hidden_title}");
+    assert!(hidden_title.contains("<p>body</p>"), "{hidden_title}");
+
+    let colored = render("::callout type=note color=#0055a4 class=\"extra wide\":\n  body\n");
+    assert!(
+        colored.contains("class=\"orionml-callout orionml-callout--note extra wide\""),
+        "{colored}"
+    );
+    assert!(
+        colored.contains("style=\"background: #0055a4; color: #f5f5f5;\""),
+        "{colored}"
+    );
+
+    let title_only = render("::callout type=tip title=\"Only title\":\n");
+    assert!(
+        title_only.contains("orionml-callout orionml-callout--tip"),
+        "{title_only}"
+    );
+    assert!(title_only.contains("Only title"), "{title_only}");
+    assert!(
+        !title_only.contains("orionml-template--problem"),
+        "{title_only}"
+    );
+}
+
+#[test]
+fn callouts_support_collapsible_and_report_invalid_parameters() {
+    let fold = render("::callout type=note collapsible=closed title=折叠:\n  body\n");
     assert!(
         fold.contains("<details class=\"orionml-callout__details\">"),
         "{fold}"
@@ -20,30 +118,70 @@ fn callout_family_and_fold_render_expected_shapes() {
         fold.contains("<summary class=\"orionml-callout__title\">"),
         "{fold}"
     );
-    assert!(fold.contains("orionml-callout__mark"), "{fold}");
+    assert!(fold.contains("data-lucide=\"file-text\""), "{fold}");
+    assert!(fold.contains("<p>body</p>"), "{fold}");
 
-    let direct_callout = render("::callout tone=info:\n  content\n");
+    let open = render("::callout type=note collapsible=on:\n  body\n");
     assert!(
-        direct_callout.contains("orionml-callout orionml-callout--info"),
-        "{direct_callout}"
-    );
-    assert!(
-        !direct_callout.contains("orionml-template--problem"),
-        "{direct_callout}"
-    );
-    assert!(
-        direct_callout.contains("<p>content</p>"),
-        "{direct_callout}"
+        open.contains("<details class=\"orionml-callout__details\" open=\"\">"),
+        "{open}"
     );
 
-    let tip = render("::tip:\n  t\n");
-    assert!(tip.contains("orionml-callout--tip"), "{tip}");
-    let warning = render("::warning:\n  w\n");
-    assert!(warning.contains("orionml-callout--warning"), "{warning}");
-    let danger = render("::danger:\n  d\n");
-    assert!(danger.contains("orionml-callout--danger"), "{danger}");
-    let error = render("::error:\n  e\n");
-    assert!(error.contains("orionml-callout--error"), "{error}");
+    for (source, needle) in [
+        ("::callout:\n", "empty body"),
+        ("::callout type=nope:\n  body\n", "unknown callout type"),
+        ("::callout tone=note:\n  body\n", "replaced by `type=`"),
+        ("::callout mark=★:\n  body\n", "replaced by `icon=`"),
+        (
+            "::callout default=Note:\n  body\n",
+            "`default=` was removed",
+        ),
+        (
+            "::callout type=note icon=\"bad icon\":\n  body\n",
+            "Lucide icon name",
+        ),
+        ("::callout type=note color=red:\n  body\n", "#rgb"),
+        (
+            "::callout type=note title=\"\" collapsible=closed:\n  body\n",
+            "cannot hide the title",
+        ),
+        (
+            "::callout type=note collapsible=closed:\n",
+            "collapsible ::callout needs body content",
+        ),
+        (
+            "::callout type=note title=one title=two:\n  body\n",
+            "parameter `title` was specified more than once",
+        ),
+    ] {
+        let html = render(source);
+        assert!(
+            html.contains("orionml-template--problem"),
+            "{source}: {html}"
+        );
+        assert!(html.contains(needle), "{source}: {html}");
+    }
+
+    let inline = render("x ::callout[]{body} y");
+    assert!(inline.contains("orionml-inline-error"), "{inline}");
+    assert!(inline.contains("only available as a block"), "{inline}");
+}
+
+#[test]
+fn callout_marks_the_icon_feature_and_standalone_fold_still_works() {
+    let rendered = render_report(&parse("::callout type=tip icon=star:\n  body\n"));
+    assert!(rendered.features.icons);
+    assert!(
+        rendered
+            .styles
+            .iter()
+            .any(|css| css.contains(".orionml-callout")),
+        "{:?}",
+        rendered.styles
+    );
+
+    let plain = render_report(&parse("::callout type=tip icon=none:\n  body\n"));
+    assert!(!plain.features.icons);
 
     let standalone_fold = render("::fold title=更多 open=open:\n  folded\n");
     assert!(

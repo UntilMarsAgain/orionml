@@ -146,7 +146,7 @@ fn footnote_headings_do_not_enter_the_document_outline() {
 #[test]
 fn footnote_references_work_inside_templates_and_footnote_bodies() {
     let html = render(concat!(
-        "::note:\n  模板内引用[^a]\n\n",
+        "::callout type=note:\n  模板内引用[^a]\n\n",
         "[^a]: 脚注内引用[^b]\n\n",
         "[^b]: 第二个\n",
     ));

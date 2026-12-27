@@ -1,5 +1,6 @@
 //! Built-in content, media and resource blocks.
 
+mod callout;
 mod disclose;
 mod include;
 mod media;
@@ -11,6 +12,7 @@ mod svg;
 use crate::expand::registry::ExpanderRegistry;
 
 pub(super) fn register(registry: &mut ExpanderRegistry) {
+    registry.register_fragments("callout", callout::expand_callout);
     registry.register_fragments("code", raw::expand_code);
     registry.register_fragments("mermaid", raw::expand_mermaid);
     registry.register_fragments("math", raw::expand_math);

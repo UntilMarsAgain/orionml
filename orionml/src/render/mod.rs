@@ -127,6 +127,8 @@ pub struct Features {
     pub math: bool,
     /// A non-empty `::mermaid` block was rendered.
     pub mermaid: bool,
+    /// A Lucide icon placeholder was rendered.
+    pub icons: bool,
 }
 
 /// One heading collected from the final rendered HTML.

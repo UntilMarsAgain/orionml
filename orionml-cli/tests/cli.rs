@@ -92,7 +92,8 @@ fn full_mode_mounts_external_runtime_assets_for_features() {
     let source = concat!(
         "```rust\nfn main() {}\n```\n\n",
         "$E=mc^2$\n\n",
-        "::mermaid:\n  graph TD;\n    A-->B;\n",
+        "::mermaid:\n  graph TD;\n    A-->B;\n\n",
+        "::callout type=tip:\n  hi\n",
     );
     let mut child = bin()
         .arg("--full")
@@ -120,6 +121,12 @@ fn full_mode_mounts_external_runtime_assets_for_features() {
     assert!(html.contains("highlight.min.js"), "{html}");
     assert!(html.contains("github.min.css"), "{html}");
     assert!(html.contains("github-dark.min.css"), "{html}");
+    assert!(html.contains("lucide.min.js"), "{html}");
+    assert!(
+        html.contains("data-orionml-runtime-kind=\"lucide\""),
+        "{html}"
+    );
+    assert!(html.contains("data-lucide=\"lightbulb\""), "{html}");
     assert!(
         html.contains("data-orionml-runtime-kind=\"mermaid\""),
         "{html}"
@@ -316,7 +323,7 @@ fn template_dir_loads_custom_pages_and_can_override_standard_templates() {
         "::element tag=div class=card:\n  **{{?title}}**: {{body}}\n",
     )
     .expect("write card page");
-    fs::write(dir.join("note.orionml"), "CUSTOM_NOTE {{body}}\n").expect("write note page");
+    fs::write(dir.join("aside.orionml"), "CUSTOM_ASIDE {{body}}\n").expect("write aside page");
 
     let mut child = bin()
         .args(["--template-dir", dir.to_str().unwrap()])
@@ -329,7 +336,7 @@ fn template_dir_loads_custom_pages_and_can_override_standard_templates() {
         .stdin
         .take()
         .expect("stdin")
-        .write_all(b"::card title=Hi:\n  body text\n\n::note:\n  original\n")
+        .write_all(b"::card title=Hi:\n  body text\n\n::aside:\n  original\n")
         .expect("write stdin");
     let output = child.wait_with_output().expect("wait for orionml");
     let _ = fs::remove_dir_all(&dir);
@@ -341,8 +348,8 @@ fn template_dir_loads_custom_pages_and_can_override_standard_templates() {
     let html = String::from_utf8(output.stdout).expect("utf-8 stdout");
     assert!(html.contains("class=\"card\""), "{html}");
     assert!(html.contains("<strong>Hi</strong>: body text"), "{html}");
-    assert!(html.contains("CUSTOM_NOTE"), "{html}");
-    assert!(!html.contains("orionml-callout"), "{html}");
+    assert!(html.contains("CUSTOM_ASIDE"), "{html}");
+    assert!(!html.contains("orionml-aside"), "{html}");
 }
 
 #[test]

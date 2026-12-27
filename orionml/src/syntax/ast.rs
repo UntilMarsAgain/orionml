@@ -33,8 +33,8 @@
 //!
 //! - `Paragraph`: a natural block expanded into a paragraph; its children
 //!   are the inline nodes below;
-//! - leaves: `Text`, `Code`, `Image`, `Math`, `FootnoteRef`, `HardBreak`,
-//!   `SoftBreak`;
+//! - leaves: `Text`, `Code`, `Image`, `Math`, `FootnoteRef`, `Icon`,
+//!   `HardBreak`, `SoftBreak`;
 //! - containers whose children carry their content: `Emphasis`, `Strong`,
 //!   `Strikethrough`, `Highlight`, `Underline`, `Subscript`, `Superscript`,
 //!   `Link`, `WikiLink`.
@@ -430,6 +430,13 @@ pub enum Node {
     FootnoteRef {
         /// The label as written in the source.
         label: String,
+    },
+
+    /// A Lucide icon placeholder. It renders as a `data-lucide` element that
+    /// the Lucide browser script replaces with an inline SVG.
+    Icon {
+        /// The Lucide icon name in kebab case (for example `lightbulb`).
+        name: String,
     },
 
     /// A browser runtime placeholder such as `{{runtime.datetime.utc}}`.

@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added GFM task list support (`- [ ]`, `- [x]`, nested/ordered items) with disabled checkboxes and `contains-task-list` / `task-list-item` classes.
 - Added footnote support (`[^label]` references and `[^label]:` definitions) with multi-block definitions, label normalization, first-reference numbering, repeated-reference backrefs, and namespaced IDs in nested markdown slots.
+- Added Lucide icon support to callouts: `icon=` selects a Lucide icon name (`icon=auto` uses the type default, `icon=none` hides it); `--full` mounts Lucide from jsDelivr alongside KaTeX, Mermaid and highlight.js.
+
+### Changed
+
+- **Breaking:** unified the callout API under `::callout type=...`. Removed the `::note`, `::tip`, `::warning`, `::danger` and `::error` standard templates; use `::callout type=note` etc. `tone=`, `mark=` and `default=` were replaced by `type=`, `icon=` and type-derived default titles. Added `abstract`, `info`, `todo`, `success`, `question`, `caution`, `important`, `failure`, `bug`, `example`, `quote`, `seealso` types and aliases (`summary`, `tldr`, `hint`, `check`, `done`, `help`, `faq`, `attention`, `fail`, `missing`, `cite`). Callouts now support title-only output, custom inline Markdown titles, `title=""` to hide the title, and continue to support `color=`, `class=` and `collapsible=`.
 
 ## [0.1.1](https://github.com/UntilMarsAgain/orionml/compare/v0.1.0...v0.1.1) - 2026-12-26
 

@@ -57,7 +57,7 @@ impl Renderer<'_, '_> {
             Node::Svg { .. } => String::new(),
             Node::Runtime { field } => field.name().to_string(),
             Node::Math { tex, .. } => tex.clone(),
-            Node::FootnoteRef { .. } => String::new(),
+            Node::FootnoteRef { .. } | Node::Icon { .. } => String::new(),
             Node::HardBreak | Node::SoftBreak => " ".to_string(),
             Node::Error { content, .. } => content.clone(),
             Node::Diagnostic { why, content, .. } => {

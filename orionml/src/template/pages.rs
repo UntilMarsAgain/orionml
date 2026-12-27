@@ -185,12 +185,6 @@ mod tests {
     fn embedded_stdlib_contains_standard_templates() {
         let pages = stdlib_pages();
         for name in [
-            "callout",
-            "note",
-            "tip",
-            "warning",
-            "danger",
-            "error",
             "aside",
             "banner",
             "hatnote",

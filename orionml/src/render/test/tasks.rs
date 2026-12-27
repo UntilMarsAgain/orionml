@@ -78,7 +78,7 @@ fn invalid_task_markers_stay_plain_list_items() {
 fn task_lists_work_inside_containers_and_templates() {
     let html = render(concat!(
         "> - [ ] 引用里的任务\n\n",
-        "::note:\n  - [x] 模板里的任务\n",
+        "::callout type=note:\n  - [x] 模板里的任务\n",
     ));
     assert!(html.contains("contains-task-list"), "{html}");
     assert!(

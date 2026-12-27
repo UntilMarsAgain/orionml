@@ -115,7 +115,7 @@ fn mermaid_math_and_demo_render_and_validate() {
     );
     assert!(!demo.contains("<strong>粗</strong>"), "{demo}");
 
-    let nested = render_html(&parse("::demo:\n  ::note:\n    框里的话\n"));
+    let nested = render_html(&parse("::demo:\n  ::callout type=note:\n    框里的话\n"));
     assert!(!nested.contains("<div class=\"orionml-callout"), "{nested}");
     assert!(
         nested.contains("orionml-callout orionml-callout--note"),

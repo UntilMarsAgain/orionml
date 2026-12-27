@@ -11,9 +11,9 @@ use crate::syntax::tree::Tree;
 
 use super::footnotes::FootnoteState;
 use super::format::{
-    CodeTemplateMeta, escape_text, render_code_block, render_code_template, render_diagnostic,
-    render_error, render_image, render_link, render_math, render_math_block, render_mermaid,
-    render_runtime, wrap,
+    CodeTemplateMeta, escape_attribute, escape_text, render_code_block, render_code_template,
+    render_diagnostic, render_error, render_image, render_link, render_math, render_math_block,
+    render_mermaid, render_runtime, wrap,
 };
 use super::link::LinkResolver;
 use super::state::{RenderRecursion, RenderState, VariantScope};
@@ -96,6 +96,13 @@ impl<'tree, 'links> Renderer<'tree, 'links> {
             Node::FootnoteRef { label } => self
                 .render_footnote_ref(label)
                 .unwrap_or_else(|| format!("[^{}]", escape_text(label))),
+            Node::Icon { name } => {
+                self.record_feature(|features| features.icons = true);
+                format!(
+                    "<span class=\"orionml-icon\" data-lucide=\"{}\" aria-hidden=\"true\"></span>",
+                    escape_attribute(name)
+                )
+            }
             Node::FootnoteDefinition { .. } => String::new(),
             Node::Runtime { field } => render_runtime(*field),
             Node::HardBreak => "<br>\n".to_string(),

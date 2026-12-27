@@ -81,11 +81,17 @@ fn full_document_mounts_external_runtime_assets_by_feature() {
             highlight: true,
             math: true,
             mermaid: true,
+            icons: true,
         },
         problems: Default::default(),
     };
     let env = orionml::EnvSnapshot::capture().with_build_mode(orionml::BuildMode::Full);
     let html = full_document(&rendered, ExternalScript::Cdn, &env);
+    assert!(html.contains("lucide.min.js"), "{html}");
+    assert!(
+        html.contains("data-orionml-runtime-kind=\"lucide\""),
+        "{html}"
+    );
     assert!(html.contains("katex.min.css"), "{html}");
     assert!(html.contains("katex.min.js"), "{html}");
     assert!(html.contains("mermaid.min.js"), "{html}");
@@ -123,6 +129,7 @@ fn full_document_uses_document_title_and_can_disable_external_scripts() {
             highlight: true,
             math: true,
             mermaid: true,
+            icons: true,
         },
         problems: Default::default(),
     };

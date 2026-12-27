@@ -38,7 +38,7 @@
 - 支持wiki风格链接：[[首页]]
 - 外部链接:[OrionML 仓库](https://github.com/UntilMarsAgain/orionml)
 
-::note title=提示:
+::callout type=note title=提示:
   祝你生活愉快！
 ````
 
@@ -70,7 +70,7 @@ OrionML 在 Markdown 的基础上添加了多种实用功能，相比于 WikiTex
 ## 🧩 核心特性
 
 - **Markdown 兼容**：CommonMark 与 GFM 常用语法（表格、删除线、任务列表、脚注、代码块、图片）原生支持，另有高亮、上下标等扩展；存量文档零迁移成本。
-- **模板调用**：`::name[args]{body}` 行内/块级双形态；21 个标准模板与 10 个元模板开箱即用；自定义模板页可覆盖内置。
+- **模板调用**：`::name[args]{body}` 行内/块级双形态；15 个标准模板与 10 个元模板开箱即用；自定义模板页可覆盖内置。
 - **作用域与占位符**：`{{name}}` 必填、`{{?name}}` 可选。附带`orionml.*`、`build.*`、`platform.*`、`runtime.*` 等内建环境元数据。
 - **内容块**：提示框、选项卡、主题面板、导航框、代码折叠、图表公式、媒体与 SVG，全部声明式块，不手写 HTML。
 - **安全与交付**：白名单净化、URL 协议检查、外链加固；样式、脚本与资源自动去重收集，`--full` 输出单文件。
@@ -79,11 +79,11 @@ OrionML 在 Markdown 的基础上添加了多种实用功能，相比于 WikiTex
 ## 📦 内置组件一览
 
 <details>
-<summary>展开：21 个标准模板 · 10 个元模板 · 15 个内容/资源块</summary>
+<summary>展开：15 个标准模板 · 10 个元模板 · 16 个内容/资源块</summary>
 
 | 类别 | 内容 |
 | --- | --- |
-| 提示框（6） | `callout` `note` `tip` `warning` `danger` `error`，静态与可折叠 |
+| 提示框 | `::callout type=...`，支持 `note` `abstract` `info` `todo` `tip` `success` `question` `warning` `caution` `important` `failure` `danger` `error` `bug` `example` `quote` `seealso`，静态与可折叠，使用 Lucide 图标 |
 | 排版布局（10） | `aside` `banner` `hatnote` `quote` `title` `small` `signature` `indent` `fold` `flatlist` |
 | 集合导航（5） | `columns` `fields` `tabs` `theme` `navbox` |
 | 元模板（10） | `::element` `::style` `::text` `::inline` `::if` `::each` `::rows` `::problem` `::guard` `::variants` |

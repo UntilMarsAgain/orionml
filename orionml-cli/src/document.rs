@@ -13,6 +13,7 @@ const HLJS_LIGHT_CSS: &str =
     "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.7.0/build/styles/github.min.css";
 const HLJS_DARK_CSS: &str =
     "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.7.0/build/styles/github-dark.min.css";
+const LUCIDE_JS: &str = "https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js";
 
 pub(crate) fn escape_title(text: &str) -> String {
     text.replace('&', "&amp;")
@@ -74,6 +75,12 @@ pub(crate) fn full_document(
     if mount_external && rendered.features.mermaid {
         out.push_str(&format!(
             "<script src=\"{MERMAID_JS}\" data-orionml-version=\"{}\" data-orionml-mode=\"cdn\" data-orionml-runtime-kind=\"mermaid\"></script>\n",
+            orionml::VERSION
+        ));
+    }
+    if mount_external && rendered.features.icons {
+        out.push_str(&format!(
+            "<script src=\"{LUCIDE_JS}\" data-orionml-version=\"{}\" data-orionml-mode=\"cdn\" data-orionml-runtime-kind=\"lucide\"></script>\n",
             orionml::VERSION
         ));
     }

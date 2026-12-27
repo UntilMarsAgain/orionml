@@ -121,6 +121,7 @@ fn render_inline_element_children(renderer: &Renderer<'_, '_>, id: NodeId) -> Op
             | Node::WikiLink { .. }
             | Node::Math { .. }
             | Node::FootnoteRef { .. }
+            | Node::Icon { .. }
             | Node::HardBreak
             | Node::SoftBreak
             | Node::Error { .. }

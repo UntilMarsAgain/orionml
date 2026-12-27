@@ -71,7 +71,7 @@ fn main() {
   \int_0^1 x^2 dx = \frac{1}{3}
 
 ::demo:
-  **粗体** 与 `行内代码`，以及 ::note:
+  **粗体** 与 `行内代码`，以及 ::callout type=note:
     嵌套提示框
 
 ## 媒体块
@@ -119,7 +119,7 @@ fn main() {
     <markdown>
     这是 **受控 HTML** 中的 &lt;markdown&gt; 插槽，仍然支持嵌套块：
 
-    ::note title=插槽提示框:
+    ::callout type=note title=插槽提示框:
       插槽内提示框
     </markdown>
   </div>
@@ -171,27 +171,27 @@ fn main() {
     丁 | 戊
 
 ::guard:
-  ::note:
+  ::callout type=note:
     `::guard` 内没有错误时保持透明，有错误则收敛为单个诊断框。
 
 ## 提示框与折叠
 
-::note title=说明:
+::callout type=note title=说明:
   这是普通提示框，正文支持 **Markdown** 与嵌套块。
 
-::tip:
+::callout type=tip:
   这是建议提示框。
 
-::warning title=注意:
+::callout type=warning title=注意:
   这是警告提示框。
 
-::danger:
+::callout type=danger:
   这是危险提示框。
 
-::error:
+::callout type=error:
   这是错误提示框。
 
-::warning collapsible=closed title=可折叠提示框:
+::callout type=warning collapsible=closed title=可折叠提示框:
   展开后才能看到的内容。
 
 ::fold title=更多 open=open:
@@ -231,8 +231,8 @@ fn main() {
 
 ## 披露、标题过滤与包含控制
 
-::callout tone=info mark=◆ default=提示 collapsible=off:
-  直接调用 `::callout` 底模板，可自定义 tone / mark / default 与 collapsible。
+::callout type=info title=提示 icon=star collapsible=off:
+  统一使用 `::callout type=...`，可自定义 title / icon / color / class 与 collapsible。
 
 ::disclose title=原生披露框 open=open:
   `::disclose` 是 `fold` 与可折叠提示框共用的底层原语。
