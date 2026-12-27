@@ -21,6 +21,7 @@ mod body;
 mod control;
 mod each;
 mod guard;
+mod host;
 mod inline;
 mod page;
 pub mod pages;
@@ -34,6 +35,7 @@ mod wrapper;
 use crate::expand::registry::ExpanderRegistry;
 
 pub(crate) use guard::collapse_guards;
+pub(crate) use host::expand_host_block;
 pub(crate) use page::expand_unregistered;
 
 /// Builds a structured block diagnostic for the call node currently expanded.

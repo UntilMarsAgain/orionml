@@ -1,0 +1,17 @@
+{
+  "name": "orionml-wasm",
+  "version": "0.1.1",
+  "description": "WebAssembly bindings for OrionML",
+  "license": "MIT",
+  "type": "module",
+  "main": "./pkg/orionml_wasm.js",
+  "module": "./pkg/orionml_wasm.js",
+  "types": "./pkg/orionml_wasm.d.ts",
+  "files": [
+    "pkg"
+  ],
+  "scripts": {
+    "build": "cargo build --release --target wasm32-unknown-unknown --locked && wasm-bindgen --target web --out-dir pkg ../target/wasm32-unknown-unknown/release/orionml_wasm.wasm",
+    "prepack": "npm run build"
+  }
+}

@@ -8,7 +8,9 @@
 //! resolves to an empty string, while unknown or unavailable information
 //! resolves to `"unknown"`.
 
-use chrono::{DateTime, FixedOffset, Local, Offset, Utc};
+use chrono::{DateTime, FixedOffset, Utc};
+#[cfg(not(target_arch = "wasm32"))]
+use chrono::{Local, Offset};
 
 use time::timezone_fallback_name;
 
@@ -62,18 +64,41 @@ pub struct EnvSnapshot {
 impl EnvSnapshot {
     /// Captures the current time and local timezone for a library build.
     pub fn capture() -> Self {
-        let now_utc = Utc::now();
-        let local = now_utc.with_timezone(&Local);
-        let offset = local.offset().fix();
-        let local_name = iana_time_zone::get_timezone()
-            .ok()
-            .filter(|name| !name.trim().is_empty())
-            .unwrap_or_else(|| timezone_fallback_name(offset));
-        Self {
-            now_utc,
-            local_name,
-            local_offset: None,
-            mode: BuildMode::Library,
+        #[cfg(target_arch = "wasm32")]
+        {
+            // Browser WASM has no system clock/timezone implementation in
+            // `std`. Keep parsing deterministic and panic-free; browser-bound
+            // values can be supplied through `runtime.*` placeholders or an
+            // explicit `EnvSnapshot::fixed`.
+            let compiled = if BUILD_COMPILED_AT > 0 {
+                BUILD_COMPILED_AT
+            } else {
+                0
+            };
+            let now_utc = DateTime::<Utc>::from_timestamp(compiled, 0)
+                .unwrap_or_else(|| DateTime::<Utc>::from_timestamp(0, 0).expect("epoch is valid"));
+            return Self {
+                now_utc,
+                local_name: "UTC".to_string(),
+                local_offset: FixedOffset::east_opt(0),
+                mode: BuildMode::Library,
+            };
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let now_utc = Utc::now();
+            let local = now_utc.with_timezone(&Local);
+            let offset = local.offset().fix();
+            let local_name = iana_time_zone::get_timezone()
+                .ok()
+                .filter(|name| !name.trim().is_empty())
+                .unwrap_or_else(|| timezone_fallback_name(offset));
+            Self {
+                now_utc,
+                local_name,
+                local_offset: None,
+                mode: BuildMode::Library,
+            }
         }
     }
 

@@ -9,6 +9,7 @@
 //! registrations made afterwards override them by name.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use crate::syntax::ast::{Fragment, Node};
 use crate::template::pages::{self, TemplatePage, TemplatePages};
@@ -26,21 +27,48 @@ pub type BlockExpander = fn(&ExpandContext) -> Vec<Node>;
 /// child subtrees and explicit child expansion environments.
 pub type FragmentExpander = fn(&ExpandContext) -> Vec<Fragment>;
 
-/// A registered expander of either flavor.
-#[derive(Clone, Copy)]
+/// Resolved call information passed to a host-defined ([`HostExpander`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HostCall {
+    /// Template name after `::`.
+    pub name: String,
+    /// Arguments in source order, with placeholders resolved to text.
+    /// Valueless flags resolve to `"on"`.
+    pub args: Vec<(String, String)>,
+    /// Dedented body source (or inline call body).
+    pub body: String,
+    /// Whether the call appeared in an inline position.
+    pub inline: bool,
+}
+
+/// A host-provided block expander.
+///
+/// The expander receives a resolved call and returns OrionML source, which is
+/// expanded through the normal pipeline (as block source or inline content
+/// depending on the call position). Errors become structured diagnostics.
+pub trait HostExpander: Send + Sync {
+    /// Expands one call to OrionML source, or returns an error message.
+    fn expand(&self, call: &HostCall) -> Result<String, String>;
+}
+
+/// A registered expander of any flavor.
+#[derive(Clone)]
 pub enum RegisteredExpander {
     /// Returns plain node payloads.
     Node(BlockExpander),
     /// Returns full fragments with children and environments.
     Fragment(FragmentExpander),
+    /// A host-provided expander returning OrionML source.
+    Host(Arc<dyn HostExpander>),
 }
 
 impl RegisteredExpander {
     /// Runs the expander and returns fragments.
-    pub(crate) fn expand(self, ctx: &ExpandContext) -> Vec<Fragment> {
+    pub(crate) fn expand(&self, ctx: &ExpandContext) -> Vec<Fragment> {
         match self {
             Self::Node(expander) => expander(ctx).into_iter().map(Fragment::leaf).collect(),
             Self::Fragment(expander) => expander(ctx),
+            Self::Host(expander) => crate::template::expand_host_block(ctx, expander.as_ref()),
         }
     }
 }
@@ -89,6 +117,18 @@ impl ExpanderRegistry {
             .insert(name.into(), RegisteredExpander::Fragment(expander))
     }
 
+    /// Registers a host-defined expander for the template `name`.
+    ///
+    /// Returns the previously registered expander, if any.
+    pub fn register_host(
+        &mut self,
+        name: impl Into<String>,
+        expander: Arc<dyn HostExpander>,
+    ) -> Option<RegisteredExpander> {
+        self.expanders
+            .insert(name.into(), RegisteredExpander::Host(expander))
+    }
+
     /// Replaces the template page source used after registry lookup.
     pub fn set_template_source(&mut self, templates: TemplatePages) {
         self.templates = templates;
@@ -112,7 +152,7 @@ impl ExpanderRegistry {
 
     /// Looks up the expander registered for the template `name`.
     pub fn lookup(&self, name: &str) -> Option<RegisteredExpander> {
-        self.expanders.get(name).copied()
+        self.expanders.get(name).cloned()
     }
 }
 

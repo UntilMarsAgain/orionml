@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lucide icon support for callouts through `icon=` (`auto`, `none`, or a Lucide icon name), with CDN mounting in `--full` output.
 - `[elseif condition-...]` branches in `::if`, with `[then]` first and optional trailing `[else]`.
 - CLI CDN configuration: `--cdn-base URL` and repeatable `--cdn-version LIB=VERSION` for `katex`, `mermaid`, `highlight` and `lucide`; `latest` emits an explicit `@latest` URL.
+- WebAssembly/npm bindings (`orionml-wasm`): `OrionParser` with link resolver maps/callbacks, template maps/callbacks, external-template URL loading, custom block callbacks, and structured or HTML render output.
+- Dynamic host block expansion in the core library: `HostExpander`, `HostCall` and `Parser::register_host` for host-provided expanders returning OrionML source.
 
 ### Changed
 

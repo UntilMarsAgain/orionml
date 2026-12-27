@@ -131,6 +131,20 @@ fn main() {
 }
 ```
 
+浏览器中使用（WebAssembly，由 `orionml-wasm` 构建）：
+
+```js
+import init, { OrionParser } from "orionml-wasm";
+await init();
+
+const parser = new OrionParser();
+parser.setLinks({ Home: "/wiki/Home" }); // 或 setLinkResolver(fn)
+parser.setTemplates({ card: "::element tag=div class=card:\n  {{body}}\n" }); // 或 setTemplateResolver(fn)
+await parser.addTemplateFromUrl("https://example.com/templates/note.orionml");
+parser.registerBlock("badge", ({ args, body }) => `**${args.tone}: ${body}**`);
+console.log(parser.renderHtml("[[Home]] ::badge tone=info[]{hi}"));
+```
+
 ## ⌨️ CLI 一览
 
 | 选项 | 作用 |

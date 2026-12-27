@@ -51,6 +51,12 @@ jobs:
       - name: Run tests
         run: cargo test --workspace --locked
 
+      - name: Check WebAssembly
+        if: matrix.rust == 'stable'
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo check -p orionml-wasm --target wasm32-unknown-unknown --locked
+
       - name: Build documentation
         if: matrix.rust == 'stable'
         env:

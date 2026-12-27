@@ -1,0 +1,22 @@
+[package]
+name = "orionml-wasm"
+version = "0.1.1"
+edition = "2024"
+rust-version = "1.98"
+license = "MIT"
+description = "WebAssembly bindings for OrionML"
+homepage = "https://github.com/UntilMarsAgain/orionml"
+repository = "https://github.com/UntilMarsAgain/orionml"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+orionml = { version = "0.1.1", path = "../orionml" }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+web-sys = { version = "0.3", features = ["console"] }

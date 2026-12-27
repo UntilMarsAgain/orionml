@@ -44,6 +44,7 @@ pub mod template;
 mod url;
 
 pub use crate::env::{BuildMode, EnvSnapshot};
+pub use crate::expand::registry::{HostCall, HostExpander};
 pub use crate::parser::Parser;
 pub use crate::render::{
     Asset, AssetKind, AssetMode, AssetPolicy, AssetUse, DeferredAsset, Features, Heading, Problems,

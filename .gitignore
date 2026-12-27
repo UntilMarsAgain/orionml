@@ -3,3 +3,6 @@
 /opencode.json
 # Rendered HTML artifacts
 *.html
+
+# Generated WebAssembly npm package
+/orionml-wasm/pkg

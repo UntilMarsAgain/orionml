@@ -131,6 +131,20 @@ fn main() {
 }
 ```
 
+Use in the browser (WebAssembly, built from `orionml-wasm`):
+
+```js
+import init, { OrionParser } from "orionml-wasm";
+await init();
+
+const parser = new OrionParser();
+parser.setLinks({ Home: "/wiki/Home" }); // or setLinkResolver(fn)
+parser.setTemplates({ card: "::element tag=div class=card:\n  {{body}}\n" }); // or setTemplateResolver(fn)
+await parser.addTemplateFromUrl("https://example.com/templates/note.orionml");
+parser.registerBlock("badge", ({ args, body }) => `**${args.tone}: ${body}**`);
+console.log(parser.renderHtml("[[Home]] ::badge tone=info[]{hi}"));
+```
+
 ## ⌨️ CLI Overview
 
 | Option | Purpose |

@@ -62,6 +62,48 @@ fn register_overrides_builtin_meta_blocks() {
 }
 
 #[test]
+fn host_expanders_resolve_args_and_return_source_for_blocks_and_inline() {
+    struct EchoHost;
+
+    impl crate::HostExpander for EchoHost {
+        fn expand(&self, call: &crate::HostCall) -> Result<String, String> {
+            let args = call
+                .args
+                .iter()
+                .map(|(key, value)| format!("{key}={value}"))
+                .collect::<Vec<_>>()
+                .join(";");
+            if call.name == "broken" {
+                return Err("host failed".to_string());
+            }
+            Ok(if call.inline {
+                format!("**{}**", call.body.trim())
+            } else {
+                format!("{} | {} | {}", call.name, args, call.body.trim())
+            })
+        }
+    }
+
+    let mut parser = Parser::new();
+    parser.define_variable("who", "Orion").unwrap();
+    parser.register_host("echo", std::sync::Arc::new(EchoHost));
+    parser.register_host("broken", std::sync::Arc::new(EchoHost));
+    let html = crate::render::render_html(&parser.parse("::echo who={{who}} flag:\n  **body**\n"));
+    assert!(
+        html.contains("echo | who=Orion;flag=on | <strong>body</strong>"),
+        "{html}"
+    );
+    assert!(
+        crate::render::render_html(&parser.parse("before ::echo[]{inline} after"))
+            .contains("before <strong>inline</strong> after")
+    );
+
+    let error = crate::render::render_html(&parser.parse("::broken:\n"));
+    assert!(error.contains("orionml-template--problem"), "{error}");
+    assert!(error.contains("host failed"), "{error}");
+}
+
+#[test]
 fn max_depth_limits_expansion() {
     fn looping_expander(ctx: &ExpandContext) -> Vec<Node> {
         let node = ctx.arena.get(ctx.id).expect("node exists").get();

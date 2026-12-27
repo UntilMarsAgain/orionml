@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use crate::env::{self, BuildMode, EnvSnapshot};
 use crate::expand::DEFAULT_MAX_DEPTH;
-use crate::expand::registry::{BlockExpander, ExpanderRegistry, RegisteredExpander};
+use crate::expand::registry::{BlockExpander, ExpanderRegistry, HostExpander, RegisteredExpander};
 use crate::syntax::scope::{ExpansionEnv, Scope, Value};
 use crate::syntax::tree::Tree;
 use crate::template::pages::TemplatePages;
@@ -102,6 +102,17 @@ impl Parser {
         expander: crate::expand::registry::FragmentExpander,
     ) -> Option<RegisteredExpander> {
         self.registry.register_fragments(name, expander)
+    }
+
+    /// Registers a host-defined expander for the template `name`.
+    ///
+    /// Returns the expander previously registered under `name`, if any.
+    pub fn register_host(
+        &mut self,
+        name: impl Into<String>,
+        expander: std::sync::Arc<dyn HostExpander>,
+    ) -> Option<RegisteredExpander> {
+        self.registry.register_host(name, expander)
     }
 
     /// Replaces the template page source with `templates`.
