@@ -1,7 +1,7 @@
 # Release-plz configuration.
 #
 # Releases are prepared through a Release PR on `main` and only published when
-# that PR is merged. Both crates always share the same version, and one tag /
+# that PR is merged. All packages always share the same version, and one tag /
 # GitHub Release (`vX.Y.Z`) is created for the whole workspace.
 
 [workspace]
@@ -26,3 +26,10 @@ git_tag_name = "v{{ version }}"
 git_release_enable = true
 git_release_name = "OrionML v{{ version }}"
 git_release_type = "auto"
+
+# Versioned with the workspace packages, but published to npm by the release
+# workflow instead of crates.io.
+[[package]]
+name = "orionml-wasm"
+version_group = "orionml"
+publish = false
