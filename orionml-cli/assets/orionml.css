@@ -23,6 +23,30 @@
   --orionml-danger-fg: #8f211c;
   --orionml-error-bg: #f3e7f7;
   --orionml-error-fg: #6d2a86;
+  --orionml-abstract-bg: #edf2ff;
+  --orionml-abstract-fg: #2f3e9e;
+  --orionml-info-bg: #e8f4fd;
+  --orionml-info-fg: #1d5b8a;
+  --orionml-todo-bg: #eef2f7;
+  --orionml-todo-fg: #3b4a5a;
+  --orionml-success-bg: #e8f7ec;
+  --orionml-success-fg: #1b6b3a;
+  --orionml-question-bg: #e8f6f8;
+  --orionml-question-fg: #1e6370;
+  --orionml-caution-bg: #fdeedd;
+  --orionml-caution-fg: #8a4b0f;
+  --orionml-important-bg: #ede9fe;
+  --orionml-important-fg: #5b21b6;
+  --orionml-failure-bg: #fbe9e8;
+  --orionml-failure-fg: #8f211c;
+  --orionml-bug-bg: #fbe9e8;
+  --orionml-bug-fg: #8f211c;
+  --orionml-example-bg: #eef2f6;
+  --orionml-example-fg: #334155;
+  --orionml-quote-bg: #f1f2f4;
+  --orionml-quote-fg: #4b5563;
+  --orionml-seealso-bg: #eaf1fb;
+  --orionml-seealso-fg: #24487f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -48,6 +72,30 @@
     --orionml-danger-fg: #ffa39c;
     --orionml-error-bg: #2e1a36;
     --orionml-error-fg: #d9a6e8;
+    --orionml-abstract-bg: #202b4d;
+    --orionml-abstract-fg: #b8c7ff;
+    --orionml-info-bg: #142f40;
+    --orionml-info-fg: #9cd3ef;
+    --orionml-todo-bg: #252c35;
+    --orionml-todo-fg: #b8c4d0;
+    --orionml-success-bg: #153423;
+    --orionml-success-fg: #9be0b4;
+    --orionml-question-bg: #143237;
+    --orionml-question-fg: #9bd9de;
+    --orionml-caution-bg: #3b2a12;
+    --orionml-caution-fg: #f0b878;
+    --orionml-important-bg: #2e234d;
+    --orionml-important-fg: #cbb6ff;
+    --orionml-failure-bg: #3a1a19;
+    --orionml-failure-fg: #ffa39c;
+    --orionml-bug-bg: #3a1a19;
+    --orionml-bug-fg: #ffa39c;
+    --orionml-example-bg: #232a33;
+    --orionml-example-fg: #c0cbd8;
+    --orionml-quote-bg: #252830;
+    --orionml-quote-fg: #c0c5ce;
+    --orionml-seealso-bg: #172b40;
+    --orionml-seealso-fg: #a9c9f5;
   }
 }
 
@@ -75,6 +123,30 @@
   --orionml-danger-fg: #8f211c;
   --orionml-error-bg: #f3e7f7;
   --orionml-error-fg: #6d2a86;
+  --orionml-abstract-bg: #edf2ff;
+  --orionml-abstract-fg: #2f3e9e;
+  --orionml-info-bg: #e8f4fd;
+  --orionml-info-fg: #1d5b8a;
+  --orionml-todo-bg: #eef2f7;
+  --orionml-todo-fg: #3b4a5a;
+  --orionml-success-bg: #e8f7ec;
+  --orionml-success-fg: #1b6b3a;
+  --orionml-question-bg: #e8f6f8;
+  --orionml-question-fg: #1e6370;
+  --orionml-caution-bg: #fdeedd;
+  --orionml-caution-fg: #8a4b0f;
+  --orionml-important-bg: #ede9fe;
+  --orionml-important-fg: #5b21b6;
+  --orionml-failure-bg: #fbe9e8;
+  --orionml-failure-fg: #8f211c;
+  --orionml-bug-bg: #fbe9e8;
+  --orionml-bug-fg: #8f211c;
+  --orionml-example-bg: #eef2f6;
+  --orionml-example-fg: #334155;
+  --orionml-quote-bg: #f1f2f4;
+  --orionml-quote-fg: #4b5563;
+  --orionml-seealso-bg: #eaf1fb;
+  --orionml-seealso-fg: #24487f;
 }
 
 :root[data-orionml-theme='dark'] {
@@ -98,6 +170,30 @@
   --orionml-danger-fg: #ffa39c;
   --orionml-error-bg: #2e1a36;
   --orionml-error-fg: #d9a6e8;
+  --orionml-abstract-bg: #202b4d;
+  --orionml-abstract-fg: #b8c7ff;
+  --orionml-info-bg: #142f40;
+  --orionml-info-fg: #9cd3ef;
+  --orionml-todo-bg: #252c35;
+  --orionml-todo-fg: #b8c4d0;
+  --orionml-success-bg: #153423;
+  --orionml-success-fg: #9be0b4;
+  --orionml-question-bg: #143237;
+  --orionml-question-fg: #9bd9de;
+  --orionml-caution-bg: #3b2a12;
+  --orionml-caution-fg: #f0b878;
+  --orionml-important-bg: #2e234d;
+  --orionml-important-fg: #cbb6ff;
+  --orionml-failure-bg: #3a1a19;
+  --orionml-failure-fg: #ffa39c;
+  --orionml-bug-bg: #3a1a19;
+  --orionml-bug-fg: #ffa39c;
+  --orionml-example-bg: #232a33;
+  --orionml-example-fg: #c0cbd8;
+  --orionml-quote-bg: #252830;
+  --orionml-quote-fg: #c0c5ce;
+  --orionml-seealso-bg: #172b40;
+  --orionml-seealso-fg: #a9c9f5;
 }
 
 * {
