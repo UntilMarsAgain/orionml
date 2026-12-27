@@ -16,6 +16,12 @@
 裸链接：https://example.com/docs 。
 内部链接：[[首页]] 与 [[语法|语法参考]]
 图片：![替代文字 *会去掉标记*](https://ultra-static.bluesunset.cc/images/20260823_212847.jpg "示例图片")
+引用式链接：[OrionML 仓库][repo] 与 [相对文档][docs]。
+引用式图片：![引用式图片][ref-img]
+
+[repo]: https://github.com/UntilMarsAgain/orionml "仓库"
+[docs]: /docs/intro '入门'
+[ref-img]: https://ultra-static.bluesunset.cc/images/20260823_212847.jpg "示例图片"
 
 ## 数学、换行与转义 HTML
 
@@ -45,6 +51,23 @@
 3. 从三开始
 4. 第四项
 5. 第五项
+
+### 任务列表
+
+- [ ] 未完成
+- [x] 已完成
+- [~] 不适用（GitLab）
+
+## 脚注
+
+正文可以带脚注[^1]，也可以包含多个块[^2]。
+
+[^1]: 这是第一条脚注。
+
+[^2]: 第二条脚注，支持 **Markdown** 与列表：
+
+    - 列表项一
+    - 列表项二
 
 ## 代码块
 
@@ -148,9 +171,11 @@ fn main() {
 ::inline:
   **行内解析** 与 `code` 不会产生 `<p>` 外壳。
 
-::if condition-exist=yes:
+::if condition-defined={{?missing}}:
   [then]
-    `::if` 命中了 `[then]` 分支。
+    不会显示。
+  [elseif condition-exist=yes]
+    `::if` 命中了 `[elseif ...]` 分支。
   [else]
     不会显示。
 
@@ -191,6 +216,42 @@ fn main() {
 ::callout type=error:
   这是错误提示框。
 
+::callout type=abstract:
+  这是摘要提示框。
+
+::callout type=info:
+  这是信息提示框。
+
+::callout type=todo:
+  这是待办提示框。
+
+::callout type=success:
+  这是成功提示框。
+
+::callout type=question:
+  这是问题提示框。
+
+::callout type=caution:
+  这是谨慎提示框。
+
+::callout type=important:
+  这是重要提示框。
+
+::callout type=failure:
+  这是失败提示框。
+
+::callout type=bug:
+  这是缺陷提示框。
+
+::callout type=example:
+  这是示例提示框。
+
+::callout type=quote:
+  这是引用提示框。
+
+::callout type=seealso:
+  这是参见提示框。
+
 ::callout type=warning collapsible=closed title=可折叠提示框:
   展开后才能看到的内容。
 
@@ -199,6 +260,23 @@ fn main() {
 
 > [!faq]- 折叠提示框
 > 也支持 Obsidian 风格的 `+` / `-` 折叠标记。
+
+### `!!!` / `???` 提示框
+
+!!! note
+    这是 Material 风格的 `!!! note` 提示框。
+
+!!! warning "数据删除"
+    自定义标题，正文支持 **Markdown**。
+
+!!! info inline end "右侧停靠"
+    浮动提示框。
+
+??? tip "折叠提示"
+    默认折叠。
+
+???+ warning
+    默认展开。
 
 ::fold title=更多 open=open:
   这是原生 `<details>` 折叠内容。
@@ -264,7 +342,7 @@ fn main() {
 
 ::fields class=demo-fields:
   作者 | 某人
-  版本 | 0.1.0
+  版本 | {{orionml.version}}
   许可 | 示例
 
 ## 选项卡与主题
