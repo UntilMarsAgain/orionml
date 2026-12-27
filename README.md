@@ -69,7 +69,7 @@ OrionML adds a variety of practical features on top of Markdown, while staying m
 
 ## 🧩 Core Features
 
-- **Markdown dialect compatibility**: native support for the common syntax shared by mainstream Markdown dialects such as CommonMark, GFM, GitLab Flavored Markdown and Obsidian (tables, strikethrough, task lists, footnotes, code blocks, images, blockquote alerts `> [!NOTE]`), plus extensions such as highlights and sub/superscripts; zero migration cost for existing documents.
+- **Markdown dialect compatibility**: native support for the common syntax shared by mainstream Markdown dialects. Zero migration cost for existing documents.
 - **Template invocation**: `::name[args]{body}` in both inline and block forms; 17 standard templates and 10 meta-templates ready out of the box; custom template pages can override built-ins.
 - **Scopes and placeholders**: `{{name}}` is required, `{{?name}}` is optional. Built-in environment metadata such as `orionml.*`, `build.*`, `platform.*`, and `runtime.*` is included.
 - **Content blocks**: callouts, tabs, theme panels, navboxes, code folding, charts and formulas, media and SVG — all declarative blocks, no hand-written HTML.
