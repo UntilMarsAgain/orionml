@@ -91,6 +91,7 @@ fn node_is_inline(node: &Node) -> bool {
             | Node::Subscript
             | Node::Superscript
             | Node::Link { .. }
+            | Node::LinkReference { .. }
             | Node::Image { .. }
             | Node::Svg { .. }
             | Node::Runtime { .. }

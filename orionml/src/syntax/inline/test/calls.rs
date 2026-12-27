@@ -92,7 +92,10 @@ fn inline_call_bodies_nest_and_unescape_braces() {
 fn non_calls_stay_text() {
     assert_inline("::x", vec![text("::x")]);
     assert_inline("::x y", vec![text("::x y")]);
-    assert_inline(":: x[a]", vec![text(":: x[a]")]);
+    assert_inline(
+        ":: x[a]",
+        vec![text(":: x"), link_ref("a", "", false, vec![text("a")])],
+    );
     assert_inline("::x a=b:", vec![text("::x a=b:")]);
     assert_inline(
         "a ::x[] b",

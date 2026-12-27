@@ -35,6 +35,7 @@ mod elements;
 mod footnotes;
 mod format;
 mod link;
+mod link_refs;
 mod outline;
 mod renderer;
 mod renderer_nodes;

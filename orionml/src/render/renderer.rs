@@ -16,6 +16,7 @@ use super::format::{
     render_mermaid, render_runtime, wrap,
 };
 use super::link::LinkResolver;
+use super::link_refs::LinkDefinitions;
 use super::state::{RenderRecursion, RenderState, VariantScope};
 use super::variants;
 use super::{Features, elements};
@@ -28,6 +29,7 @@ pub(super) struct Renderer<'tree, 'links> {
     pub(super) recursion: Rc<RenderRecursion>,
     pub(super) max_render_depth: usize,
     pub(super) footnotes: RefCell<FootnoteState>,
+    pub(super) link_definitions: LinkDefinitions,
     pub(super) footnote_namespace: String,
 }
 
@@ -49,6 +51,7 @@ impl<'tree, 'links> Renderer<'tree, 'links> {
             recursion,
             max_render_depth,
             footnotes: RefCell::new(FootnoteState::new(tree)),
+            link_definitions: LinkDefinitions::new(tree),
             footnote_namespace,
         }
     }
@@ -87,6 +90,11 @@ impl<'tree, 'links> Renderer<'tree, 'links> {
             Node::Link { target, title } => {
                 render_link(&self.render_children(id, true), target, title.as_deref())
             }
+            Node::LinkReference {
+                label,
+                suffix,
+                image,
+            } => self.render_link_reference(id, label, suffix, *image),
             Node::Image { target, title, alt } => render_image(target, title.as_deref(), alt),
             Node::WikiLink { target } => self.render_wikilink(id, target),
             Node::Math { tex, display } => {
@@ -103,7 +111,7 @@ impl<'tree, 'links> Renderer<'tree, 'links> {
                     escape_attribute(name)
                 )
             }
-            Node::FootnoteDefinition { .. } => String::new(),
+            Node::FootnoteDefinition { .. } | Node::LinkDefinition { .. } => String::new(),
             Node::Runtime { field } => render_runtime(*field),
             Node::HardBreak => "<br>\n".to_string(),
             Node::SoftBreak => "\n".to_string(),

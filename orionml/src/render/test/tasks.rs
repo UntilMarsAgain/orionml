@@ -66,6 +66,19 @@ fn task_list_items_support_loose_lists_nested_lists_and_empty_items() {
 }
 
 #[test]
+fn gitlab_inapplicable_tasks_render_distinctly() {
+    assert_eq!(
+        render("- [~] 不适用\n- [ ] 未完成\n"),
+        concat!(
+            "<ul class=\"contains-task-list\">\n",
+            "<li class=\"task-list-item task-list-item--inapplicable\"><input type=\"checkbox\" class=\"task-list-item-checkbox\" disabled data-orionml-task=\"inapplicable\"> 不适用</li>\n",
+            "<li class=\"task-list-item\"><input type=\"checkbox\" class=\"task-list-item-checkbox\" disabled> 未完成</li>\n",
+            "</ul>\n",
+        )
+    );
+}
+
+#[test]
 fn invalid_task_markers_stay_plain_list_items() {
     let html = render("- [y] 不是任务\n- [] 不是任务\n- [ ]不是任务\n- [x]没有空格\n");
     assert!(!html.contains("contains-task-list"), "{html}");

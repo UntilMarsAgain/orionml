@@ -193,10 +193,23 @@ fn link_text_is_parsed_inline_without_links() {
 }
 
 #[test]
-fn reference_style_links_are_not_implemented() {
-    assert_inline("[a][b]", vec![text("[a][b]")]);
-    assert_inline("[a][]", vec![text("[a][]")]);
-    assert_inline("[a]", vec![text("[a]")]);
+fn reference_style_links_parse_as_reference_nodes() {
+    assert_inline("[a][b]", vec![link_ref("b", "[b]", false, vec![text("a")])]);
+    assert_inline("[a][]", vec![link_ref("a", "[]", false, vec![text("a")])]);
+    assert_inline("[a]", vec![link_ref("a", "", false, vec![text("a")])]);
+    assert_inline(
+        "![alt *em*][img]",
+        vec![link_ref(
+            "img",
+            "[img]",
+            true,
+            vec![text("alt "), em(vec![text("em")])],
+        )],
+    );
+    assert_inline(
+        "![alt][]",
+        vec![link_ref("alt", "[]", true, vec![text("alt")])],
+    );
 }
 
 #[test]

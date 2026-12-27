@@ -4,6 +4,7 @@ use super::parse_span;
 use super::util::scan_code_span;
 use crate::syntax::ast::{Fragment, Node};
 use crate::syntax::scope::Scope;
+pub(crate) use destination::parse_definition_tail;
 use destination::parse_destination_title;
 
 pub(super) use autolink::{try_angle_autolink, try_bare_url};
@@ -64,6 +65,92 @@ pub(super) fn try_image(
     let alt = plain_text(&link_fragment.children);
     let fragment = Fragment::leaf(Node::Image { target, title, alt });
     Some((fragment, 1 + link_used))
+}
+
+/// Parses a reference-style link or image start at `rest`, which must start
+/// with `[`. Returns `(inner_text, normalized_label, fallback_suffix,
+/// consumed_bytes)`.
+fn reference_parts(rest: &str) -> Option<(&str, String, String, usize)> {
+    let after_open = rest.strip_prefix('[')?;
+    if after_open.starts_with('^') {
+        return None;
+    }
+    let close_rel = find_closing_bracket(after_open)?;
+    let close = 1 + close_rel;
+    let inner = &rest[1..close];
+    if inner.trim().is_empty() || inner.starts_with('[') {
+        return None;
+    }
+    let after = &rest[close + 1..];
+    if after.starts_with('(') {
+        return None;
+    }
+    let (raw_label, suffix, extra) = if let Some(after_ref_open) = after.strip_prefix('[') {
+        let ref_close = after_ref_open.find(']')?;
+        let ref_inner = &after_ref_open[..ref_close];
+        if ref_inner.contains('[') || ref_inner.contains('\n') || ref_inner.contains('\r') {
+            return None;
+        }
+        let extra = 1 + ref_close + 1;
+        let suffix = after[..extra].to_string();
+        let label = if ref_inner.trim().is_empty() {
+            inner
+        } else {
+            ref_inner
+        };
+        (label, suffix, extra)
+    } else {
+        (inner, String::new(), 0)
+    };
+    let label = crate::syntax::footnote::normalize_label(raw_label)?;
+    Some((inner, label, suffix, close + 1 + extra))
+}
+
+/// Tries to parse a reference-style link (`[text][label]`, `[text][]`, or
+/// shortcut `[text]`) at `rest`.
+pub(super) fn try_reference_link(
+    rest: &str,
+    scope: &Scope,
+    placeholders: bool,
+) -> Option<(Fragment, usize)> {
+    let (inner, label, suffix, used) = reference_parts(rest)?;
+    let children = parse_span(inner, false, scope, placeholders);
+    Some((
+        Fragment::new(
+            Node::LinkReference {
+                label,
+                suffix,
+                image: false,
+            },
+            children,
+        ),
+        used,
+    ))
+}
+
+/// Tries to parse a reference-style image (`![alt][label]`, `![alt][]`, or
+/// shortcut `![alt]`) at `rest` (which starts with `![`).
+pub(super) fn try_reference_image(
+    rest: &str,
+    scope: &Scope,
+    placeholders: bool,
+) -> Option<(Fragment, usize)> {
+    if !rest.starts_with("![") {
+        return None;
+    }
+    let (inner, label, suffix, used) = reference_parts(&rest[1..])?;
+    let children = parse_span(inner, false, scope, placeholders);
+    Some((
+        Fragment::new(
+            Node::LinkReference {
+                label,
+                suffix,
+                image: true,
+            },
+            children,
+        ),
+        1 + used,
+    ))
 }
 
 /// Finds the `]` matching the `[` that precedes `input`, skipping escaped

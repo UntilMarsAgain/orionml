@@ -115,6 +115,7 @@ fn render_inline_element_children(renderer: &Renderer<'_, '_>, id: NodeId) -> Op
             | Node::Subscript
             | Node::Superscript
             | Node::Link { .. }
+            | Node::LinkReference { .. }
             | Node::Image { .. }
             | Node::Svg { .. }
             | Node::Runtime { .. }

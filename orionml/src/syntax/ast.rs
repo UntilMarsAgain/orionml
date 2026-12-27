@@ -22,9 +22,9 @@
 //!   message (if any) and the source text.
 //! - Markdown block nodes produced by the document/block parser: `Heading`,
 //!   `CodeBlock`, `BlockQuote`, `List`, `ListItem`, `HorizontalRule`,
-//!   `FootnoteDefinition`, and the table family (`Table`, `TableHead`,
-//!   `TableBody`, `TableRow`, `TableCell`). Containers carry their block
-//!   children as tree children.
+//!   `FootnoteDefinition`, `LinkDefinition`, and the table family (`Table`,
+//!   `TableHead`, `TableBody`, `TableRow`, `TableCell`). Containers carry
+//!   their block children as tree children.
 //! - Built-in content and resource nodes produced by `::code`, `::mermaid`,
 //!   `::math`, `::demo`, `::css`, `::js` and `::html`.
 //!
@@ -37,7 +37,7 @@
 //!   `HardBreak`, `SoftBreak`;
 //! - containers whose children carry their content: `Emphasis`, `Strong`,
 //!   `Strikethrough`, `Highlight`, `Underline`, `Subscript`, `Superscript`,
-//!   `Link`, `WikiLink`.
+//!   `Link`, `LinkReference`, `WikiLink`.
 //!
 //! `Fragment` is a detached subtree (a payload plus child fragments) used by
 //! the inline parser and expanders before the expansion engine materializes
@@ -79,7 +79,9 @@ mod fragment;
 mod kinds;
 
 pub use fragment::Fragment;
-pub use kinds::{BlockKind, DiagnosticKind, ExpansionShape, TableAlignment, VariantControl};
+pub use kinds::{
+    BlockKind, DiagnosticKind, ExpansionShape, TableAlignment, TaskStatus, VariantControl,
+};
 
 /// One `<markdown>` slot lifted from a raw HTML block.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -261,9 +263,9 @@ pub enum Node {
 
     /// One item of a Markdown list; its children are block-level nodes.
     ListItem {
-        /// GFM task-list state: `Some(true)` for `[x]`, `Some(false)` for
-        /// `[ ]`, and `None` for an ordinary list item.
-        task: Option<bool>,
+        /// Task-list state: `Some(...)` for task items and `None` for an
+        /// ordinary list item.
+        task: Option<TaskStatus>,
     },
 
     /// A footnote definition (`[^label]: ...`); its children are block-level
@@ -272,6 +274,17 @@ pub enum Node {
     FootnoteDefinition {
         /// Normalized label used to match references.
         label: String,
+    },
+
+    /// A link reference definition (`[label]: destination "title"`). The
+    /// definition is removed from output and collected per document.
+    LinkDefinition {
+        /// Normalized label used to match references.
+        label: String,
+        /// The link destination.
+        target: String,
+        /// The optional link title.
+        title: Option<String>,
     },
 
     /// A thematic break / horizontal rule.
@@ -397,6 +410,21 @@ pub enum Node {
         target: String,
         /// The optional title.
         title: Option<String>,
+    },
+
+    /// A reference-style link or image such as `[text][label]`, `[text][]`,
+    /// `[label]`, or the corresponding `![...]` image forms. Its children
+    /// carry the link/alt text; the renderer resolves `label` against the
+    /// document's link definitions and falls back to the original bracket
+    /// syntax when no definition exists.
+    LinkReference {
+        /// Normalized reference label.
+        label: String,
+        /// Original trailing reference suffix (`""`, `"[]"`, or `"[label]"`)
+        /// used for unresolved fallback rendering.
+        suffix: String,
+        /// Whether this is an image reference.
+        image: bool,
     },
 
     /// An image (`![替代文字](目标 "标题")`).

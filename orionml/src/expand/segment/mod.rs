@@ -31,8 +31,10 @@ use util::{
     strip_columns,
 };
 
+mod admonition;
 mod alert;
 mod footnote;
+mod link_def;
 mod list;
 mod markdown;
 mod table;
@@ -154,6 +156,18 @@ impl Parser<'_, '_> {
             }
 
             if let Some((fragment, next)) = footnote::parse_footnote_definition(self, i) {
+                out.push(fragment);
+                i = next;
+                continue;
+            }
+
+            if let Some((fragment, next)) = link_def::parse_link_definition(self, i) {
+                out.push(fragment);
+                i = next;
+                continue;
+            }
+
+            if let Some((fragment, next)) = admonition::parse_admonition(self, i) {
                 out.push(fragment);
                 i = next;
                 continue;

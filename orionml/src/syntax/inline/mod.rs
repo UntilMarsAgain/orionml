@@ -26,6 +26,8 @@ use crate::syntax::scope::Scope;
 
 use scanner::Scanner;
 
+pub(crate) use links::parse_definition_tail;
+
 mod emphasis;
 mod links;
 mod scanner;

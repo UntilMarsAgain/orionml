@@ -2,7 +2,7 @@
 
 use super::util::{join_lines, leading_indent_columns, starts_block_like, strip_columns};
 use super::{Parser, lines_end_with_open_paragraph, parse_blocks};
-use crate::syntax::ast::{Fragment, Node};
+use crate::syntax::ast::{Fragment, Node, TaskStatus};
 
 pub(super) struct ListMarker {
     pub(super) ordered: bool,
@@ -80,27 +80,28 @@ pub(super) fn parse_list_marker(text: &str) -> Option<ListMarker> {
     })
 }
 
-/// Parses a GFM task marker (`[ ]`, `[x]`, or `[X]`) at the start of list
-/// item content. Returns the checked state and the content after the marker
+/// Parses a task marker (`[ ]`, `[x]`, `[X]`, or GitLab `[~]`) at the start
+/// of list item content. Returns the state and the content after the marker
 /// and following horizontal whitespace.
-fn parse_task_marker(text: &str) -> Option<(bool, &str)> {
+fn parse_task_marker(text: &str) -> Option<(TaskStatus, &str)> {
     let bytes = text.as_bytes();
     if bytes.len() < 3 || bytes[0] != b'[' || bytes[2] != b']' {
         return None;
     }
-    let checked = match bytes[1] {
-        b' ' => false,
-        b'x' | b'X' => true,
+    let status = match bytes[1] {
+        b' ' => TaskStatus::Todo,
+        b'x' | b'X' => TaskStatus::Done,
+        b'~' => TaskStatus::Inapplicable,
         _ => return None,
     };
     let after = &text[3..];
     if after.is_empty() {
-        return Some((checked, after));
+        return Some((status, after));
     }
     if !after.starts_with([' ', '\t']) {
         return None;
     }
-    Some((checked, after.trim_start_matches([' ', '\t'])))
+    Some((status, after.trim_start_matches([' ', '\t'])))
 }
 
 pub(super) fn parse_list(parser: &Parser<'_, '_>, start: usize) -> (Fragment, usize) {
@@ -124,7 +125,7 @@ pub(super) fn parse_list(parser: &Parser<'_, '_>, start: usize) -> (Fragment, us
         let content_indent = marker.content_indent;
         let first_line = &parser.lines[j].text[marker.content_start..];
         let (task, first_line) = match parse_task_marker(first_line) {
-            Some((checked, rest)) => (Some(checked), rest),
+            Some((status, rest)) => (Some(status), rest),
             None => (None, first_line),
         };
         let mut item_lines: Vec<(String, bool)> =

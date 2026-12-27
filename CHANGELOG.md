@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added footnote support (`[^label]` references and `[^label]:` definitions) with multi-block definitions, label normalization, first-reference numbering, repeated-reference backrefs, and namespaced IDs in nested markdown slots.
 - Added Lucide icon support to callouts: `icon=` selects a Lucide icon name (`icon=auto` uses the type default, `icon=none` hides it); `--full` mounts Lucide from jsDelivr alongside KaTeX, Mermaid and highlight.js.
 - Added Markdown blockquote alert syntax `> [!NOTE]` (case-insensitive types, optional custom titles and Obsidian `+`/`-` fold markers), lowered through the public `callout` template so template overrides apply. Unknown or malformed alerts remain ordinary blockquotes.
+- Added reference-style links and images (`[text][label]`, `[text][]`, `[label]`, and `![...]` forms) with link reference definitions parsed as document definitions and resolved with literal fallback when undefined.
+- Added Material/Python-Markdown admonition syntax (`!!! type`, `??? type` / `???+ type` collapsible forms, optional quoted titles, and `inline` / `inline end` docking modifiers), lowered to the public `callout` template; unknown types remain ordinary text.
+- Added GitLab inapplicable task list items (`- [~]`) with a distinct disabled checkbox marker and `task-list-item--inapplicable` class.
 - Added `[elseif condition-...]` branches to `::if`, with `[then]` first and optional trailing `[else]`.
 - Added CLI CDN configuration: `--cdn-base URL` changes the npm-style CDN base, and repeatable `--cdn-version LIB=VERSION` overrides versions for `katex`, `mermaid`, `highlight` and `lucide`; `VERSION=latest` emits an explicit `@latest` URL. highlight.js now uses the npm `@highlightjs/cdn-assets` package so all four share one base URL.
 

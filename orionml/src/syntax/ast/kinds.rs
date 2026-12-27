@@ -22,6 +22,17 @@ pub enum VariantControl {
     Theme,
 }
 
+/// The state of a Markdown task-list item.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TaskStatus {
+    /// `[ ]`
+    Todo,
+    /// `[x]` or `[X]`
+    Done,
+    /// `[~]` (GitLab inapplicable task)
+    Inapplicable,
+}
+
 /// Column alignment of a Markdown pipe-table cell.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TableAlignment {

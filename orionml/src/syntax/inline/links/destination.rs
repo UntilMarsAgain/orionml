@@ -2,6 +2,40 @@
 
 use super::char_at;
 
+/// Parses the destination and optional title of a link reference definition
+/// (the text after `[label]:`). The whole tail must be consumed.
+pub(crate) fn parse_definition_tail(input: &str) -> Option<(String, Option<String>)> {
+    let mut i = 0usize;
+    skip_whitespace(input, &mut i);
+    let target = match char_at(input, i) {
+        Some('<') => {
+            let (value, next) = parse_angle_target(input, i)?;
+            i = next;
+            value
+        }
+        Some(ch) if !ch.is_whitespace() => {
+            let (value, next) = parse_bare_target(input, i)?;
+            i = next;
+            value
+        }
+        _ => return None,
+    };
+    let had_space = skip_whitespace(input, &mut i);
+    if i == input.len() {
+        return Some((target, None));
+    }
+    if !had_space {
+        return None;
+    }
+    let (title, next) = parse_title(input, i)?;
+    i = next;
+    skip_whitespace(input, &mut i);
+    if i != input.len() {
+        return None;
+    }
+    Some((target, Some(title)))
+}
+
 /// Parses `target`, optional `title`, and the closing `)` of a link
 /// (starting right after the opening `(`). Returns `(target, title,
 /// consumed_bytes)` where `consumed_bytes` includes the closing `)`.

@@ -57,6 +57,17 @@ fn link(target: &str, title: Option<&str>, children: Vec<Fragment>) -> Fragment 
     )
 }
 
+fn link_ref(label: &str, suffix: &str, image: bool, children: Vec<Fragment>) -> Fragment {
+    Fragment::new(
+        Node::LinkReference {
+            label: label.to_string(),
+            suffix: suffix.to_string(),
+            image,
+        },
+        children,
+    )
+}
+
 fn image(target: &str, title: Option<&str>, alt: &str) -> Fragment {
     Fragment::leaf(Node::Image {
         target: target.to_string(),

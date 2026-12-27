@@ -2,18 +2,28 @@
 
 use indextree::NodeId;
 
-use crate::syntax::ast::Node;
+use crate::syntax::ast::{Node, TaskStatus};
 
 use super::Renderer;
 use super::elements::valid_attribute_name;
-use super::format::{escape_attribute, is_safe_url, normalize_url, slugify};
+use super::format::{
+    escape_attribute, escape_text, is_safe_url, normalize_url, render_image, render_link, slugify,
+};
 use super::link::ResolvedLink;
 
-fn render_task_checkbox(checked: bool) -> String {
-    if checked {
-        "<input type=\"checkbox\" class=\"task-list-item-checkbox\" disabled checked>".to_string()
-    } else {
-        "<input type=\"checkbox\" class=\"task-list-item-checkbox\" disabled>".to_string()
+fn render_task_checkbox(status: TaskStatus) -> String {
+    match status {
+        TaskStatus::Todo => {
+            "<input type=\"checkbox\" class=\"task-list-item-checkbox\" disabled>".to_string()
+        }
+        TaskStatus::Done => {
+            "<input type=\"checkbox\" class=\"task-list-item-checkbox\" disabled checked>"
+                .to_string()
+        }
+        TaskStatus::Inapplicable => {
+            "<input type=\"checkbox\" class=\"task-list-item-checkbox\" disabled data-orionml-task=\"inapplicable\">"
+                .to_string()
+        }
     }
 }
 
@@ -116,11 +126,18 @@ impl Renderer<'_, '_> {
         format!("<{tag}{start_attr}{class_attr}>\n{inner}</{tag}>\n")
     }
 
-    pub(super) fn render_list_item(&self, id: NodeId, tight: bool, task: Option<bool>) -> String {
-        let class_attr = if task.is_some() {
-            " class=\"task-list-item\""
-        } else {
-            ""
+    pub(super) fn render_list_item(
+        &self,
+        id: NodeId,
+        tight: bool,
+        task: Option<TaskStatus>,
+    ) -> String {
+        let class_attr = match task {
+            Some(TaskStatus::Inapplicable) => {
+                " class=\"task-list-item task-list-item--inapplicable\""
+            }
+            Some(_) => " class=\"task-list-item\"",
+            None => "",
         };
         let checkbox = task.map(render_task_checkbox).unwrap_or_default();
         let mut checkbox_placed = checkbox.is_empty();
@@ -173,6 +190,30 @@ impl Renderer<'_, '_> {
             format!("<li{class_attr}>\n{inner}</li>\n")
         } else {
             format!("<li{class_attr}>{inner}</li>\n")
+        }
+    }
+
+    pub(super) fn render_link_reference(
+        &self,
+        id: NodeId,
+        label: &str,
+        suffix: &str,
+        image: bool,
+    ) -> String {
+        if let Some(definition) = self.link_definitions.get(label) {
+            if image {
+                let alt = self.plain_text(id);
+                return render_image(&definition.target, definition.title.as_deref(), &alt);
+            }
+            let inner = self.render_children(id, true);
+            return render_link(&inner, &definition.target, definition.title.as_deref());
+        }
+        let inner = self.render_children(id, true);
+        let suffix = escape_text(suffix);
+        if image {
+            format!("![{inner}]{suffix}")
+        } else {
+            format!("[{inner}]{suffix}")
         }
     }
 

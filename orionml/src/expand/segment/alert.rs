@@ -37,6 +37,12 @@ const KNOWN_TYPES: &[&str] = &[
     "seealso",
 ];
 
+/// Whether `value` names a known callout type or alias.
+pub(super) fn is_known_type(value: &str) -> bool {
+    let ty = value.to_ascii_lowercase();
+    KNOWN_TYPES.contains(&ty.as_str())
+}
+
 pub(super) struct AlertHeader {
     pub(super) ty: String,
     pub(super) title: Option<String>,
@@ -88,7 +94,7 @@ pub(super) fn parse_alert_header(line: &str) -> Option<AlertHeader> {
         return None;
     }
     let ty = raw_type.to_ascii_lowercase();
-    if !KNOWN_TYPES.contains(&ty.as_str()) {
+    if !is_known_type(&ty) {
         return None;
     }
     let mut rest = &rest[close + 1..];

@@ -123,6 +123,7 @@ fn is_inline(fragment: &Fragment) -> bool {
             | Node::Subscript
             | Node::Superscript
             | Node::Link { .. }
+            | Node::LinkReference { .. }
             | Node::Image { .. }
             | Node::Svg { .. }
             | Node::Runtime { .. }

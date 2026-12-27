@@ -69,7 +69,7 @@ OrionML adds a variety of practical features on top of Markdown, while staying m
 
 ## 🧩 Core Features
 
-- **Markdown dialect compatibility**: native support for the common syntax shared by mainstream Markdown dialects. Zero migration cost for existing documents.
+- **Markdown dialect compatibility**: native support for the common syntax shared by mainstream Markdown dialects, including tables, strikethrough, task lists, footnotes, reference-style links, blockquote alerts (`> [!NOTE]`), and `!!!` / `???` admonitions. Zero migration cost for existing documents.
 - **Template invocation**: `::name[args]{body}` in both inline and block forms; 17 standard templates and 10 meta-templates ready out of the box; custom template pages can override built-ins.
 - **Scopes and placeholders**: `{{name}}` is required, `{{?name}}` is optional. Built-in environment metadata such as `orionml.*`, `build.*`, `platform.*`, and `runtime.*` is included.
 - **Content blocks**: callouts, tabs, theme panels, navboxes, code folding, charts and formulas, media and SVG — all declarative blocks, no hand-written HTML.
@@ -83,7 +83,7 @@ OrionML adds a variety of practical features on top of Markdown, while staying m
 
 | Category | Contents |
 | --- | --- |
-| Callout | `::callout type=...` (built on `base-callout`) with `note` `abstract` `info` `todo` `tip` `success` `question` `warning` `caution` `important` `failure` `danger` `error` `bug` `example` `quote` `seealso`, static and collapsible, Lucide icons, and `> [!NOTE]` blockquote alerts |
+| Callout | `::callout type=...` (built on `base-callout`) with `note` `abstract` `info` `todo` `tip` `success` `question` `warning` `caution` `important` `failure` `danger` `error` `bug` `example` `quote` `seealso`, static and collapsible, Lucide icons, `> [!NOTE]` blockquote alerts, and `!!!` / `???` admonitions |
 | Typography & layout (10) | `aside` `banner` `hatnote` `quote` `title` `small` `signature` `indent` `fold` `flatlist` |
 | Collection navigation (5) | `columns` `fields` `tabs` `theme` `navbox` |
 | Meta-templates (10) | `::element` `::style` `::text` `::inline` `::if` `::each` `::rows` `::problem` `::guard` `::variants` |
