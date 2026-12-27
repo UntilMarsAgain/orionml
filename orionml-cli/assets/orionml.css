@@ -134,19 +134,6 @@ body {
   color: var(--orionml-dim);
 }
 
-input.task-list-item-checkbox[data-orionml-task="inapplicable"] {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 0.95em;
-  height: 0.95em;
-  border: 1.5px solid currentColor;
-  border-radius: 3px;
-  background: linear-gradient(currentColor, currentColor) center / 58% 2px no-repeat;
-  color: var(--orionml-dim);
-  opacity: 0.8;
-  vertical-align: -0.1em;
-}
-
 .orionml-footnote-ref a,
 .orionml-footnote-backref {
   text-decoration: none;

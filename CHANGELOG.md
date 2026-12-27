@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Moved footnote back-reference links to the beginning of each footnote (inline before the first paragraph, or at the start of block-only footnotes) so multi-block footnotes no longer end with a separate backref line; switched to wiki-style `[1]` reference markers and `↑` / `↑1`, `↑2` numbered back-reference arrows.
-- Added default CSS for GitLab inapplicable task checkboxes and flow-root containment for floating callouts so docked admonitions participate in layout height.
+- Styled GitLab inapplicable task checkboxes as native browser indeterminate inputs via the default browser script, and added flow-root containment for floating callouts so docked admonitions participate in layout height.
 
 ### Changed
 

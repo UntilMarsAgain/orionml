@@ -782,6 +782,17 @@
     });
   }
 
+  function bindTaskItems(root) {
+    if (!root || !root.querySelectorAll) {
+      return;
+    }
+    root
+      .querySelectorAll('input.task-list-item-checkbox[data-orionml-task="inapplicable"]')
+      .forEach(function (el) {
+        el.indeterminate = true;
+      });
+  }
+
   function bindRuntimeTimes(root) {
     if (!root || !root.querySelectorAll) {
       return;
@@ -863,6 +874,7 @@
       scanGroups(document);
       bindRuntimeFields(document);
       bindRuntimeTimes(document);
+      bindTaskItems(document);
       refreshTheme();
     },
     onChange: function (listener) {
@@ -895,6 +907,7 @@
     bindCodeSummaryLinks(scope);
     bindRuntimeFields(scope);
     bindRuntimeTimes(scope);
+    bindTaskItems(scope);
     bindThemeToggles();
     if (!document.documentElement.hasAttribute(PAGE_MARK)) {
       document.documentElement.setAttribute(PAGE_MARK, "");
