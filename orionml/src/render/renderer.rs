@@ -29,6 +29,7 @@ pub(super) struct Renderer<'tree, 'links> {
     pub(super) recursion: Rc<RenderRecursion>,
     pub(super) max_render_depth: usize,
     pub(super) footnotes: RefCell<FootnoteState>,
+    pub(super) footnote_placeholders: RefCell<Vec<String>>,
     pub(super) link_definitions: LinkDefinitions,
     pub(super) footnote_namespace: String,
 }
@@ -51,6 +52,7 @@ impl<'tree, 'links> Renderer<'tree, 'links> {
             recursion,
             max_render_depth,
             footnotes: RefCell::new(FootnoteState::new(tree)),
+            footnote_placeholders: RefCell::new(Vec::new()),
             link_definitions: LinkDefinitions::new(tree),
             footnote_namespace,
         }
@@ -112,6 +114,7 @@ impl<'tree, 'links> Renderer<'tree, 'links> {
                 )
             }
             Node::FootnoteDefinition { .. } | Node::LinkDefinition { .. } => String::new(),
+            Node::FootnotePlaceholder => self.render_footnote_placeholder(),
             Node::Runtime { field } => render_runtime(*field),
             Node::HardBreak => "<br>\n".to_string(),
             Node::SoftBreak => "\n".to_string(),

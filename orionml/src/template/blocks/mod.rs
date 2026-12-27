@@ -1,6 +1,7 @@
 //! Built-in content, media and resource blocks.
 
 mod disclose;
+mod footnotes;
 mod include;
 mod media;
 mod media_common;
@@ -11,6 +12,7 @@ mod svg;
 use crate::expand::registry::ExpanderRegistry;
 
 pub(super) fn register(registry: &mut ExpanderRegistry) {
+    registry.register_fragments("footnotes", footnotes::expand_footnotes);
     registry.register_fragments("code", raw::expand_code);
     registry.register_fragments("mermaid", raw::expand_mermaid);
     registry.register_fragments("math", raw::expand_math);

@@ -225,7 +225,7 @@ impl Renderer<'_, '_> {
                 footnote_namespace,
             );
             let mut html = renderer.render_children(tree.root, false);
-            html.push_str(&renderer.render_footnotes_section());
+            renderer.apply_footnotes(&mut html);
             html
         };
         self.recursion.leave();

@@ -16,8 +16,8 @@ fn footnotes_render_by_first_reference_order_with_backrefs() {
             "<section class=\"orionml-footnotes\" role=\"doc-endnotes\">\n",
             "<hr>\n",
             "<ol>\n",
-            "<li id=\"fn-1\"><p><a class=\"orionml-footnote-backref\" href=\"#fnref-1\" role=\"doc-backlink\" aria-label=\"Back to reference 1\">↑</a> ",
-            "<a class=\"orionml-footnote-backref\" href=\"#fnref-1-2\" role=\"doc-backlink\" aria-label=\"Back to reference 2\">↑</a> 乙</p>\n</li>\n",
+            "<li id=\"fn-1\"><p><a class=\"orionml-footnote-backref\" href=\"#fnref-1\" role=\"doc-backlink\" aria-label=\"Back to reference 1\">↑1</a> ",
+            "<a class=\"orionml-footnote-backref\" href=\"#fnref-1-2\" role=\"doc-backlink\" aria-label=\"Back to reference 2\">↑2</a> 乙</p>\n</li>\n",
             "<li id=\"fn-2\"><p><a class=\"orionml-footnote-backref\" href=\"#fnref-2\" role=\"doc-backlink\" aria-label=\"Back to reference\">↑</a> 甲</p>\n</li>\n",
             "</ol>\n",
             "</section>\n",
@@ -161,6 +161,69 @@ fn footnote_references_work_inside_templates_and_footnote_bodies() {
     assert!(html.contains("脚注内引用"), "{html}");
     assert!(html.contains("第二个"), "{html}");
     assert_eq!(html.matches("<li id=\"fn-").count(), 2, "{html}");
+}
+
+#[test]
+fn footnotes_block_controls_section_position() {
+    let html = render(concat!(
+        "正文[^1]。\n\n",
+        "::footnotes:\n\n",
+        "后续内容[^2]。\n\n",
+        "[^1]: 第一条\n",
+        "[^2]: 第二条\n",
+    ));
+    let section_pos = html.find("<section class=\"orionml-footnotes\"").unwrap();
+    let later_pos = html.find("<p>后续内容").unwrap();
+    assert!(section_pos < later_pos, "{html}");
+    assert!(html.contains("第一条"), "{html}");
+    assert!(html.contains("第二条"), "{html}");
+    assert_eq!(
+        html.matches("<section class=\"orionml-footnotes\"").count(),
+        1,
+        "{html}"
+    );
+    assert!(!html.contains("footnotes-placeholder"), "{html}");
+}
+
+#[test]
+fn multiple_footnotes_blocks_only_place_the_section_once() {
+    let html = render(concat!(
+        "::footnotes:\n\n",
+        "引用[^1]。\n\n",
+        "::footnotes:\n\n",
+        "[^1]: 内容\n",
+    ));
+    assert_eq!(
+        html.matches("<section class=\"orionml-footnotes\"").count(),
+        1,
+        "{html}"
+    );
+    assert!(
+        html.find("<section class=\"orionml-footnotes\"").unwrap() < html.find("<p>引用").unwrap(),
+        "{html}"
+    );
+    assert!(!html.contains("footnotes-placeholder"), "{html}");
+}
+
+#[test]
+fn footnotes_block_without_references_renders_nothing() {
+    let html = render("before\n\n::footnotes:\n\nafter\n");
+    assert!(!html.contains("orionml-footnotes"), "{html}");
+    assert!(!html.contains("footnotes-placeholder"), "{html}");
+    assert_eq!(html, "<p>before</p>\n<p>after</p>\n");
+}
+
+#[test]
+fn footnotes_block_validates_arguments_and_body() {
+    for source in ["::footnotes x=1:\n", "::footnotes:\n  body\n"] {
+        let html = render(source);
+        assert!(
+            html.contains("orionml-template--problem"),
+            "{source}: {html}"
+        );
+    }
+    let inline = render("x ::footnotes[]{} y");
+    assert!(inline.contains("orionml-inline-error"), "{inline}");
 }
 
 #[test]

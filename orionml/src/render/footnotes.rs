@@ -95,6 +95,40 @@ impl Renderer<'_, '_> {
         ))
     }
 
+    /// Emits an internal marker for a `::footnotes` placeholder. The marker
+    /// is replaced with the rendered footnotes section after the body pass so
+    /// references appearing later in the document are still included.
+    pub(super) fn render_footnote_placeholder(&self) -> String {
+        let mut placeholders = self.footnote_placeholders.borrow_mut();
+        let index = placeholders.len() + 1;
+        let marker = format!(
+            "<!--orionml-footnotes-placeholder:{}{}-->",
+            self.footnote_namespace, index
+        );
+        placeholders.push(marker.clone());
+        marker
+    }
+
+    /// Replaces the first footnote placeholder with the footnotes section and
+    /// removes any additional placeholders; without a placeholder the section
+    /// is appended to the end of the body.
+    pub(super) fn apply_footnotes(&self, html: &mut String) {
+        let section = self.render_footnotes_section();
+        let placeholders = self.footnote_placeholders.borrow();
+        let mut placed = false;
+        for marker in placeholders.iter() {
+            if !placed && html.contains(marker) {
+                *html = html.replacen(marker, &section, 1);
+                placed = true;
+            } else {
+                *html = html.replacen(marker, "", 1);
+            }
+        }
+        if !placed {
+            html.push_str(&section);
+        }
+    }
+
     /// Renders the trailing footnotes section. Definitions are rendered only
     /// when referenced; new references discovered inside definition bodies
     /// append entries to the section as it is built.
@@ -186,8 +220,13 @@ fn render_backrefs(ref_ids: &[String]) -> String {
             } else {
                 "Back to reference".to_string()
             };
+            let marker = if multiple {
+                format!("↑{}", index + 1)
+            } else {
+                "↑".to_string()
+            };
             format!(
-                "<a class=\"orionml-footnote-backref\" href=\"#{id}\" role=\"doc-backlink\" aria-label=\"{label}\">↑</a>"
+                "<a class=\"orionml-footnote-backref\" href=\"#{id}\" role=\"doc-backlink\" aria-label=\"{label}\">{marker}</a>"
             )
         })
         .collect::<Vec<_>>()

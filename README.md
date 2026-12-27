@@ -79,7 +79,7 @@ OrionML adds a variety of practical features on top of Markdown, while staying m
 ## 📦 Built-in Components Overview
 
 <details>
-<summary>Expand: 17 standard templates · 10 meta-templates · 15 content/resource blocks</summary>
+<summary>Expand: 17 standard templates · 10 meta-templates · 16 content/resource blocks</summary>
 
 | Category | Contents |
 | --- | --- |
@@ -87,7 +87,7 @@ OrionML adds a variety of practical features on top of Markdown, while staying m
 | Typography & layout (10) | `aside` `banner` `hatnote` `quote` `title` `small` `signature` `indent` `fold` `flatlist` |
 | Collection navigation (5) | `columns` `fields` `tabs` `theme` `navbox` |
 | Meta-templates (10) | `::element` `::style` `::text` `::inline` `::if` `::each` `::rows` `::problem` `::guard` `::variants` |
-| Content & resource blocks (15) | `::code` `::mermaid` `::math` `::demo` `::image` `::video` `::audio` `::svg` `::css` `::js` `::html` `::disclose` `::includeonly` `::noinclude` `::ignore-heading` |
+| Content & resource blocks (16) | `::code` `::mermaid` `::math` `::demo` `::image` `::video` `::audio` `::svg` `::css` `::js` `::html` `::disclose` `::footnotes` `::includeonly` `::noinclude` `::ignore-heading` |
 
 </details>
 

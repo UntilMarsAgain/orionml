@@ -222,7 +222,7 @@ pub fn render_with(tree: &Tree, context: &RenderContext<'_>) -> Rendered {
     );
     let mut html = renderer.render_children(tree.root, false);
     let outline = outline_of(&html);
-    html.push_str(&renderer.render_footnotes_section());
+    renderer.apply_footnotes(&mut html);
     let stopped = recursion.exceeded();
     if stopped > 0 {
         state.borrow_mut().problems.misused += stopped;

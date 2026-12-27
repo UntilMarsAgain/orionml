@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added GFM task list support (`- [ ]`, `- [x]`, nested/ordered items) with disabled checkboxes and `contains-task-list` / `task-list-item` classes.
 - Added footnote support (`[^label]` references and `[^label]:` definitions) with multi-block definitions, label normalization, first-reference numbering, repeated-reference backrefs, and namespaced IDs in nested markdown slots.
+- Added the `::footnotes` built-in block to place the footnote section at a chosen position; without it the section is appended at the end of the document.
 - Added Lucide icon support to callouts: `icon=` selects a Lucide icon name (`icon=auto` uses the type default, `icon=none` hides it); `--full` mounts Lucide from jsDelivr alongside KaTeX, Mermaid and highlight.js.
 - Added Markdown blockquote alert syntax `> [!NOTE]` (case-insensitive types, optional custom titles and Obsidian `+`/`-` fold markers), lowered through the public `callout` template so template overrides apply. Unknown or malformed alerts remain ordinary blockquotes.
 - Added reference-style links and images (`[text][label]`, `[text][]`, `[label]`, and `![...]` forms) with link reference definitions parsed as document definitions and resolved with literal fallback when undefined.
@@ -21,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Moved footnote back-reference links to the beginning of each footnote (inline before the first paragraph, or at the start of block-only footnotes) so multi-block footnotes no longer end with a separate backref line; switched to wiki-style `[1]` reference markers and `↑` back-reference arrows.
+- Moved footnote back-reference links to the beginning of each footnote (inline before the first paragraph, or at the start of block-only footnotes) so multi-block footnotes no longer end with a separate backref line; switched to wiki-style `[1]` reference markers and `↑` / `↑1`, `↑2` numbered back-reference arrows.
 - Added default CSS for GitLab inapplicable task checkboxes and flow-root containment for floating callouts so docked admonitions participate in layout height.
 
 ### Changed

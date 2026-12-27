@@ -287,6 +287,11 @@ pub enum Node {
         title: Option<String>,
     },
 
+    /// A placeholder requesting the document footnotes section at this
+    /// position (the built-in `::footnotes` block). If no placeholder exists,
+    /// the renderer appends the section at the end of the document.
+    FootnotePlaceholder,
+
     /// A thematic break / horizontal rule.
     HorizontalRule,
 

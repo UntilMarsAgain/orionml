@@ -79,7 +79,7 @@ OrionML 在 Markdown 的基础上添加了多种实用功能，相比于 WikiTex
 ## 📦 内置组件一览
 
 <details>
-<summary>展开：17 个标准模板 · 10 个元模板 · 15 个内容/资源块</summary>
+<summary>展开：17 个标准模板 · 10 个元模板 · 16 个内容/资源块</summary>
 
 | 类别 | 内容 |
 | --- | --- |
@@ -87,7 +87,7 @@ OrionML 在 Markdown 的基础上添加了多种实用功能，相比于 WikiTex
 | 排版布局（10） | `aside` `banner` `hatnote` `quote` `title` `small` `signature` `indent` `fold` `flatlist` |
 | 集合导航（5） | `columns` `fields` `tabs` `theme` `navbox` |
 | 元模板（10） | `::element` `::style` `::text` `::inline` `::if` `::each` `::rows` `::problem` `::guard` `::variants` |
-| 内容与资源块（15） | `::code` `::mermaid` `::math` `::demo` `::image` `::video` `::audio` `::svg` `::css` `::js` `::html` `::disclose` `::includeonly` `::noinclude` `::ignore-heading` |
+| 内容与资源块（16） | `::code` `::mermaid` `::math` `::demo` `::image` `::video` `::audio` `::svg` `::css` `::js` `::html` `::disclose` `::footnotes` `::includeonly` `::noinclude` `::ignore-heading` |
 
 </details>
 
