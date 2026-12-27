@@ -33,6 +33,7 @@
 //! [`Parser`]); HTML rendering is a separate stage (see
 //! [`render::render_html`]).
 
+pub mod assets;
 pub mod env;
 pub mod expand;
 pub mod parser;

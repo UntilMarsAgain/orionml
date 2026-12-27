@@ -7,11 +7,24 @@
   "main": "./pkg/orionml_wasm.js",
   "module": "./pkg/orionml_wasm.js",
   "types": "./pkg/orionml_wasm.d.ts",
+  "style": "./pkg/orionml.css",
+  "exports": {
+    ".": {
+      "types": "./pkg/orionml_wasm.d.ts",
+      "default": "./pkg/orionml_wasm.js"
+    },
+    "./orionml.css": "./pkg/orionml.css",
+    "./orionml.js": "./pkg/orionml.js",
+    "./package.json": "./package.json"
+  },
   "files": [
     "pkg"
   ],
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
-    "build": "cargo build --release --target wasm32-unknown-unknown --locked && wasm-bindgen --target web --out-dir pkg ../target/wasm32-unknown-unknown/release/orionml_wasm.wasm",
+    "build": "node scripts/build.mjs",
     "prepack": "npm run build"
   }
 }

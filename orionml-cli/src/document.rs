@@ -2,8 +2,7 @@
 
 use crate::cli::ExternalScript;
 use crate::external::ExternalConfig;
-const DEFAULT_CSS: &str = include_str!("../assets/orionml.css");
-const DEFAULT_JS: &str = include_str!("../assets/orionml.js");
+use orionml::assets::{DEFAULT_CSS, DEFAULT_JS};
 
 pub(crate) fn escape_title(text: &str) -> String {
     text.replace('&', "&amp;")

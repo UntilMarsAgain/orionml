@@ -134,8 +134,12 @@ fn main() {
 Use in the browser (WebAssembly, built from `orionml-wasm`):
 
 ```js
-import init, { OrionParser } from "orionml-wasm";
+import init, { OrionParser, defaultCss, defaultJs } from "orionml-wasm";
 await init();
+
+// Default stylesheet and browser script are also available as
+// `orionml-wasm/orionml.css` and `orionml-wasm/orionml.js`.
+console.log(defaultCss().length, defaultJs().length);
 
 const parser = new OrionParser();
 parser.setLinks({ Home: "/wiki/Home" }); // or setLinkResolver(fn)

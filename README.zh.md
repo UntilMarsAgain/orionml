@@ -134,8 +134,12 @@ fn main() {
 浏览器中使用（WebAssembly，由 `orionml-wasm` 构建）：
 
 ```js
-import init, { OrionParser } from "orionml-wasm";
+import init, { OrionParser, defaultCss, defaultJs } from "orionml-wasm";
 await init();
+
+// 默认样式与浏览器脚本也可通过 `orionml-wasm/orionml.css`
+// 和 `orionml-wasm/orionml.js` 引用。
+console.log(defaultCss().length, defaultJs().length);
 
 const parser = new OrionParser();
 parser.setLinks({ Home: "/wiki/Home" }); // 或 setLinkResolver(fn)

@@ -36,3 +36,15 @@ pub fn render_html(source: &str) -> String {
 pub fn version() -> String {
     orionml::VERSION.to_string()
 }
+
+/// Returns the default OrionML stylesheet.
+#[wasm_bindgen(js_name = defaultCss)]
+pub fn default_css() -> String {
+    orionml::assets::DEFAULT_CSS.to_string()
+}
+
+/// Returns the default OrionML browser script.
+#[wasm_bindgen(js_name = defaultJs)]
+pub fn default_js() -> String {
+    orionml::assets::DEFAULT_JS.to_string()
+}

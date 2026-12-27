@@ -18,5 +18,6 @@ console.log(parser.renderHtml("[[Home]] ::badge tone=info[]{hi}"));
 - Templates: `setTemplates(map)`, `layerTemplates(map)`, `setTemplateResolver(fn)`, `addTemplateUrl(name, url)`, `addTemplateFromUrl(url)` (values are full source strings or `{ source }` / `{ unreadable }`).
 - Blocks: `registerBlock(name, fn)` / `registerBlocks(map)`; callbacks receive `{ name, args, body, inline }` and return OrionML source.
 - Render: `render(source)`, `renderHtml(source)`, `renderWithAssets(source, prefix)`.
+- Default assets: `defaultCss()` / `defaultJs()` return the embedded stylesheet and browser script; the same files are included as `orionml-wasm/orionml.css` and `orionml-wasm/orionml.js`.
 
 Callbacks are synchronous. Build the npm package from this directory with `npm run build` (requires the `wasm32-unknown-unknown` target and `wasm-bindgen-cli`).
