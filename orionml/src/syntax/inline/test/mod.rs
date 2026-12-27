@@ -81,6 +81,12 @@ fn math(tex: &str, display: bool) -> Fragment {
     })
 }
 
+fn footnote_ref(label: &str) -> Fragment {
+    Fragment::leaf(Node::FootnoteRef {
+        label: label.to_string(),
+    })
+}
+
 fn hard_break() -> Fragment {
     Fragment::leaf(Node::HardBreak)
 }

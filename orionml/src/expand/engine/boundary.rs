@@ -96,6 +96,7 @@ fn node_is_inline(node: &Node) -> bool {
             | Node::Runtime { .. }
             | Node::WikiLink { .. }
             | Node::Math { .. }
+            | Node::FootnoteRef { .. }
             | Node::HardBreak
             | Node::SoftBreak
             | Node::Error { .. }

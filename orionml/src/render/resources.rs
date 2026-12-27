@@ -209,16 +209,24 @@ impl Renderer<'_, '_> {
             Some(env) => parser.parse_with_env(source, Arc::clone(env)),
             None => parser.parse(source),
         };
+        let footnote_namespace = {
+            let mut shared = state.borrow_mut();
+            shared.footnote_namespace_seq += 1;
+            format!("e{}-", shared.footnote_namespace_seq)
+        };
         let html = {
-            let renderer = Renderer {
-                tree: &tree,
-                links: self.links,
-                parser: self.parser,
+            let renderer = Renderer::new(
+                &tree,
+                self.links,
+                self.parser,
                 state,
-                recursion: Rc::clone(&self.recursion),
-                max_render_depth: self.max_render_depth,
-            };
-            renderer.render_children(tree.root, false)
+                Rc::clone(&self.recursion),
+                self.max_render_depth,
+                footnote_namespace,
+            );
+            let mut html = renderer.render_children(tree.root, false);
+            html.push_str(&renderer.render_footnotes_section());
+            html
         };
         self.recursion.leave();
         html

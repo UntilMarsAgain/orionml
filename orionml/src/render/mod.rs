@@ -32,6 +32,7 @@ use crate::syntax::tree::Tree;
 
 mod asset;
 mod elements;
+mod footnotes;
 mod format;
 mod link;
 mod outline;
@@ -207,20 +208,22 @@ pub fn render(tree: &Tree) -> Rendered {
 pub fn render_with(tree: &Tree, context: &RenderContext<'_>) -> Rendered {
     let state = Rc::new(RefCell::new(RenderState::new(context.asset_mode.clone())));
     let recursion = Rc::new(RenderRecursion::default());
-    let renderer = Renderer {
+    let renderer = Renderer::new(
         tree,
-        links: context.links,
-        parser: context.parser.as_ref(),
-        state: Rc::clone(&state),
-        recursion: Rc::clone(&recursion),
-        max_render_depth: context.max_render_depth,
-    };
-    let html = renderer.render_children(tree.root, false);
+        context.links,
+        context.parser.as_ref(),
+        Rc::clone(&state),
+        Rc::clone(&recursion),
+        context.max_render_depth,
+        String::new(),
+    );
+    let mut html = renderer.render_children(tree.root, false);
+    let outline = outline_of(&html);
+    html.push_str(&renderer.render_footnotes_section());
     let stopped = recursion.exceeded();
     if stopped > 0 {
         state.borrow_mut().problems.misused += stopped;
     }
-    let outline = outline_of(&html);
     let state = state.borrow();
     Rendered {
         html,

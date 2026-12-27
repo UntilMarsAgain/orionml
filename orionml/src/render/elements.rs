@@ -120,6 +120,7 @@ fn render_inline_element_children(renderer: &Renderer<'_, '_>, id: NodeId) -> Op
             | Node::Runtime { .. }
             | Node::WikiLink { .. }
             | Node::Math { .. }
+            | Node::FootnoteRef { .. }
             | Node::HardBreak
             | Node::SoftBreak
             | Node::Error { .. }

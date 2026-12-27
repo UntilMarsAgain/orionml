@@ -128,6 +128,7 @@ fn is_inline(fragment: &Fragment) -> bool {
             | Node::Runtime { .. }
             | Node::WikiLink { .. }
             | Node::Math { .. }
+            | Node::FootnoteRef { .. }
             | Node::HardBreak
             | Node::SoftBreak
             | Node::Error { .. }

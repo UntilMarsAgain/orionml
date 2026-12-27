@@ -8,8 +8,10 @@ fn render(source: &str) -> String {
 
 mod blocks;
 mod code;
+mod footnotes;
 mod html;
 mod inline;
 mod media;
 mod resources;
 mod svg;
+mod tasks;

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added GFM task list support (`- [ ]`, `- [x]`, nested/ordered items) with disabled checkboxes and `contains-task-list` / `task-list-item` classes.
+- Added footnote support (`[^label]` references and `[^label]:` definitions) with multi-block definitions, label normalization, first-reference numbering, repeated-reference backrefs, and namespaced IDs in nested markdown slots.
+
 ## [0.1.1](https://github.com/UntilMarsAgain/orionml/compare/v0.1.0...v0.1.1) - 2026-12-26
 
 ### Other

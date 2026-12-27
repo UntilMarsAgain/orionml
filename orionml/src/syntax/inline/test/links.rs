@@ -216,6 +216,32 @@ fn an_image_may_sit_inside_link_text() {
     );
 }
 
+// ---- footnotes -----------------------------------------------------------
+
+#[test]
+fn footnote_references_parse_inline() {
+    assert_inline("a[^1]b", vec![text("a"), footnote_ref("1"), text("b")]);
+    assert_inline("[^Note]", vec![footnote_ref("Note")]);
+    assert_inline("x[^a b]y", vec![text("x"), footnote_ref("a b"), text("y")]);
+}
+
+#[test]
+fn footnote_references_respect_escapes_and_link_context() {
+    assert_inline("\\[^1]", vec![text("[^1]")]);
+    assert_inline("`[^1]`", vec![code("[^1]")]);
+    assert_inline("$[^1]$", vec![math("[^1]", false)]);
+    assert_inline("[^]", vec![text("[^]")]);
+    assert_inline("[^1", vec![text("[^1")]);
+    assert_inline(
+        "[outer [^1]](https://example.com)",
+        vec![link("https://example.com", None, vec![text("outer [^1]")])],
+    );
+    assert_inline(
+        "[^1](https://example.com)",
+        vec![link("https://example.com", None, vec![text("^1")])],
+    );
+}
+
 // ---- emphasis ------------------------------------------------------------
 
 #[test]

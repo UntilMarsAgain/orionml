@@ -26,6 +26,13 @@ impl Scanner<'_> {
             self.pos += used;
             return;
         }
+        if self.allow_links
+            && let Some((label, used)) = crate::syntax::footnote::parse_reference(rest)
+        {
+            self.push_node(crate::syntax::ast::Node::FootnoteRef { label });
+            self.pos += used;
+            return;
+        }
         self.push_char('[');
         self.pos += 1;
     }

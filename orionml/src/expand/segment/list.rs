@@ -80,6 +80,29 @@ pub(super) fn parse_list_marker(text: &str) -> Option<ListMarker> {
     })
 }
 
+/// Parses a GFM task marker (`[ ]`, `[x]`, or `[X]`) at the start of list
+/// item content. Returns the checked state and the content after the marker
+/// and following horizontal whitespace.
+fn parse_task_marker(text: &str) -> Option<(bool, &str)> {
+    let bytes = text.as_bytes();
+    if bytes.len() < 3 || bytes[0] != b'[' || bytes[2] != b']' {
+        return None;
+    }
+    let checked = match bytes[1] {
+        b' ' => false,
+        b'x' | b'X' => true,
+        _ => return None,
+    };
+    let after = &text[3..];
+    if after.is_empty() {
+        return Some((checked, after));
+    }
+    if !after.starts_with([' ', '\t']) {
+        return None;
+    }
+    Some((checked, after.trim_start_matches([' ', '\t'])))
+}
+
 pub(super) fn parse_list(parser: &Parser<'_, '_>, start: usize) -> (Fragment, usize) {
     let first = parse_list_marker(parser.lines[start].text).expect("list marker was checked");
     let ordered = first.ordered;
@@ -99,10 +122,13 @@ pub(super) fn parse_list(parser: &Parser<'_, '_>, start: usize) -> (Fragment, us
         }
 
         let content_indent = marker.content_indent;
-        let mut item_lines: Vec<(String, bool)> = vec![(
-            parser.lines[j].text[marker.content_start..].to_string(),
-            parser.lines[j].has_newline(),
-        )];
+        let first_line = &parser.lines[j].text[marker.content_start..];
+        let (task, first_line) = match parse_task_marker(first_line) {
+            Some((checked, rest)) => (Some(checked), rest),
+            None => (None, first_line),
+        };
+        let mut item_lines: Vec<(String, bool)> =
+            vec![(first_line.to_string(), parser.lines[j].has_newline())];
         let mut k = j + 1;
         let mut pending_blanks = 0usize;
         let mut item_saw_blank = false;
@@ -162,7 +188,7 @@ pub(super) fn parse_list(parser: &Parser<'_, '_>, start: usize) -> (Fragment, us
         }
         let source = join_lines(&item_lines);
         let children = parse_blocks(&source, parser.placeholders, parser.scope);
-        items.push(Fragment::new(Node::ListItem, children));
+        items.push(Fragment::new(Node::ListItem { task }, children));
         if item_saw_blank {
             tight = false;
         }

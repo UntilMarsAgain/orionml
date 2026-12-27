@@ -9,6 +9,7 @@ use crate::parser::Parser;
 use crate::syntax::ast::{DiagnosticKind, Node, TableAlignment};
 use crate::syntax::tree::Tree;
 
+use super::footnotes::FootnoteState;
 use super::format::{
     CodeTemplateMeta, escape_text, render_code_block, render_code_template, render_diagnostic,
     render_error, render_image, render_link, render_math, render_math_block, render_mermaid,
@@ -26,9 +27,32 @@ pub(super) struct Renderer<'tree, 'links> {
     pub(super) state: Rc<RefCell<RenderState>>,
     pub(super) recursion: Rc<RenderRecursion>,
     pub(super) max_render_depth: usize,
+    pub(super) footnotes: RefCell<FootnoteState>,
+    pub(super) footnote_namespace: String,
 }
 
-impl Renderer<'_, '_> {
+impl<'tree, 'links> Renderer<'tree, 'links> {
+    pub(super) fn new(
+        tree: &'tree Tree,
+        links: Option<&'links dyn LinkResolver>,
+        parser: Option<&'links Parser>,
+        state: Rc<RefCell<RenderState>>,
+        recursion: Rc<RenderRecursion>,
+        max_render_depth: usize,
+        footnote_namespace: String,
+    ) -> Self {
+        Self {
+            tree,
+            links,
+            parser,
+            state,
+            recursion,
+            max_render_depth,
+            footnotes: RefCell::new(FootnoteState::new(tree)),
+            footnote_namespace,
+        }
+    }
+
     pub(super) fn render_children(&self, parent: NodeId, inline: bool) -> String {
         let mut out = String::new();
         for child in parent.children(&self.tree.arena) {
@@ -69,6 +93,10 @@ impl Renderer<'_, '_> {
                 self.record_feature(|features| features.math = true);
                 render_math(tex, *display)
             }
+            Node::FootnoteRef { label } => self
+                .render_footnote_ref(label)
+                .unwrap_or_else(|| format!("[^{}]", escape_text(label))),
+            Node::FootnoteDefinition { .. } => String::new(),
             Node::Runtime { field } => render_runtime(*field),
             Node::HardBreak => "<br>\n".to_string(),
             Node::SoftBreak => "\n".to_string(),
@@ -220,7 +248,7 @@ impl Renderer<'_, '_> {
                 start,
                 tight,
             } => self.render_list(id, *ordered, *start, *tight),
-            Node::ListItem => self.render_list_item(id, false),
+            Node::ListItem { task } => self.render_list_item(id, false, *task),
             Node::HorizontalRule => "<hr>\n".to_string(),
             Node::Table { .. } => {
                 let inner = self.render_children(id, false);

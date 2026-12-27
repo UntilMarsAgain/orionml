@@ -21,9 +21,10 @@
 //!   be expanded (or an explicit `::problem` call); it carries the error
 //!   message (if any) and the source text.
 //! - Markdown block nodes produced by the document/block parser: `Heading`,
-//!   `CodeBlock`, `BlockQuote`, `List`, `ListItem`, `HorizontalRule`, and
-//!   the table family (`Table`, `TableHead`, `TableBody`, `TableRow`,
-//!   `TableCell`). Containers carry their block children as tree children.
+//!   `CodeBlock`, `BlockQuote`, `List`, `ListItem`, `HorizontalRule`,
+//!   `FootnoteDefinition`, and the table family (`Table`, `TableHead`,
+//!   `TableBody`, `TableRow`, `TableCell`). Containers carry their block
+//!   children as tree children.
 //! - Built-in content and resource nodes produced by `::code`, `::mermaid`,
 //!   `::math`, `::demo`, `::css`, `::js` and `::html`.
 //!
@@ -32,7 +33,8 @@
 //!
 //! - `Paragraph`: a natural block expanded into a paragraph; its children
 //!   are the inline nodes below;
-//! - leaves: `Text`, `Code`, `Image`, `Math`, `HardBreak`, `SoftBreak`;
+//! - leaves: `Text`, `Code`, `Image`, `Math`, `FootnoteRef`, `HardBreak`,
+//!   `SoftBreak`;
 //! - containers whose children carry their content: `Emphasis`, `Strong`,
 //!   `Strikethrough`, `Highlight`, `Underline`, `Subscript`, `Superscript`,
 //!   `Link`, `WikiLink`.
@@ -256,7 +258,19 @@ pub enum Node {
     },
 
     /// One item of a Markdown list; its children are block-level nodes.
-    ListItem,
+    ListItem {
+        /// GFM task-list state: `Some(true)` for `[x]`, `Some(false)` for
+        /// `[ ]`, and `None` for an ordinary list item.
+        task: Option<bool>,
+    },
+
+    /// A footnote definition (`[^label]: ...`); its children are block-level
+    /// nodes. Definitions are collected per document and rendered in a
+    /// trailing footnotes section rather than in place.
+    FootnoteDefinition {
+        /// Normalized label used to match references.
+        label: String,
+    },
 
     /// A thematic break / horizontal rule.
     HorizontalRule,
@@ -409,6 +423,13 @@ pub enum Node {
         tex: String,
         /// Whether this is a display (`$$…$$`) formula.
         display: bool,
+    },
+
+    /// A footnote reference (`[^label]`). The raw label is kept for fallback
+    /// rendering when no matching definition exists.
+    FootnoteRef {
+        /// The label as written in the source.
+        label: String,
     },
 
     /// A browser runtime placeholder such as `{{runtime.datetime.utc}}`.

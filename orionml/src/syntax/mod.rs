@@ -16,6 +16,7 @@
 
 pub mod ast;
 pub mod call;
+pub(crate) mod footnote;
 pub mod inline;
 pub mod scope;
 pub mod tree;

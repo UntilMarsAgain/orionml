@@ -1,6 +1,7 @@
 //! Shared helpers for the block parser: line splitting, indentation and
 //! paragraph-interruption tests.
 
+use super::footnote::is_footnote_definition;
 use super::list::parse_list_marker;
 use super::markdown::{is_hr, parse_fence_open, parse_heading, strip_quote_marker};
 use crate::syntax::call::parse_header_with_placeholders;
@@ -93,6 +94,7 @@ pub(super) fn interrupts_paragraph(text: &str, placeholders: bool) -> bool {
         || is_hr(text)
         || strip_quote_marker(text).is_some()
         || list_can_interrupt_paragraph(text)
+        || is_footnote_definition(text)
 }
 
 pub(super) fn starts_block_like(text: &str, placeholders: bool) -> bool {
@@ -102,6 +104,7 @@ pub(super) fn starts_block_like(text: &str, placeholders: bool) -> bool {
         || is_hr(text)
         || strip_quote_marker(text).is_some()
         || parse_list_marker(text).is_some()
+        || is_footnote_definition(text)
 }
 
 pub(super) fn list_can_interrupt_paragraph(text: &str) -> bool {

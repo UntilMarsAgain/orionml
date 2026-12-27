@@ -9,6 +9,14 @@ use super::elements::valid_attribute_name;
 use super::format::{escape_attribute, is_safe_url, normalize_url, slugify};
 use super::link::ResolvedLink;
 
+fn render_task_checkbox(checked: bool) -> String {
+    if checked {
+        "<input type=\"checkbox\" class=\"task-list-item-checkbox\" disabled checked>".to_string()
+    } else {
+        "<input type=\"checkbox\" class=\"task-list-item-checkbox\" disabled>".to_string()
+    }
+}
+
 impl Renderer<'_, '_> {
     pub(super) fn render_heading(&self, id: NodeId, level: u8) -> String {
         let text = self.plain_text(id);
@@ -49,6 +57,7 @@ impl Renderer<'_, '_> {
             Node::Svg { .. } => String::new(),
             Node::Runtime { field } => field.name().to_string(),
             Node::Math { tex, .. } => tex.clone(),
+            Node::FootnoteRef { .. } => String::new(),
             Node::HardBreak | Node::SoftBreak => " ".to_string(),
             Node::Error { content, .. } => content.clone(),
             Node::Diagnostic { why, content, .. } => {
@@ -84,29 +93,71 @@ impl Renderer<'_, '_> {
         } else {
             String::new()
         };
+        let contains_task = id.children(&self.tree.arena).any(|child| {
+            matches!(
+                self.tree.arena.get(child).map(|node| node.get()),
+                Some(Node::ListItem { task: Some(_) })
+            )
+        });
+        let class_attr = if contains_task {
+            " class=\"contains-task-list\""
+        } else {
+            ""
+        };
         let mut inner = String::new();
         for child in id.children(&self.tree.arena) {
-            if matches!(
-                self.tree.arena.get(child).map(|node| node.get()),
-                Some(Node::ListItem)
-            ) {
-                inner.push_str(&self.render_list_item(child, tight));
+            if let Some(Node::ListItem { task }) = self.tree.arena.get(child).map(|node| node.get())
+            {
+                inner.push_str(&self.render_list_item(child, tight, *task));
             } else {
                 inner.push_str(&self.render_node(child, false));
             }
         }
-        format!("<{tag}{start_attr}>\n{inner}</{tag}>\n")
+        format!("<{tag}{start_attr}{class_attr}>\n{inner}</{tag}>\n")
     }
 
-    pub(super) fn render_list_item(&self, id: NodeId, tight: bool) -> String {
+    pub(super) fn render_list_item(&self, id: NodeId, tight: bool, task: Option<bool>) -> String {
+        let class_attr = if task.is_some() {
+            " class=\"task-list-item\""
+        } else {
+            ""
+        };
+        let checkbox = task.map(render_task_checkbox).unwrap_or_default();
+        let mut checkbox_placed = checkbox.is_empty();
         let mut inner = String::new();
         for child in id.children(&self.tree.arena) {
-            if tight
-                && matches!(
-                    self.tree.arena.get(child).map(|node| node.get()),
-                    Some(Node::Paragraph)
-                )
-            {
+            let is_paragraph = matches!(
+                self.tree.arena.get(child).map(|node| node.get()),
+                Some(Node::Paragraph)
+            );
+            if !checkbox_placed && is_paragraph {
+                let content = self.render_children(child, true);
+                if tight {
+                    inner.push_str(&checkbox);
+                    if !content.is_empty() {
+                        inner.push(' ');
+                        inner.push_str(&content);
+                    }
+                } else {
+                    inner.push_str("<p>");
+                    inner.push_str(&checkbox);
+                    if !content.is_empty() {
+                        inner.push(' ');
+                        inner.push_str(&content);
+                    }
+                    inner.push_str("</p>\n");
+                }
+                checkbox_placed = true;
+                continue;
+            }
+            if !checkbox_placed {
+                inner.push_str(&checkbox);
+                if !inner.ends_with('\n') {
+                    inner.push('\n');
+                }
+                checkbox_placed = true;
+            }
+            if tight && is_paragraph {
                 inner.push_str(&self.render_children(child, true));
             } else {
                 if tight && !inner.is_empty() && !inner.ends_with('\n') {
@@ -115,10 +166,13 @@ impl Renderer<'_, '_> {
                 inner.push_str(&self.render_node(child, false));
             }
         }
+        if !checkbox_placed {
+            inner.push_str(&checkbox);
+        }
         if !tight && inner.contains('\n') {
-            format!("<li>\n{inner}</li>\n")
+            format!("<li{class_attr}>\n{inner}</li>\n")
         } else {
-            format!("<li>{inner}</li>\n")
+            format!("<li{class_attr}>{inner}</li>\n")
         }
     }
 

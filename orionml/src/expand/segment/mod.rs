@@ -29,6 +29,7 @@ use util::{
     strip_columns,
 };
 
+mod footnote;
 mod list;
 mod markdown;
 mod table;
@@ -57,7 +58,7 @@ fn fragment_ends_with_paragraph(fragment: &Fragment) -> bool {
             kind: BlockKind::Natural,
             ..
         } => true,
-        Node::BlockQuote | Node::List { .. } | Node::ListItem => fragment
+        Node::BlockQuote | Node::List { .. } | Node::ListItem { .. } => fragment
             .children
             .last()
             .is_some_and(fragment_ends_with_paragraph),
@@ -144,6 +145,12 @@ impl Parser<'_, '_> {
 
             if parse_list_marker(self.lines[i].text).is_some() {
                 let (fragment, next) = list::parse_list(self, i);
+                out.push(fragment);
+                i = next;
+                continue;
+            }
+
+            if let Some((fragment, next)) = footnote::parse_footnote_definition(self, i) {
                 out.push(fragment);
                 i = next;
                 continue;
