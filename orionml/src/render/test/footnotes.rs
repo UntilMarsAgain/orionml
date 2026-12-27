@@ -16,9 +16,9 @@ fn footnotes_render_by_first_reference_order_with_backrefs() {
             "<section class=\"orionml-footnotes\" role=\"doc-endnotes\">\n",
             "<hr>\n",
             "<ol>\n",
-            "<li id=\"fn-1\"><p>乙 <a class=\"orionml-footnote-backref\" href=\"#fnref-1\" role=\"doc-backlink\">↩</a> ",
-            "<a class=\"orionml-footnote-backref\" href=\"#fnref-1-2\" role=\"doc-backlink\">↩</a></p>\n</li>\n",
-            "<li id=\"fn-2\"><p>甲 <a class=\"orionml-footnote-backref\" href=\"#fnref-2\" role=\"doc-backlink\">↩</a></p>\n</li>\n",
+            "<li id=\"fn-1\"><p><a class=\"orionml-footnote-backref\" href=\"#fnref-1\" role=\"doc-backlink\">↩</a> ",
+            "<a class=\"orionml-footnote-backref\" href=\"#fnref-1-2\" role=\"doc-backlink\">↩</a> 乙</p>\n</li>\n",
+            "<li id=\"fn-2\"><p><a class=\"orionml-footnote-backref\" href=\"#fnref-2\" role=\"doc-backlink\">↩</a> 甲</p>\n</li>\n",
             "</ol>\n",
             "</section>\n",
         )
@@ -34,7 +34,12 @@ fn footnote_definitions_support_nested_blocks_and_multiple_paragraphs() {
         "    - 项目一\n    - 项目二\n\n",
         "    ```rust\n    fn main() {}\n    ```\n",
     ));
-    assert!(html.contains("<p>第一段\n续行。</p>"), "{html}");
+    assert!(
+        html.contains(
+            "<a class=\"orionml-footnote-backref\" href=\"#fnref-1\" role=\"doc-backlink\">↩</a> 第一段\n续行。</p>"
+        ),
+        "{html}"
+    );
     assert!(html.contains("<p>第二段。</p>"), "{html}");
     assert!(
         html.contains("<ul>\n<li>项目一</li>\n<li>项目二</li>\n</ul>"),

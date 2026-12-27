@@ -83,8 +83,13 @@
   .orionml-callout--quote { background: var(--orionml-quote-bg, #f1f2f4); color: var(--orionml-quote-fg, #4b5563); }
   .orionml-callout--seealso { background: var(--orionml-seealso-bg, #eaf1fb); color: var(--orionml-seealso-fg, #24487f); }
 
+  .orionml-callout:not(.orionml-callout--inline):not(.orionml-callout--inline-end) {
+    display: flow-root;
+  }
+
   .orionml-callout--inline,
   .orionml-callout--inline-end {
+    display: flow-root;
     width: fit-content;
     max-width: 28rem;
   }

@@ -118,55 +118,47 @@ impl Renderer<'_, '_> {
             };
 
             let children: Vec<NodeId> = def_id.children(&self.tree.arena).collect();
+            let ref_ids = self
+                .footnotes
+                .borrow()
+                .entries
+                .get(entry_index)
+                .map(|entry| entry.ref_ids.clone())
+                .unwrap_or_default();
+            let backrefs = render_backrefs(&ref_ids);
+
             let mut content = String::new();
-            let mut backrefs_placed = false;
-            if let Some((last, rest)) = children.split_last() {
-                let last_is_paragraph = matches!(
-                    self.tree.arena.get(*last).map(|node| node.get()),
+            let mut rendered_first = false;
+            if let Some((first, rest)) = children.split_first() {
+                let first_is_paragraph = matches!(
+                    self.tree.arena.get(*first).map(|node| node.get()),
                     Some(Node::Paragraph)
                 );
-                if last_is_paragraph {
+                if first_is_paragraph {
+                    let paragraph = self.render_children(*first, true);
+                    content.push_str("<p>");
+                    if !backrefs.is_empty() {
+                        content.push_str(&backrefs);
+                        if !paragraph.is_empty() {
+                            content.push(' ');
+                        }
+                    }
+                    content.push_str(&paragraph);
+                    content.push_str("</p>\n");
                     for child in rest {
                         content.push_str(&self.render_node(*child, false));
                     }
-                    let paragraph = self.render_children(*last, true);
-                    let ref_ids = self
-                        .footnotes
-                        .borrow()
-                        .entries
-                        .get(entry_index)
-                        .map(|entry| entry.ref_ids.clone())
-                        .unwrap_or_default();
-                    let backrefs = render_backrefs(&ref_ids);
-                    if !paragraph.is_empty() || !backrefs.is_empty() {
-                        content.push_str("<p>");
-                        content.push_str(&paragraph);
-                        if !paragraph.is_empty() && !backrefs.is_empty() {
-                            content.push(' ');
-                        }
-                        content.push_str(&backrefs);
-                        content.push_str("</p>\n");
-                    }
-                    backrefs_placed = true;
-                } else {
-                    for child in &children {
-                        content.push_str(&self.render_node(*child, false));
-                    }
+                    rendered_first = true;
                 }
             }
-            if !backrefs_placed {
-                let ref_ids = self
-                    .footnotes
-                    .borrow()
-                    .entries
-                    .get(entry_index)
-                    .map(|entry| entry.ref_ids.clone())
-                    .unwrap_or_default();
-                let backrefs = render_backrefs(&ref_ids);
+            if !rendered_first {
                 if !backrefs.is_empty() {
                     content.push_str("<p class=\"orionml-footnote-backrefs\">");
                     content.push_str(&backrefs);
                     content.push_str("</p>\n");
+                }
+                for child in &children {
+                    content.push_str(&self.render_node(*child, false));
                 }
             }
             items.push_str(&format!(

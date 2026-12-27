@@ -109,6 +109,7 @@ html {
 }
 
 body {
+  display: flow-root;
   margin: 0 auto;
   max-width: 1080px;
   padding: 2rem 1.25rem 3rem;
@@ -118,6 +119,36 @@ body {
   font-size: 16px;
   line-height: 1.75;
   overflow-wrap: break-word;
+}
+
+.task-list-item {
+  list-style: none;
+}
+
+.task-list-item-checkbox {
+  margin-inline-end: 0.35em;
+  vertical-align: -0.1em;
+}
+
+.task-list-item--inapplicable {
+  color: var(--orionml-dim);
+}
+
+input.task-list-item-checkbox[data-orionml-task="inapplicable"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 0.95em;
+  height: 0.95em;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  background: linear-gradient(currentColor, currentColor) center / 58% 2px no-repeat;
+  color: var(--orionml-dim);
+  opacity: 0.8;
+  vertical-align: -0.1em;
+}
+
+.orionml-footnote-backref {
+  text-decoration: none;
 }
 
 p {

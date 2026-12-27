@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `[elseif condition-...]` branches to `::if`, with `[then]` first and optional trailing `[else]`.
 - Added CLI CDN configuration: `--cdn-base URL` changes the npm-style CDN base, and repeatable `--cdn-version LIB=VERSION` overrides versions for `katex`, `mermaid`, `highlight` and `lucide`; `VERSION=latest` emits an explicit `@latest` URL. highlight.js now uses the npm `@highlightjs/cdn-assets` package so all four share one base URL.
 
+### Fixed
+
+- Moved footnote back-reference links to the beginning of each footnote (inline before the first paragraph, or at the start of block-only footnotes) so multi-block footnotes no longer end with a separate backref line.
+- Added default CSS for GitLab inapplicable task checkboxes and flow-root containment for floating callouts so docked admonitions participate in layout height.
+
 ### Changed
 
 - **Breaking:** unified the callout API under `::callout type=...`. Removed the `::note`, `::tip`, `::warning`, `::danger` and `::error` standard templates; use `::callout type=note` etc. `tone=`, `mark=` and `default=` were replaced by `type=`, `icon=` and type-derived default titles. Added `abstract`, `info`, `todo`, `success`, `question`, `caution`, `important`, `failure`, `bug`, `example`, `quote`, `seealso` types and aliases (`summary`, `tldr`, `hint`, `check`, `done`, `help`, `faq`, `attention`, `fail`, `missing`, `cite`). Callouts support custom inline Markdown titles and continue to support `color=`, `class=` and `collapsible=`.
