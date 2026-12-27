@@ -8,7 +8,7 @@
 
 [中文](README.zh.md) | **English**
 
-Orion Markup Language is a markup language compatible with common Markdown syntax,
+Orion Markup Language is a markup language compatible with the common syntax of mainstream Markdown dialects,
 with built-in template invocation and wiki-style links, generating complete, secure HTML out of the box.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
@@ -24,7 +24,7 @@ with built-in template invocation and wiki-style links, generating complete, sec
 All in one file: familiar Markdown writing habits, built-in environment and runtime placeholders, wiki and external links, built-in component blocks.
 
 ````orionml
-# OrionML: Markdown-compatible, enhanced syntax
+# OrionML: mainstream Markdown dialect compatible, enhanced syntax
 
 **Bold**, `code`, ~~strikethrough~~, ==highlight==, H_2_O.
 
@@ -61,7 +61,7 @@ OrionML adds a variety of practical features on top of Markdown, while staying m
 | Works out of the box               |           ✅           |    ❌    |           ✅           |
 | Programmable                       |           ❌           |    ✅    |           ❌           |
 | Page categorization                |           ❌           |    ✅    |           ❌           |
-| Widely used                        |           ✅           |    ❌    | Compatible with common CommonMark syntax |
+| Widely used                        |           ✅           |    ❌    | Compatible with common syntax across mainstream Markdown dialects |
 
 - ✅: *Fully supported*
 - ❌: *Not supported*
@@ -69,7 +69,7 @@ OrionML adds a variety of practical features on top of Markdown, while staying m
 
 ## 🧩 Core Features
 
-- **Markdown compatible**: native support for common CommonMark and GFM syntax (tables, strikethrough, task lists, footnotes, code blocks, images), blockquote alerts (`> [!NOTE]`), plus extensions such as highlights and sub/superscripts; zero migration cost for existing documents.
+- **Markdown dialect compatibility**: native support for the common syntax shared by mainstream Markdown dialects such as CommonMark, GFM, GitLab Flavored Markdown and Obsidian (tables, strikethrough, task lists, footnotes, code blocks, images, blockquote alerts `> [!NOTE]`), plus extensions such as highlights and sub/superscripts; zero migration cost for existing documents.
 - **Template invocation**: `::name[args]{body}` in both inline and block forms; 17 standard templates and 10 meta-templates ready out of the box; custom template pages can override built-ins.
 - **Scopes and placeholders**: `{{name}}` is required, `{{?name}}` is optional. Built-in environment metadata such as `orionml.*`, `build.*`, `platform.*`, and `runtime.*` is included.
 - **Content blocks**: callouts, tabs, theme panels, navboxes, code folding, charts and formulas, media and SVG — all declarative blocks, no hand-written HTML.

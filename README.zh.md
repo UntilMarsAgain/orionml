@@ -8,8 +8,8 @@
 
 **中文** | [English](README.md)
 
-猎户座标记语言是一门兼容Markdown常用语法，内建模板调用、wiki风格链接的标记语言，
-可开箱即用地生成完整、安全的HTML。
+猎户座标记语言是一门兼容主流 Markdown 方言常用语法的标记语言，内建模板调用、wiki 风格链接，
+可开箱即用地生成完整、安全的 HTML。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 ![Rust](https://img.shields.io/badge/Rust-2024_edition-F74C00?logo=rust&logoColor=white)
@@ -24,7 +24,7 @@
 同一个文件里:Markdown 的书写习惯、内建环境与运行时占位符、wiki 与外部链接、内建组件块。
 
 ````orionml
-# OrionML：兼容 Markdown、增强语法
+# OrionML：兼容主流 Markdown 方言、增强语法
 
 **加粗**、`代码`、~~删除线~~、==高亮==、H_2_O。
 
@@ -61,7 +61,7 @@ OrionML 在 Markdown 的基础上添加了多种实用功能，相比于 WikiTex
 | 开箱即用                           |           ✅           |    ❌    |           ✅           |
 | 可编程                             |           ❌           |    ✅    |           ❌           |
 | 页面分类                           |           ❌           |    ✅    |           ❌           |
-| 广泛使用                           |           ✅           |    ❌    | 兼容CommonMark常用语法 |
+| 广泛使用                           |           ✅           |    ❌    | 兼容主流 Markdown 方言的常用语法 |
 
 - ✅：*完全支持*
 - ❌：*不支持*
@@ -69,7 +69,7 @@ OrionML 在 Markdown 的基础上添加了多种实用功能，相比于 WikiTex
 
 ## 🧩 核心特性
 
-- **Markdown 兼容**：CommonMark 与 GFM 常用语法（表格、删除线、任务列表、脚注、代码块、图片）原生支持，并支持 `> [!NOTE]` 块引用提示框语法，另有高亮、上下标等扩展；存量文档零迁移成本。
+- **Markdown 方言兼容**：原生支持主流 Markdown 方言（CommonMark、GFM、GitLab Flavored Markdown、Obsidian 等）的常用语法（表格、删除线、任务列表、脚注、代码块、图片、`> [!NOTE]` 块引用提示框），另有高亮、上下标等扩展；存量文档零迁移成本。
 - **模板调用**：`::name[args]{body}` 行内/块级双形态；17 个标准模板与 10 个元模板开箱即用；自定义模板页可覆盖内置。
 - **作用域与占位符**：`{{name}}` 必填、`{{?name}}` 可选。附带`orionml.*`、`build.*`、`platform.*`、`runtime.*` 等内建环境元数据。
 - **内容块**：提示框、选项卡、主题面板、导航框、代码折叠、图表公式、媒体与 SVG，全部声明式块，不手写 HTML。
