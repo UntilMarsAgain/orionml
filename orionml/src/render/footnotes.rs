@@ -90,7 +90,7 @@ impl Renderer<'_, '_> {
         };
         entry.ref_ids.push(ref_id.clone());
         Some(format!(
-            "<sup class=\"orionml-footnote-ref\"><a href=\"#{}\" id=\"{}\" role=\"doc-noteref\">{}</a></sup>",
+            "<sup class=\"orionml-footnote-ref\"><a href=\"#{}\" id=\"{}\" role=\"doc-noteref\">[{}]</a></sup>",
             entry.target_id, ref_id, entry.number
         ))
     }
@@ -176,11 +176,18 @@ impl Renderer<'_, '_> {
 }
 
 fn render_backrefs(ref_ids: &[String]) -> String {
+    let multiple = ref_ids.len() > 1;
     ref_ids
         .iter()
-        .map(|id| {
+        .enumerate()
+        .map(|(index, id)| {
+            let label = if multiple {
+                format!("Back to reference {}", index + 1)
+            } else {
+                "Back to reference".to_string()
+            };
             format!(
-                "<a class=\"orionml-footnote-backref\" href=\"#{id}\" role=\"doc-backlink\">↩</a>"
+                "<a class=\"orionml-footnote-backref\" href=\"#{id}\" role=\"doc-backlink\" aria-label=\"{label}\">↑</a>"
             )
         })
         .collect::<Vec<_>>()

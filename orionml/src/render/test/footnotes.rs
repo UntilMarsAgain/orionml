@@ -10,15 +10,15 @@ fn footnotes_render_by_first_reference_order_with_backrefs() {
     assert_eq!(
         html,
         concat!(
-            "<p>正文<sup class=\"orionml-footnote-ref\"><a href=\"#fn-1\" id=\"fnref-1\" role=\"doc-noteref\">1</a></sup>",
-            "和<sup class=\"orionml-footnote-ref\"><a href=\"#fn-2\" id=\"fnref-2\" role=\"doc-noteref\">2</a></sup>",
-            "，再次<sup class=\"orionml-footnote-ref\"><a href=\"#fn-1\" id=\"fnref-1-2\" role=\"doc-noteref\">1</a></sup>。</p>\n",
+            "<p>正文<sup class=\"orionml-footnote-ref\"><a href=\"#fn-1\" id=\"fnref-1\" role=\"doc-noteref\">[1]</a></sup>",
+            "和<sup class=\"orionml-footnote-ref\"><a href=\"#fn-2\" id=\"fnref-2\" role=\"doc-noteref\">[2]</a></sup>",
+            "，再次<sup class=\"orionml-footnote-ref\"><a href=\"#fn-1\" id=\"fnref-1-2\" role=\"doc-noteref\">[1]</a></sup>。</p>\n",
             "<section class=\"orionml-footnotes\" role=\"doc-endnotes\">\n",
             "<hr>\n",
             "<ol>\n",
-            "<li id=\"fn-1\"><p><a class=\"orionml-footnote-backref\" href=\"#fnref-1\" role=\"doc-backlink\">↩</a> ",
-            "<a class=\"orionml-footnote-backref\" href=\"#fnref-1-2\" role=\"doc-backlink\">↩</a> 乙</p>\n</li>\n",
-            "<li id=\"fn-2\"><p><a class=\"orionml-footnote-backref\" href=\"#fnref-2\" role=\"doc-backlink\">↩</a> 甲</p>\n</li>\n",
+            "<li id=\"fn-1\"><p><a class=\"orionml-footnote-backref\" href=\"#fnref-1\" role=\"doc-backlink\" aria-label=\"Back to reference 1\">↑</a> ",
+            "<a class=\"orionml-footnote-backref\" href=\"#fnref-1-2\" role=\"doc-backlink\" aria-label=\"Back to reference 2\">↑</a> 乙</p>\n</li>\n",
+            "<li id=\"fn-2\"><p><a class=\"orionml-footnote-backref\" href=\"#fnref-2\" role=\"doc-backlink\" aria-label=\"Back to reference\">↑</a> 甲</p>\n</li>\n",
             "</ol>\n",
             "</section>\n",
         )
@@ -36,7 +36,7 @@ fn footnote_definitions_support_nested_blocks_and_multiple_paragraphs() {
     ));
     assert!(
         html.contains(
-            "<a class=\"orionml-footnote-backref\" href=\"#fnref-1\" role=\"doc-backlink\">↩</a> 第一段\n续行。</p>"
+            "<a class=\"orionml-footnote-backref\" href=\"#fnref-1\" role=\"doc-backlink\" aria-label=\"Back to reference\">↑</a> 第一段\n续行。</p>"
         ),
         "{html}"
     );
@@ -64,8 +64,8 @@ fn footnote_labels_are_normalized_and_duplicates_use_the_first_definition() {
         "[^Note]: 重复定义\n\n",
         "[^A B]: 空白折叠\n",
     ));
-    assert!(html.contains(">1</a></sup>"), "{html}");
-    assert!(html.contains(">2</a></sup>"), "{html}");
+    assert!(html.contains(">[1]</a></sup>"), "{html}");
+    assert!(html.contains(">[2]</a></sup>"), "{html}");
     assert!(html.contains("第一个"), "{html}");
     assert!(!html.contains("重复定义"), "{html}");
     assert!(html.contains("空白折叠"), "{html}");

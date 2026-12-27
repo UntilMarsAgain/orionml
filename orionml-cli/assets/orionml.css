@@ -147,6 +147,7 @@ input.task-list-item-checkbox[data-orionml-task="inapplicable"] {
   vertical-align: -0.1em;
 }
 
+.orionml-footnote-ref a,
 .orionml-footnote-backref {
   text-decoration: none;
 }
