@@ -4,6 +4,7 @@ use std::collections::HashSet;
 
 use crate::expand::ExpandContext;
 use crate::syntax::ast::{Fragment, Node};
+use crate::syntax::inline::parse_inline_with_scope;
 
 use super::super::args::{self, call_parts};
 use super::super::style;
@@ -15,6 +16,7 @@ struct Params {
     default_title: String,
     prefix: String,
     prefix_class: Option<String>,
+    prefix_icon: String,
     collapsible: Option<String>,
     default_plain: bool,
     open: bool,
@@ -39,6 +41,7 @@ fn parse(ctx: &ExpandContext, header: &crate::syntax::call::CallHeader) -> Resul
         default_title: String::new(),
         prefix: String::new(),
         prefix_class: None,
+        prefix_icon: String::new(),
         collapsible: None,
         default_plain: false,
         open: false,
@@ -65,6 +68,20 @@ fn parse(ctx: &ExpandContext, header: &crate::syntax::call::CallHeader) -> Resul
             "prefix" => params.prefix = trimmed.to_string(),
             "prefix-class" => {
                 params.prefix_class = (!trimmed.is_empty()).then(|| trimmed.to_string())
+            }
+            "prefix-icon" => {
+                if !trimmed.is_empty() && !trimmed.eq_ignore_ascii_case("none") {
+                    let icon = trimmed.to_ascii_lowercase().replace('_', "-");
+                    if !icon
+                        .chars()
+                        .all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-')
+                    {
+                        return Err(format!(
+                            "`prefix-icon=` must be a Lucide icon name (for example `lightbulb`) or none, got `{trimmed}`"
+                        ));
+                    }
+                    params.prefix_icon = icon;
+                }
             }
             "collapsible" => {
                 params.collapsible = (!trimmed.is_empty()).then(|| trimmed.to_string())
@@ -96,7 +113,7 @@ fn parse(ctx: &ExpandContext, header: &crate::syntax::call::CallHeader) -> Resul
             }
             other => {
                 return Err(format!(
-                    "`::disclose` does not accept parameter `{other}`: allowed class / button-class / title / default-title / prefix / prefix-class / collapsible / default / open / color / name / empty-why"
+                    "`::disclose` does not accept parameter `{other}`: allowed class / button-class / title / default-title / prefix / prefix-class / prefix-icon / collapsible / default / open / color / name / empty-why"
                 ));
             }
         }
@@ -165,6 +182,11 @@ pub(super) fn expand_disclose(ctx: &ExpandContext) -> Vec<Fragment> {
             title_attrs.push(("style", title_style));
         }
         let mut title_children = Vec::new();
+        if !params.prefix_icon.is_empty() {
+            title_children.push(Fragment::leaf(Node::Icon {
+                name: params.prefix_icon.clone(),
+            }));
+        }
         if !params.prefix.is_empty() {
             let mut prefix_attrs: Vec<(&str, String)> = Vec::new();
             if let Some(class) = params.prefix_class.as_deref() {
@@ -180,9 +202,7 @@ pub(super) fn expand_disclose(ctx: &ExpandContext) -> Vec<Fragment> {
                 })],
             ));
         }
-        title_children.push(Fragment::leaf(Node::Text {
-            content: title.to_string(),
-        }));
+        title_children.extend(parse_inline_with_scope(title, &ctx.env.scope, false));
         let body_doc = Fragment::leaf(Node::UnsegmentedDocument {
             content: body.clone(),
         });

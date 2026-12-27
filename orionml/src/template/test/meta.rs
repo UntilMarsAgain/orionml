@@ -162,6 +162,63 @@ fn if_selects_branches_and_evaluates_conditions() {
 }
 
 #[test]
+fn if_supports_elseif_branches_in_order() {
+    let mut parser = Parser::new();
+    parser.define_variable("kind", "b").unwrap();
+    let source = concat!(
+        "::if condition-equals={{kind}} value=a:\n",
+        "  [then]\n",
+        "    A\n",
+        "  [elseif condition-equals={{kind}} value=b]\n",
+        "    B\n",
+        "  [elseif condition-equals={{kind}} value=c]\n",
+        "    C\n",
+        "  [else]\n",
+        "    D\n",
+    );
+    let html = render_html(&parser.parse(source));
+    assert!(html.contains("<p>B</p>"), "{html}");
+    assert!(!html.contains("<p>A</p>"), "{html}");
+
+    for (value, expected) in [("a", "A"), ("c", "C"), ("other", "D")] {
+        let mut parser = Parser::new();
+        parser.define_variable("kind", value).unwrap();
+        let html = render_html(&parser.parse(source));
+        assert!(html.contains(&format!("<p>{expected}</p>")), "{html}");
+    }
+
+    let mut parser = Parser::new();
+    parser.define_variable("present", "yes").unwrap();
+    let html = render_html(&parser.parse(concat!(
+        "::if condition-defined={{?missing}}:\n",
+        "  [then]\n",
+        "    no\n",
+        "  [elseif condition-exist={{present}}]\n",
+        "    fallback-ok\n",
+    )));
+    assert!(html.contains("fallback-ok"), "{html}");
+}
+
+#[test]
+fn if_validates_elseif_section_structure() {
+    for source in [
+        "::if condition-exist=x:\n  [elseif condition-exist=y]\n    y\n  [then]\n    x\n",
+        "::if condition-exist=x:\n  [then]\n    x\n  [else]\n    e\n  [elseif condition-exist=y]\n    y\n",
+        "::if condition-exist=x:\n  [then]\n    x\n  [elseif]\n    y\n",
+        "::if condition-exist=x:\n  [then]\n    x\n  [elseif bogus=1]\n    y\n",
+        "::if condition-exist=x:\n  [then]\n    x\n  [elseif condition-equals=y]\n    y\n",
+        "::if condition-exist=x:\n  [then]\n    x\n  [elseif condition-exist=y condition-exist=z]\n    y\n",
+        "::if condition-exist=x:\n  [then]\n    x\n  [else]\n    e1\n  [else]\n    e2\n",
+    ] {
+        let html = render(source);
+        assert!(
+            html.contains("orionml-template--problem"),
+            "{source}: {html}"
+        );
+    }
+}
+
+#[test]
 fn each_iterates_sections_and_exposes_item_metadata() {
     let source = "::each as=item:\n  [__template__]\n    ::text\n      {{item.index}}/{{item.count}} {{item.label}} {{item.first}} {{item.last}} {{item.body}}\n  [__data__]\n    [alpha]\n      one\n    [beta]\n      two\n";
     let html = render(source);

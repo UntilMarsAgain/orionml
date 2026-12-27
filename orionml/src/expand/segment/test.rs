@@ -26,7 +26,7 @@ fn seg(content: &str) -> Vec<(Kind, String)> {
                 assert_eq!(expected, ExpansionShape::Block);
                 let kind = match kind {
                     BlockKind::Natural => Kind::Natural,
-                    BlockKind::Call(_) => Kind::Call,
+                    BlockKind::Call(_) | BlockKind::Invocation { .. } => Kind::Call,
                 };
                 (kind, content)
             }

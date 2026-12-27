@@ -5,7 +5,7 @@
 //! unregistered template names produce an error node directly.
 
 use super::super::ExpandContext;
-use crate::syntax::ast::{BlockKind, DiagnosticKind, Fragment, Node};
+use crate::syntax::ast::{DiagnosticKind, Fragment, Node};
 
 /// Block expander: expands a call block one level.
 ///
@@ -15,11 +15,14 @@ use crate::syntax::ast::{BlockKind, DiagnosticKind, Fragment, Node};
 /// names produce an error node directly.
 pub(crate) fn expand_block(ctx: &ExpandContext) -> Vec<Fragment> {
     let Some(Node::UnexpandedBlock {
-        kind: BlockKind::Call(header),
+        kind,
         content,
         expected: _,
     }) = ctx.arena.get(ctx.id).map(|n| n.get())
     else {
+        return Vec::new();
+    };
+    let Some(header) = kind.call_header() else {
         return Vec::new();
     };
 

@@ -55,7 +55,7 @@ fn nested_scopes_shadow_and_resolve_references_in_their_own_scope() {
     assert_eq!(outer.resolve_name("body", false).unwrap(), "b");
     // Inner has its own reserved body.
     assert_eq!(inner.resolve_name("template", false).unwrap(), "C");
-    assert_eq!(inner.resolve_name("type", false).unwrap(), "block");
+    assert_eq!(inner.resolve_name("layout", false).unwrap(), "block");
 }
 
 #[test]

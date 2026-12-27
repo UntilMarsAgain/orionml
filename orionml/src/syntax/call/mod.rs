@@ -39,6 +39,12 @@ pub(crate) use inline::{InlineCallScan, scan_inline_call};
 use crate::syntax::scope::Value;
 use args::{parse_args, parse_name, starts_with_whitespace};
 
+/// Parses a raw argument list from a template section label or similar
+/// source fragment, recognizing placeholders when `placeholders` is true.
+pub(crate) fn parse_arg_list(input: &str, placeholders: bool) -> Option<Vec<CallArg>> {
+    parse_args(input, placeholders)
+}
+
 /// A parsed call header line (`::name ...:`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CallHeader {

@@ -12,10 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added GFM task list support (`- [ ]`, `- [x]`, nested/ordered items) with disabled checkboxes and `contains-task-list` / `task-list-item` classes.
 - Added footnote support (`[^label]` references and `[^label]:` definitions) with multi-block definitions, label normalization, first-reference numbering, repeated-reference backrefs, and namespaced IDs in nested markdown slots.
 - Added Lucide icon support to callouts: `icon=` selects a Lucide icon name (`icon=auto` uses the type default, `icon=none` hides it); `--full` mounts Lucide from jsDelivr alongside KaTeX, Mermaid and highlight.js.
+- Added Markdown blockquote alert syntax `> [!NOTE]` (case-insensitive types, optional custom titles and Obsidian `+`/`-` fold markers), lowered through the public `callout` template so template overrides apply. Unknown or malformed alerts remain ordinary blockquotes.
+- Added `[elseif condition-...]` branches to `::if`, with `[then]` first and optional trailing `[else]`.
+- Added CLI CDN configuration: `--cdn-base URL` changes the npm-style CDN base, and repeatable `--cdn-version LIB=VERSION` overrides versions for `katex`, `mermaid`, `highlight` and `lucide`; `VERSION=latest` emits an explicit `@latest` URL. highlight.js now uses the npm `@highlightjs/cdn-assets` package so all four share one base URL.
 
 ### Changed
 
-- **Breaking:** unified the callout API under `::callout type=...`. Removed the `::note`, `::tip`, `::warning`, `::danger` and `::error` standard templates; use `::callout type=note` etc. `tone=`, `mark=` and `default=` were replaced by `type=`, `icon=` and type-derived default titles. Added `abstract`, `info`, `todo`, `success`, `question`, `caution`, `important`, `failure`, `bug`, `example`, `quote`, `seealso` types and aliases (`summary`, `tldr`, `hint`, `check`, `done`, `help`, `faq`, `attention`, `fail`, `missing`, `cite`). Callouts now support title-only output, custom inline Markdown titles, `title=""` to hide the title, and continue to support `color=`, `class=` and `collapsible=`.
+- **Breaking:** unified the callout API under `::callout type=...`. Removed the `::note`, `::tip`, `::warning`, `::danger` and `::error` standard templates; use `::callout type=note` etc. `tone=`, `mark=` and `default=` were replaced by `type=`, `icon=` and type-derived default titles. Added `abstract`, `info`, `todo`, `success`, `question`, `caution`, `important`, `failure`, `bug`, `example`, `quote`, `seealso` types and aliases (`summary`, `tldr`, `hint`, `check`, `done`, `help`, `faq`, `attention`, `fail`, `missing`, `cite`). Callouts support custom inline Markdown titles and continue to support `color=`, `class=` and `collapsible=`.
+- **Breaking:** callout is again an OrionML standard template (`callout.orionml`) backed by an OrionML layout template (`base-callout.orionml`), keeping CSS/layout in OrionML and the public callout overrideable. The previous native callout block was removed.
+- **Breaking:** template expansion shape control moved from `type=` to `layout=` (for example `::small layout=inline:`), and the reserved template scope variable is now `{{layout}}`. `type` is free again for ordinary template parameters such as `::callout type=note`.
 
 ## [0.1.1](https://github.com/UntilMarsAgain/orionml/compare/v0.1.0...v0.1.1) - 2026-12-26
 

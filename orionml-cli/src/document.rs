@@ -1,19 +1,9 @@
 //! Complete HTML document assembly for `--full` output.
 
 use crate::cli::ExternalScript;
+use crate::external::ExternalConfig;
 const DEFAULT_CSS: &str = include_str!("../assets/orionml.css");
 const DEFAULT_JS: &str = include_str!("../assets/orionml.js");
-
-const KATEX_CSS: &str = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css";
-const KATEX_JS: &str = "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js";
-const MERMAID_JS: &str = "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js";
-const HLJS_JS: &str =
-    "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.7.0/build/highlight.min.js";
-const HLJS_LIGHT_CSS: &str =
-    "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.7.0/build/styles/github.min.css";
-const HLJS_DARK_CSS: &str =
-    "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.7.0/build/styles/github-dark.min.css";
-const LUCIDE_JS: &str = "https://cdn.jsdelivr.net/npm/lucide@1.96.0/dist/umd/lucide.min.js";
 
 pub(crate) fn escape_title(text: &str) -> String {
     text.replace('&', "&amp;")
@@ -24,10 +14,11 @@ pub(crate) fn escape_title(text: &str) -> String {
 
 pub(crate) fn full_document(
     rendered: &orionml::render::Rendered,
-    external: ExternalScript,
+    external: &ExternalConfig,
     env: &orionml::EnvSnapshot,
 ) -> String {
-    let mount_external = external == ExternalScript::Cdn;
+    let mount_external = external.mode == ExternalScript::Cdn;
+    let cdn = &external.cdn;
     let mut out = String::new();
     out.push_str("<!DOCTYPE html>\n<html>\n<head>\n");
     out.push_str("<meta charset=\"utf-8\">\n");
@@ -52,14 +43,19 @@ pub(crate) fn full_document(
     }
     out.push_str("</style>\n");
     if mount_external && rendered.features.math {
-        out.push_str(&format!("<link rel=\"stylesheet\" href=\"{KATEX_CSS}\">\n"));
+        out.push_str(&format!(
+            "<link rel=\"stylesheet\" href=\"{}\">\n",
+            cdn.katex_css()
+        ));
     }
     if mount_external && rendered.features.highlight {
         out.push_str(&format!(
-            "<link rel=\"stylesheet\" href=\"{HLJS_LIGHT_CSS}\" media=\"(prefers-color-scheme: light)\">\n"
+            "<link rel=\"stylesheet\" href=\"{}\" media=\"(prefers-color-scheme: light)\">\n",
+            cdn.highlight_light_css()
         ));
         out.push_str(&format!(
-            "<link rel=\"stylesheet\" href=\"{HLJS_DARK_CSS}\" media=\"(prefers-color-scheme: dark)\">\n"
+            "<link rel=\"stylesheet\" href=\"{}\" media=\"(prefers-color-scheme: dark)\">\n",
+            cdn.highlight_dark_css()
         ));
     }
     for css in &rendered.styles {
@@ -74,25 +70,29 @@ pub(crate) fn full_document(
     }
     if mount_external && rendered.features.mermaid {
         out.push_str(&format!(
-            "<script src=\"{MERMAID_JS}\" data-orionml-version=\"{}\" data-orionml-mode=\"cdn\" data-orionml-runtime-kind=\"mermaid\"></script>\n",
+            "<script src=\"{}\" data-orionml-version=\"{}\" data-orionml-mode=\"cdn\" data-orionml-runtime-kind=\"mermaid\"></script>\n",
+            cdn.mermaid_js(),
             orionml::VERSION
         ));
     }
     if mount_external && rendered.features.icons {
         out.push_str(&format!(
-            "<script src=\"{LUCIDE_JS}\" data-orionml-version=\"{}\" data-orionml-mode=\"cdn\" data-orionml-runtime-kind=\"lucide\"></script>\n",
+            "<script src=\"{}\" data-orionml-version=\"{}\" data-orionml-mode=\"cdn\" data-orionml-runtime-kind=\"lucide\"></script>\n",
+            cdn.lucide_js(),
             orionml::VERSION
         ));
     }
     if mount_external && rendered.features.math {
         out.push_str(&format!(
-            "<script src=\"{KATEX_JS}\" data-orionml-version=\"{}\" data-orionml-mode=\"cdn\" data-orionml-runtime-kind=\"katex\"></script>\n",
+            "<script src=\"{}\" data-orionml-version=\"{}\" data-orionml-mode=\"cdn\" data-orionml-runtime-kind=\"katex\"></script>\n",
+            cdn.katex_js(),
             orionml::VERSION
         ));
     }
     if mount_external && rendered.features.highlight {
         out.push_str(&format!(
-            "<script src=\"{HLJS_JS}\" data-orionml-version=\"{}\" data-orionml-mode=\"cdn\" data-orionml-runtime-kind=\"highlight\"></script>\n",
+            "<script src=\"{}\" data-orionml-version=\"{}\" data-orionml-mode=\"cdn\" data-orionml-runtime-kind=\"highlight\"></script>\n",
+            cdn.highlight_js(),
             orionml::VERSION
         ));
     }

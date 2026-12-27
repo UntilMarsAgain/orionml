@@ -63,10 +63,7 @@ pub(crate) fn expand_tree_with_env(
                     "block nesting exceeds {max_depth} layers (is a template calling itself?)"
                 );
                 let diagnostic = match tree.arena.get(id).map(|node| node.get()) {
-                    Some(Node::UnexpandedBlock {
-                        kind: BlockKind::Call(_),
-                        ..
-                    }) => {
+                    Some(Node::UnexpandedBlock { kind, .. }) if kind.call_header().is_some() => {
                         let ctx = ExpandContext {
                             arena: &tree.arena,
                             id,
@@ -225,10 +222,8 @@ fn append_children_with_env(
 
 /// Captures `scope` for unbound placeholder references in a node's payload.
 fn bind_node_values(node: &mut Node, scope: &Arc<Scope>) {
-    if let Node::UnexpandedBlock {
-        kind: BlockKind::Call(header),
-        ..
-    } = node
+    if let Node::UnexpandedBlock { kind, .. } = node
+        && let Some(header) = kind.call_header_mut()
     {
         for arg in &mut header.args {
             if let Some(value) = &mut arg.value {

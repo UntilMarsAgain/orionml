@@ -12,17 +12,18 @@ pub(super) fn call_parts<'a>(
 ) -> Option<(&'a CallHeader, String, ExpansionShape)> {
     let node = ctx.arena.get(ctx.id)?.get();
     let Node::UnexpandedBlock {
-        kind: BlockKind::Call(header),
+        kind,
         content,
         expected,
     } = node
     else {
         return None;
     };
-    let body = if *expected == ExpansionShape::Inline {
-        content.clone()
-    } else {
-        super::body::extract_body(content)
+    let header = kind.call_header()?;
+    let body = match kind {
+        BlockKind::Invocation { body, .. } => body.clone(),
+        _ if *expected == ExpansionShape::Inline => content.clone(),
+        _ => super::body::extract_body(content),
     };
     Some((header, body, *expected))
 }

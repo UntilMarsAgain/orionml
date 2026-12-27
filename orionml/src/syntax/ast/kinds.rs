@@ -48,6 +48,36 @@ pub enum BlockKind {
     /// whitespace belongs to it. The parsed header is carried along, so it
     /// does not have to be parsed again during expansion.
     Call(CallHeader),
+
+    /// A template invocation synthesized by a dialect syntax frontend (for
+    /// example a Markdown blockquote alert). The header is already parsed and
+    /// `body` is the dedented body source; the node's `content` keeps the
+    /// original source for diagnostics.
+    Invocation {
+        /// The parsed template name and arguments.
+        header: CallHeader,
+        /// The body source to expand as the template body.
+        body: String,
+    },
+}
+
+impl BlockKind {
+    /// Returns the parsed call header for source call blocks and synthesized
+    /// invocations.
+    pub(crate) fn call_header(&self) -> Option<&CallHeader> {
+        match self {
+            Self::Natural => None,
+            Self::Call(header) | Self::Invocation { header, .. } => Some(header),
+        }
+    }
+
+    /// Returns the mutable call header for value binding.
+    pub(crate) fn call_header_mut(&mut self) -> Option<&mut CallHeader> {
+        match self {
+            Self::Natural => None,
+            Self::Call(header) | Self::Invocation { header, .. } => Some(header),
+        }
+    }
 }
 
 /// Classification of a structured block diagnostic.

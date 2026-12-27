@@ -48,6 +48,8 @@
 //! blocks (template invocations headed by a `::`-line ending with `:` and
 //! possibly carrying an indented body). A call block's parsed header is
 //! stored in its block kind, so the block expander does not parse it again.
+//! Dialect syntax frontends such as blockquote alerts may synthesize an
+//! invocation with the header and body already separated.
 //!
 //! # Content ownership
 //!

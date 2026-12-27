@@ -142,6 +142,70 @@ fn full_mode_mounts_external_runtime_assets_for_features() {
 }
 
 #[test]
+fn full_mode_allows_cdn_version_and_base_overrides() {
+    let source = "$E=mc^2$\n\n::callout type=note:\n  hi\n";
+    let mut child = bin()
+        .args([
+            "--full",
+            "--cdn-base",
+            "https://unpkg.example/npm/",
+            "--cdn-version",
+            "katex=0.16.11",
+            "--cdn-version",
+            "lucide=latest",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn orionml");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(source.as_bytes())
+        .expect("write stdin");
+    let output = child.wait_with_output().expect("wait for orionml");
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let html = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    assert!(
+        html.contains("https://unpkg.example/npm/katex@0.16.11/dist/katex.min.css"),
+        "{html}"
+    );
+    assert!(
+        html.contains("https://unpkg.example/npm/lucide@latest/dist/umd/lucide.min.js"),
+        "{html}"
+    );
+    assert!(
+        !html.contains("https://unpkg.example/npm/@highlightjs/cdn-assets@11.7.0/highlight.min.js"),
+        "{html}"
+    );
+}
+
+#[test]
+fn invalid_cdn_options_fail() {
+    let output = bin()
+        .args(["--full", "--cdn-version", "nope=1"])
+        .output()
+        .expect("run orionml");
+    assert_eq!(output.status.code(), Some(2));
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("unknown CDN library"),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let output = bin()
+        .args(["--full", "--cdn-base", "ftp://example.com"])
+        .output()
+        .expect("run orionml");
+    assert_eq!(output.status.code(), Some(2));
+}
+
+#[test]
 fn link_prefix_resolves_wikilinks() {
     let mut child = bin()
         .args(["--link-prefix", "/notes/"])

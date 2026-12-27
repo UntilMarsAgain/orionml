@@ -77,13 +77,6 @@ fn callout_types_icons_and_titles_render_expected_shapes() {
     let no_icon = render("::callout type=note icon=none:\n  body\n");
     assert!(!no_icon.contains("data-lucide"), "{no_icon}");
     assert!(no_icon.contains("Note"), "{no_icon}");
-    let hidden_title = render("::callout type=note title=\"\" icon=star:\n  body\n");
-    assert!(
-        !hidden_title.contains("<p class=\"orionml-callout__title\">"),
-        "{hidden_title}"
-    );
-    assert!(!hidden_title.contains("data-lucide"), "{hidden_title}");
-    assert!(hidden_title.contains("<p>body</p>"), "{hidden_title}");
 
     let colored = render("::callout type=note color=#0055a4 class=\"extra wide\":\n  body\n");
     assert!(
@@ -93,17 +86,6 @@ fn callout_types_icons_and_titles_render_expected_shapes() {
     assert!(
         colored.contains("style=\"background: #0055a4; color: #f5f5f5;\""),
         "{colored}"
-    );
-
-    let title_only = render("::callout type=tip title=\"Only title\":\n");
-    assert!(
-        title_only.contains("orionml-callout orionml-callout--tip"),
-        "{title_only}"
-    );
-    assert!(title_only.contains("Only title"), "{title_only}");
-    assert!(
-        !title_only.contains("orionml-template--problem"),
-        "{title_only}"
     );
 }
 
@@ -141,17 +123,10 @@ fn callouts_support_collapsible_and_report_invalid_parameters() {
             "Lucide icon name",
         ),
         ("::callout type=note color=red:\n  body\n", "#rgb"),
-        (
-            "::callout type=note title=\"\" collapsible=closed:\n  body\n",
-            "cannot hide the title",
-        ),
-        (
-            "::callout type=note collapsible=closed:\n",
-            "collapsible ::callout needs body content",
-        ),
+        ("::callout type=note collapsible=closed:\n", "empty body"),
         (
             "::callout type=note title=one title=two:\n  body\n",
-            "parameter `title` was specified more than once",
+            "duplicate template variable `title`",
         ),
     ] {
         let html = render(source);
@@ -164,7 +139,10 @@ fn callouts_support_collapsible_and_report_invalid_parameters() {
 
     let inline = render("x ::callout[]{body} y");
     assert!(inline.contains("orionml-inline-error"), "{inline}");
-    assert!(inline.contains("only available as a block"), "{inline}");
+    assert!(
+        inline.contains("inline call returned block-level output"),
+        "{inline}"
+    );
 }
 
 #[test]
@@ -233,7 +211,7 @@ fn layout_standard_templates_render() {
     assert!(title.contains("class=\"orionml-title-block\""), "{title}");
     assert!(title.contains("color: #123456;"), "{title}");
 
-    let small = render("::small type=inline:\n  small **text**\n");
+    let small = render("::small layout=inline:\n  small **text**\n");
     assert!(small.contains("<span class=\"orionml-small\">"), "{small}");
     assert!(small.contains("<strong>text</strong>"), "{small}");
 

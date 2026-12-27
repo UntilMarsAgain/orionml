@@ -5,6 +5,7 @@ use clap::Parser;
 
 use crate::cli::{Cli, ExternalScript};
 use crate::document::full_document;
+use crate::external::{CdnConfig, ExternalConfig};
 
 fn args(values: &[&str]) -> Vec<OsString> {
     values.iter().map(OsString::from).collect()
@@ -54,7 +55,7 @@ fn full_document_embeds_css_and_wraps_fragment() {
         problems: Default::default(),
     };
     let env = orionml::EnvSnapshot::capture().with_build_mode(orionml::BuildMode::Full);
-    let html = full_document(&rendered, ExternalScript::Cdn, &env);
+    let html = full_document(&rendered, &ExternalConfig::cdn(), &env);
     assert!(html.starts_with("<!DOCTYPE html>\n<html>\n<head>\n"));
     assert!(html.contains("<meta charset=\"utf-8\">"));
     assert!(html.contains("<style>\n"));
@@ -86,7 +87,7 @@ fn full_document_mounts_external_runtime_assets_by_feature() {
         problems: Default::default(),
     };
     let env = orionml::EnvSnapshot::capture().with_build_mode(orionml::BuildMode::Full);
-    let html = full_document(&rendered, ExternalScript::Cdn, &env);
+    let html = full_document(&rendered, &ExternalConfig::cdn(), &env);
     assert!(html.contains("lucide.min.js"), "{html}");
     assert!(
         html.contains("data-orionml-runtime-kind=\"lucide\""),
@@ -134,10 +135,110 @@ fn full_document_uses_document_title_and_can_disable_external_scripts() {
         problems: Default::default(),
     };
     let env = orionml::EnvSnapshot::capture().with_build_mode(orionml::BuildMode::Full);
-    let html = full_document(&rendered, ExternalScript::None, &env);
+    let html = full_document(&rendered, &ExternalConfig::none(), &env);
     assert!(html.contains("<title>Hello &amp; 世界</title>"), "{html}");
     assert!(html.contains("<noscript>"), "{html}");
     assert!(!html.contains("cdn.jsdelivr.net"), "{html}");
+}
+
+#[test]
+fn full_document_uses_configured_cdn_base_and_versions() {
+    let rendered = orionml::render::Rendered {
+        html: String::new(),
+        assets: Vec::new(),
+        styles: Vec::new(),
+        scripts: Vec::new(),
+        outline: Vec::new(),
+        features: orionml::render::Features {
+            highlight: true,
+            math: true,
+            mermaid: true,
+            icons: true,
+        },
+        problems: Default::default(),
+    };
+    let cdn = CdnConfig::default()
+        .with_base("https://unpkg.example/npm/")
+        .unwrap()
+        .with_version("katex", "0.16.11")
+        .unwrap()
+        .with_version("mermaid", "latest")
+        .unwrap()
+        .with_version("highlight", "11.11.1")
+        .unwrap()
+        .with_version("lucide", "1.2.3")
+        .unwrap();
+    let external = ExternalConfig {
+        mode: ExternalScript::Cdn,
+        cdn,
+    };
+    let env = orionml::EnvSnapshot::capture().with_build_mode(orionml::BuildMode::Full);
+    let html = full_document(&rendered, &external, &env);
+    assert!(
+        html.contains("https://unpkg.example/npm/katex@0.16.11/dist/katex.min.css"),
+        "{html}"
+    );
+    assert!(
+        html.contains("https://unpkg.example/npm/katex@0.16.11/dist/katex.min.js"),
+        "{html}"
+    );
+    assert!(
+        html.contains("https://unpkg.example/npm/mermaid@latest/dist/mermaid.min.js"),
+        "{html}"
+    );
+    assert!(
+        html.contains("https://unpkg.example/npm/@highlightjs/cdn-assets@11.11.1/highlight.min.js"),
+        "{html}"
+    );
+    assert!(
+        html.contains(
+            "https://unpkg.example/npm/@highlightjs/cdn-assets@11.11.1/styles/github.min.css"
+        ),
+        "{html}"
+    );
+    assert!(
+        html.contains("https://unpkg.example/npm/lucide@1.2.3/dist/umd/lucide.min.js"),
+        "{html}"
+    );
+}
+
+#[test]
+fn parses_cdn_version_and_base_options() {
+    let cli = parse_args(&[
+        "--cdn-version",
+        "KATEX=0.16.11",
+        "--cdn-version=lucide=latest",
+        "--cdn-base",
+        "https://unpkg.com/",
+    ])
+    .unwrap();
+    assert_eq!(
+        cli.cdn_versions,
+        vec![
+            ("katex".to_string(), "0.16.11".to_string()),
+            ("lucide".to_string(), "latest".to_string()),
+        ]
+    );
+    assert_eq!(cli.cdn_base.as_deref(), Some("https://unpkg.com"));
+    let config = ExternalConfig::from_cli(&cli).unwrap();
+    assert_eq!(config.cdn.base(), "https://unpkg.com");
+    assert_eq!(config.cdn.version("katex"), Some("0.16.11"));
+    assert_eq!(config.cdn.version("lucide"), Some("latest"));
+
+    assert!(parse_args(&["--cdn-version", "nope=1.0"]).is_err());
+    assert!(parse_args(&["--cdn-version", "katex"]).is_err());
+    assert!(parse_args(&["--cdn-version", "katex=1.0 2"]).is_err());
+    assert!(parse_args(&["--cdn-base", "ftp://example.com"]).is_err());
+    assert!(parse_args(&["--cdn-base", "https://example.com/bad path"]).is_err());
+
+    let duplicate = parse_args(&[
+        "--cdn-version",
+        "katex=0.16.11",
+        "--cdn-version",
+        "katex=0.16.9",
+    ])
+    .unwrap();
+    assert!(ExternalConfig::from_cli(&duplicate).is_err());
 }
 
 #[test]

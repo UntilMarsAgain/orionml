@@ -1,0 +1,104 @@
+::css:
+  .orionml-callout {
+    margin: var(--orionml-gap, 1em) 0;
+    padding: 0.7rem 1rem;
+    border-left: 4px solid currentColor;
+    border-radius: var(--orionml-radius, 8px);
+    background: var(--orionml-surface, #f6f7f9);
+  }
+
+  .orionml-callout > :first-child {
+    margin-top: 0;
+  }
+
+  .orionml-callout > :last-child {
+    margin-bottom: 0;
+  }
+
+  .orionml-callout__title {
+    display: flex;
+    gap: 0.5em;
+    align-items: center;
+    margin: 0 0 0.4em;
+    font-weight: 600;
+  }
+
+  .orionml-icon {
+    display: inline-block;
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    vertical-align: -0.15em;
+  }
+
+  .orionml-callout__details > summary.orionml-callout__title {
+    cursor: pointer;
+    list-style: none;
+    margin-bottom: 0;
+  }
+
+  .orionml-callout__details > summary.orionml-callout__title::-webkit-details-marker {
+    display: none;
+  }
+
+  .orionml-callout__details > summary.orionml-callout__title::marker {
+    content: "";
+  }
+
+  .orionml-callout__details > summary.orionml-callout__title::after {
+    content: " ▾";
+    margin-left: auto;
+    font-size: 0.8em;
+    font-weight: 400;
+    opacity: 0.6;
+  }
+
+  .orionml-callout__details[open] > summary.orionml-callout__title::after {
+    content: " ▴";
+  }
+
+  .orionml-callout__details > :not(summary) {
+    margin-top: 0.4em;
+  }
+
+  .orionml-callout__details > :not(summary):last-child {
+    margin-bottom: 0;
+  }
+
+  .orionml-callout--note { background: var(--orionml-note-bg, #eaf1fb); color: var(--orionml-note-fg, #24487f); }
+  .orionml-callout--abstract { background: var(--orionml-abstract-bg, #edf2ff); color: var(--orionml-abstract-fg, #2f3e9e); }
+  .orionml-callout--info { background: var(--orionml-info-bg, #e8f4fd); color: var(--orionml-info-fg, #1d5b8a); }
+  .orionml-callout--todo { background: var(--orionml-todo-bg, #eef2f7); color: var(--orionml-todo-fg, #3b4a5a); }
+  .orionml-callout--tip { background: var(--orionml-tip-bg, #e9f6ee); color: var(--orionml-tip-fg, #1f6b40); }
+  .orionml-callout--success { background: var(--orionml-success-bg, #e8f7ec); color: var(--orionml-success-fg, #1b6b3a); }
+  .orionml-callout--question { background: var(--orionml-question-bg, #e8f6f8); color: var(--orionml-question-fg, #1e6370); }
+  .orionml-callout--warning { background: var(--orionml-warning-bg, #fdf3df); color: var(--orionml-warning-fg, #7a5606); }
+  .orionml-callout--caution { background: var(--orionml-caution-bg, #fdeedd); color: var(--orionml-caution-fg, #8a4b0f); }
+  .orionml-callout--important { background: var(--orionml-important-bg, #ede9fe); color: var(--orionml-important-fg, #5b21b6); }
+  .orionml-callout--failure { background: var(--orionml-failure-bg, #fbe9e8); color: var(--orionml-failure-fg, #8f211c); }
+  .orionml-callout--danger { background: var(--orionml-danger-bg, #fbe9e8); color: var(--orionml-danger-fg, #8f211c); }
+  .orionml-callout--error { background: var(--orionml-error-bg, #f3e7f7); color: var(--orionml-error-fg, #6d2a86); }
+  .orionml-callout--bug { background: var(--orionml-bug-bg, #fbe9e8); color: var(--orionml-bug-fg, #8f211c); }
+  .orionml-callout--example { background: var(--orionml-example-bg, #eef2f6); color: var(--orionml-example-fg, #334155); }
+  .orionml-callout--quote { background: var(--orionml-quote-bg, #f1f2f4); color: var(--orionml-quote-fg, #4b5563); }
+  .orionml-callout--seealso { background: var(--orionml-seealso-bg, #eaf1fb); color: var(--orionml-seealso-fg, #24487f); }
+
+  @media print {
+    .orionml-callout {
+      page-break-inside: avoid;
+    }
+  }
+
+::style class="orionml-callout orionml-callout--{{?tone}} {{?class}}" color={{?color}}:
+  ::if condition-exist={{?icon}}:
+    [then]
+      ::if condition-equals={{?icon}} value=none:
+        [then]
+          ::disclose class=orionml-callout__details button-class=orionml-callout__title title={{?title}} default-title={{?default}} collapsible={{?collapsible}} default=plain name=callout empty-why="empty body: write at least one line, or provide title= and add body content":
+            {{body}}
+        [else]
+          ::disclose class=orionml-callout__details button-class=orionml-callout__title prefix-icon={{?icon}} title={{?title}} default-title={{?default}} collapsible={{?collapsible}} default=plain name=callout empty-why="empty body: write at least one line, or provide title= and add body content":
+            {{body}}
+    [else]
+      ::disclose class=orionml-callout__details button-class=orionml-callout__title prefix-icon={{?default-icon}} title={{?title}} default-title={{?default}} collapsible={{?collapsible}} default=plain name=callout empty-why="empty body: write at least one line, or provide title= and add body content":
+        {{body}}

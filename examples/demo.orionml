@@ -194,6 +194,12 @@ fn main() {
 ::callout type=warning collapsible=closed title=可折叠提示框:
   展开后才能看到的内容。
 
+> [!NOTE] Markdown 提示框
+> 引用块首行的 `[!TYPE]` 会转换为 `callout` 模板。
+
+> [!faq]- 折叠提示框
+> 也支持 Obsidian 风格的 `+` / `-` 折叠标记。
+
 ::fold title=更多 open=open:
   这是原生 `<details>` 折叠内容。
 

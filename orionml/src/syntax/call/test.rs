@@ -26,6 +26,21 @@ fn header(name: &str) -> CallHeader {
 }
 
 #[test]
+fn triple_colon_fences_are_not_call_headers() {
+    for line in [
+        "::: {.callout-note}",
+        ":::{.callout-note}",
+        ":::note",
+        ":::note:",
+        ":::{.callout-note}:",
+        "::: {.callout-note}:",
+        ": : note:",
+    ] {
+        assert_eq!(parse_header(line), None, "line: {line}");
+    }
+}
+
+#[test]
 fn parses_a_header_without_arguments() {
     assert_eq!(parse_header("::name:"), Some(header("name")));
 }

@@ -11,6 +11,7 @@ use clap::Parser;
 
 mod cli;
 mod document;
+mod external;
 mod input;
 mod pipeline;
 mod templates;

@@ -35,6 +35,22 @@ pub(crate) struct Cli {
     )]
     pub(crate) external_script: ExternalScript,
 
+    /// Override a CDN library version: LIB=VERSION (katex, mermaid, highlight, lucide; VERSION may be `latest`)
+    #[arg(
+        long = "cdn-version",
+        value_name = "LIB=VERSION",
+        value_parser = crate::external::parse_version_option
+    )]
+    pub(crate) cdn_versions: Vec<(String, String)>,
+
+    /// Base URL for npm-style CDN packages used by --full (default: <https://cdn.jsdelivr.net/npm>)
+    #[arg(
+        long = "cdn-base",
+        value_name = "URL",
+        value_parser = crate::external::validate_base
+    )]
+    pub(crate) cdn_base: Option<String>,
+
     /// Write HTML to FILE instead of standard output
     #[arg(
         short = 'o',

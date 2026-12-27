@@ -1,0 +1,98 @@
+::if condition-defined={{?tone}}:
+  [then]
+    ::problem name=callout why="`tone=` was replaced by `type=` in ::callout (0.2); write `type=...`":
+  [elseif condition-defined={{?mark}}]
+    ::problem name=callout why="`mark=` was replaced by `icon=` in ::callout (0.2); use a Lucide icon name or icon=none":
+  [elseif condition-defined={{?default}}]
+    ::problem name=callout why="`default=` was removed from ::callout (0.2); default titles come from `type=` and can be overridden with `title=`":
+  [elseif condition-empty={{body}}]
+    ::problem name=callout why="empty body: write at least one line, or provide title= and add body content":
+  [elseif condition-equals={{?type}} value=note]
+    ::base-callout tone=note default="Note" default-icon=file-text title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=abstract]
+    ::base-callout tone=abstract default="Abstract" default-icon=clipboard-list title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=summary]
+    ::base-callout tone=abstract default="Abstract" default-icon=clipboard-list title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=tldr]
+    ::base-callout tone=abstract default="Abstract" default-icon=clipboard-list title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=info]
+    ::base-callout tone=info default="Info" default-icon=info title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=todo]
+    ::base-callout tone=todo default="Todo" default-icon=list-todo title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=tip]
+    ::base-callout tone=tip default="Tip" default-icon=lightbulb title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=hint]
+    ::base-callout tone=tip default="Tip" default-icon=lightbulb title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=success]
+    ::base-callout tone=success default="Success" default-icon=circle-check title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=check]
+    ::base-callout tone=success default="Success" default-icon=circle-check title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=done]
+    ::base-callout tone=success default="Success" default-icon=circle-check title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=question]
+    ::base-callout tone=question default="Question" default-icon=circle-help title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=help]
+    ::base-callout tone=question default="Question" default-icon=circle-help title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=faq]
+    ::base-callout tone=question default="Question" default-icon=circle-help title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=warning]
+    ::base-callout tone=warning default="Warning" default-icon=triangle-alert title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=attention]
+    ::base-callout tone=warning default="Warning" default-icon=triangle-alert title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=caution]
+    ::base-callout tone=caution default="Caution" default-icon=circle-alert title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=important]
+    ::base-callout tone=important default="Important" default-icon=badge-alert title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=failure]
+    ::base-callout tone=failure default="Failure" default-icon=circle-x title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=fail]
+    ::base-callout tone=failure default="Failure" default-icon=circle-x title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=missing]
+    ::base-callout tone=failure default="Failure" default-icon=circle-x title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=danger]
+    ::base-callout tone=danger default="Danger" default-icon=shield-alert title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=error]
+    ::base-callout tone=error default="Error" default-icon=octagon-x title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=bug]
+    ::base-callout tone=bug default="Bug" default-icon=bug title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=example]
+    ::base-callout tone=example default="Example" default-icon=flask-conical title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=quote]
+    ::base-callout tone=quote default="Quote" default-icon=quote title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=cite]
+    ::base-callout tone=quote default="Quote" default-icon=quote title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-equals={{?type}} value=seealso]
+    ::base-callout tone=seealso default="See also" default-icon=eye title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [elseif condition-empty={{?type}}]
+    ::base-callout tone=note default="Note" default-icon=file-text title={{?title}} icon={{?icon}} color={{?color}} class={{?class}} collapsible={{?collapsible}}:
+      {{body}}
+  [else]
+    ::problem name=callout why="unknown callout type `{{?type}}`; expected one of: note / abstract / info / todo / tip / success / question / warning / caution / important / failure / danger / error / bug / example / quote / seealso":

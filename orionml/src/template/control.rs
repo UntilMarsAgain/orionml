@@ -2,7 +2,7 @@
 
 use crate::expand::ExpandContext;
 use crate::syntax::ast::{Fragment, Node};
-use crate::syntax::call::CallArg;
+use crate::syntax::call::{self, CallArg};
 use crate::syntax::scope::Value;
 
 use super::args::{self, call_parts};
@@ -18,11 +18,15 @@ pub(super) fn expand_if(ctx: &ExpandContext) -> Vec<Fragment> {
     }
 }
 
-fn build_if(
-    ctx: &ExpandContext,
-    arguments: &[CallArg],
-    body: &str,
-) -> Result<Vec<Fragment>, String> {
+#[derive(Clone)]
+struct Condition {
+    key: String,
+    operand: CallArg,
+    value_arg: Option<CallArg>,
+    negate: bool,
+}
+
+fn parse_condition(ctx: &ExpandContext, arguments: &[CallArg]) -> Result<Condition, String> {
     let mut condition: Option<(&CallArg, &str)> = None;
     let mut value_arg: Option<&CallArg> = None;
     let mut negate = false;
@@ -76,38 +80,122 @@ fn build_if(
         );
     }
 
-    let result = evaluate(ctx, condition_key, condition_arg, value_arg)?;
-    let result = if negate { !result } else { result };
+    Ok(Condition {
+        key: condition_key.to_string(),
+        operand: condition_arg.clone(),
+        value_arg: value_arg.cloned(),
+        negate,
+    })
+}
 
+fn evaluate_condition(ctx: &ExpandContext, condition: &Condition) -> Result<bool, String> {
+    let result = evaluate_raw(
+        ctx,
+        &condition.key,
+        &condition.operand,
+        condition.value_arg.as_ref(),
+    )?;
+    Ok(if condition.negate { !result } else { result })
+}
+
+struct IfBranches {
+    then_body: String,
+    elseifs: Vec<(Condition, String)>,
+    else_body: Option<String>,
+}
+
+fn parse_branches(ctx: &ExpandContext, body: &str) -> Result<IfBranches, String> {
     let sections = sections::parse(body)?;
     let mut then_body: Option<String> = None;
     let mut else_body: Option<String> = None;
+    let mut elseifs: Vec<(Condition, String)> = Vec::new();
+    let mut saw_then = false;
+    let mut saw_else = false;
+
     for Section { label, body } in sections {
-        match label.as_str() {
-            "then" => {
-                if then_body.is_some() {
-                    return Err("`::if` has more than one `[then]` section".to_string());
-                }
-                then_body = Some(body);
+        if saw_else {
+            return Err(format!(
+                "`::if` has section `[{label}]` after `[else]`; `[else]` must be last"
+            ));
+        }
+        if label == "then" {
+            if saw_then {
+                return Err("`::if` has more than one `[then]` section".to_string());
             }
-            "else" => {
-                if else_body.is_some() {
-                    return Err("`::if` has more than one `[else]` section".to_string());
-                }
-                else_body = Some(body);
+            if !saw_then && !elseifs.is_empty() {
+                return Err("`::if` `[then]` must come first".to_string());
             }
-            other => {
-                return Err(format!(
-                    "`::if` only recognizes `[then]` and `[else]`, got `[{other}]`"
-                ));
+            saw_then = true;
+            then_body = Some(body);
+            continue;
+        }
+        if label == "else" {
+            if !saw_then {
+                return Err("`::if` `[else]` must come after `[then]`".to_string());
+            }
+            if else_body.is_some() {
+                return Err("`::if` has more than one `[else]` section".to_string());
+            }
+            saw_else = true;
+            else_body = Some(body);
+            continue;
+        }
+        let Some(rest) = label.strip_prefix("elseif") else {
+            return Err(format!(
+                "`::if` only recognizes `[then]`, `[else]` and `[elseif condition-...]`, got `[{label}]`"
+            ));
+        };
+        if !rest.is_empty() && !rest.starts_with(char::is_whitespace) {
+            return Err(format!(
+                "`::if` only recognizes `[then]`, `[else]` and `[elseif condition-...]`, got `[{label}]`"
+            ));
+        }
+        if !saw_then {
+            return Err("`::if` `[elseif ...]` must come after `[then]`".to_string());
+        }
+        let args_text = rest.trim();
+        if args_text.is_empty() {
+            return Err(format!(
+                "`::if` section `[{label}]` needs condition arguments, for example `[elseif condition-equals={{{{type}}}} value=tip]`"
+            ));
+        }
+        let parsed_args = call::parse_arg_list(args_text, true).ok_or_else(|| {
+            format!("`::if` could not parse `[elseif ...]` arguments: `{args_text}`")
+        })?;
+        let condition = parse_condition(ctx, &parsed_args)
+            .map_err(|message| format!("`::if` `[elseif ...]` section: {message}"))?;
+        elseifs.push((condition, body));
+    }
+
+    let then_body = then_body.ok_or_else(|| "`::if` is missing a `[then]` section".to_string())?;
+    Ok(IfBranches {
+        then_body,
+        elseifs,
+        else_body,
+    })
+}
+
+fn build_if(
+    ctx: &ExpandContext,
+    arguments: &[CallArg],
+    body: &str,
+) -> Result<Vec<Fragment>, String> {
+    let condition = parse_condition(ctx, arguments)?;
+    let branches = parse_branches(ctx, body)?;
+    let selected = if evaluate_condition(ctx, &condition)? {
+        branches.then_body
+    } else {
+        let mut chosen = None;
+        for (condition, branch_body) in branches.elseifs {
+            if evaluate_condition(ctx, &condition)? {
+                chosen = Some(branch_body);
+                break;
             }
         }
-    }
-    let then_body = then_body.ok_or_else(|| "`::if` is missing a `[then]` section".to_string())?;
-    let selected = if result {
-        then_body
-    } else {
-        else_body.unwrap_or_default()
+        match chosen {
+            Some(branch_body) => branch_body,
+            None => branches.else_body.unwrap_or_default(),
+        }
     };
     if selected.trim().is_empty() {
         return Ok(Vec::new());
@@ -117,7 +205,7 @@ fn build_if(
     })])
 }
 
-fn evaluate(
+fn evaluate_raw(
     ctx: &ExpandContext,
     key: &str,
     arg: &CallArg,

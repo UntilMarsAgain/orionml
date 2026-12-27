@@ -6,6 +6,7 @@ use std::path::Path;
 
 use crate::cli::Cli;
 use crate::document::full_document;
+use crate::external::ExternalConfig;
 use crate::input::read_input;
 use crate::templates::load_template_dir;
 
@@ -24,6 +25,7 @@ impl orionml::render::LinkResolver for PrefixResolver {
 }
 
 pub(crate) fn run(cli: &Cli) -> Result<(), String> {
+    let external = ExternalConfig::from_cli(cli)?;
     let build_mode = if cli.full {
         orionml::BuildMode::Full
     } else {
@@ -46,7 +48,7 @@ pub(crate) fn run(cli: &Cli) -> Result<(), String> {
     let tree = parser.parse(&input);
     let rendered = render_tree(cli, parser, &tree);
     let html = if cli.full {
-        full_document(&rendered, cli.external_script, &env)
+        full_document(&rendered, &external, &env)
     } else {
         rendered.html_with_styles()
     };

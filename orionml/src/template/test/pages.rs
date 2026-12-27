@@ -7,6 +7,14 @@ fn embedded_standard_templates_are_orionml_pages_and_can_be_overridden() {
         parser.template_page("template:aside"),
         Some(TemplatePage::Ready(_))
     ));
+    assert!(matches!(
+        parser.template_page("template:callout"),
+        Some(TemplatePage::Ready(_))
+    ));
+    assert!(matches!(
+        parser.template_page("template:base-callout"),
+        Some(TemplatePage::Ready(_))
+    ));
     assert!(parser.template_page("template:note").is_none());
 
     let mut pages = MemoryTemplates::new();
@@ -19,14 +27,10 @@ fn embedded_standard_templates_are_orionml_pages_and_can_be_overridden() {
     // Native blocks stay ahead of template pages with the same name.
     let mut pages = MemoryTemplates::new();
     pages.insert("element", "NOT_USED");
-    pages.insert("callout", "NOT_USED");
     let mut parser = Parser::new();
     parser.set_templates(pages.into_pages());
     let html = render_html(&parser.parse("::element tag=div:\n  native\n"));
     assert!(html.contains("<div>"), "{html}");
-    assert!(!html.contains("NOT_USED"), "{html}");
-    let html = render_html(&parser.parse("::callout type=note:\n  native\n"));
-    assert!(html.contains("orionml-callout--note"), "{html}");
     assert!(!html.contains("NOT_USED"), "{html}");
 }
 
@@ -59,6 +63,7 @@ fn template_pages_support_parameters_body_types_and_late_refs() {
         "badge",
         "::element tag=span inline=on class=badge:\n  {{body}}\n",
     );
+    pages.insert("typed", "{{type}}|{{layout}}\n");
     pages.insert("blocky", "::element tag=div:\n  block\n");
     pages.insert("required", "title={{title}}\n");
     let parser = Parser::new().with_templates(pages.into_pages());
@@ -74,11 +79,15 @@ fn template_pages_support_parameters_body_types_and_late_refs() {
         inline.contains("before <span class=\"badge\">hi <strong>there</strong></span> after"),
         "{inline}"
     );
-    let block_inline = render_html(&parser.parse("::badge type=inline:\n  hi\n"));
+    let block_inline = render_html(&parser.parse("::badge layout=inline:\n  hi\n"));
     assert!(
         block_inline.contains("<span class=\"badge\">hi</span>"),
         "{block_inline}"
     );
+    let typed = render_html(&parser.parse("::typed type=hello:\n"));
+    assert!(typed.contains("hello|block"), "{typed}");
+    let typed_inline = render_html(&parser.parse("::typed type=hello layout=inline:\n"));
+    assert!(typed_inline.contains("hello|inline"), "{typed_inline}");
 
     let bad = render_html(&parser.parse("before ::blocky[]{x} after\n"));
     assert!(bad.contains("orionml-inline-error"), "{bad}");
@@ -90,15 +99,15 @@ fn template_pages_support_parameters_body_types_and_late_refs() {
     let missing = render_html(&parser.parse("::required:\n"));
     assert!(missing.contains("orionml-inline-error"), "{missing}");
     assert!(missing.contains("title"), "{missing}");
-    let invalid_type = render_html(&parser.parse("::badge type=wat:\n  hi\n"));
+    let invalid_layout = render_html(&parser.parse("::badge layout=wat:\n  hi\n"));
     assert!(
-        invalid_type.contains("orionml-template--problem"),
-        "{invalid_type}"
+        invalid_layout.contains("orionml-template--problem"),
+        "{invalid_layout}"
     );
-    let inline_type = render_html(&parser.parse("::badge[type=block]{hi}\n"));
+    let inline_layout = render_html(&parser.parse("::badge[layout=block]{hi}\n"));
     assert!(
-        inline_type.contains("orionml-inline-error"),
-        "{inline_type}"
+        inline_layout.contains("orionml-inline-error"),
+        "{inline_layout}"
     );
 }
 
@@ -315,6 +324,22 @@ fn html_markdown_slots_use_the_captured_template_environment() {
         "{:?}",
         js.scripts
     );
+}
+
+#[test]
+fn dialect_blockquote_alerts_use_the_public_callout_template() {
+    let mut pages = MemoryTemplates::new();
+    pages.insert(
+        "callout",
+        "::element tag=aside class=custom-callout:\n  {{?type}}: {{?title}}\n\n  {{body}}\n",
+    );
+    let parser = Parser::new().with_templates(pages.into_pages());
+    let html = render_html(&parser.parse("> [!WARNING] 标题\n> 正文\n"));
+    assert!(html.contains("class=\"custom-callout\""), "{html}");
+    assert!(html.contains("warning"), "{html}");
+    assert!(html.contains("标题"), "{html}");
+    assert!(html.contains("正文"), "{html}");
+    assert!(!html.contains("orionml-callout--warning"), "{html}");
 }
 
 #[test]

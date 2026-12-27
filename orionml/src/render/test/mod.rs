@@ -6,6 +6,7 @@ fn render(source: &str) -> String {
     render_html(&parse(source))
 }
 
+mod alerts;
 mod blocks;
 mod code;
 mod footnotes;

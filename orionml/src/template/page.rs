@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use crate::expand::ExpandContext;
-use crate::syntax::ast::{BlockKind, ExpansionShape, Fragment, Node};
+use crate::syntax::ast::{ExpansionShape, Fragment, Node};
 use crate::syntax::call::CallHeader;
 use crate::syntax::scope::{ExpansionEnv, Scope, Value};
 
@@ -14,13 +14,14 @@ use super::pages::{self, TemplatePage};
 pub(crate) fn expand_unregistered(ctx: &ExpandContext) -> Option<Vec<Fragment>> {
     let node = ctx.arena.get(ctx.id)?.get();
     let Node::UnexpandedBlock {
-        kind: BlockKind::Call(header),
+        kind,
         content,
         expected,
     } = node
     else {
         return None;
     };
+    let header = kind.call_header()?;
     let key = pages::page_key(&header.name)?;
     let page = ctx.registry.template_page_by_key(&key)?;
     let (header, body, _) = call_parts(ctx)?;
@@ -97,16 +98,16 @@ fn resolve_kind(
     let mut kind = expected;
     let mut seen = false;
     for arg in &header.args {
-        if arg.key != "type" {
+        if arg.key != "layout" {
             continue;
         }
         if expected == ExpansionShape::Inline {
             return Err(
-                "inline calls are already fixed to inline and cannot specify `type=`".to_string(),
+                "inline calls are already fixed to inline and cannot specify `layout=`".to_string(),
             );
         }
         if seen {
-            return Err("template parameter `type` was specified more than once".to_string());
+            return Err("template parameter `layout` was specified more than once".to_string());
         }
         seen = true;
         let value = args::resolve_arg(ctx, arg)?;
@@ -115,7 +116,7 @@ fn resolve_kind(
             "inline" => ExpansionShape::Inline,
             other => {
                 return Err(format!(
-                    "template `type=` only accepts block / inline, got `{other}`"
+                    "template `layout=` only accepts block / inline, got `{other}`"
                 ));
             }
         };
@@ -126,7 +127,7 @@ fn resolve_kind(
 fn collect_params(header: &CallHeader) -> Result<Vec<(String, Value)>, String> {
     let mut params = Vec::new();
     for arg in &header.args {
-        if arg.key == "type" {
+        if arg.key == "layout" {
             continue;
         }
         let value = match &arg.value {

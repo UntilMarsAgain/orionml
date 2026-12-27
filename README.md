@@ -69,8 +69,8 @@ OrionML adds a variety of practical features on top of Markdown, while staying m
 
 ## 🧩 Core Features
 
-- **Markdown compatible**: native support for common CommonMark and GFM syntax (tables, strikethrough, task lists, footnotes, code blocks, images), plus extensions such as highlights and sub/superscripts; zero migration cost for existing documents.
-- **Template invocation**: `::name[args]{body}` in both inline and block forms; 15 standard templates and 10 meta-templates ready out of the box; custom template pages can override built-ins.
+- **Markdown compatible**: native support for common CommonMark and GFM syntax (tables, strikethrough, task lists, footnotes, code blocks, images), blockquote alerts (`> [!NOTE]`), plus extensions such as highlights and sub/superscripts; zero migration cost for existing documents.
+- **Template invocation**: `::name[args]{body}` in both inline and block forms; 17 standard templates and 10 meta-templates ready out of the box; custom template pages can override built-ins.
 - **Scopes and placeholders**: `{{name}}` is required, `{{?name}}` is optional. Built-in environment metadata such as `orionml.*`, `build.*`, `platform.*`, and `runtime.*` is included.
 - **Content blocks**: callouts, tabs, theme panels, navboxes, code folding, charts and formulas, media and SVG — all declarative blocks, no hand-written HTML.
 - **Security and delivery**: whitelist sanitization, URL protocol checks, external link hardening; styles, scripts, and resources are automatically deduplicated and collected, and `--full` outputs a single file.
@@ -79,11 +79,11 @@ OrionML adds a variety of practical features on top of Markdown, while staying m
 ## 📦 Built-in Components Overview
 
 <details>
-<summary>Expand: 15 standard templates · 10 meta-templates · 16 content/resource blocks</summary>
+<summary>Expand: 17 standard templates · 10 meta-templates · 15 content/resource blocks</summary>
 
 | Category | Contents |
 | --- | --- |
-| Callout | `::callout type=...` with `note` `abstract` `info` `todo` `tip` `success` `question` `warning` `caution` `important` `failure` `danger` `error` `bug` `example` `quote` `seealso`, static and collapsible, Lucide icons |
+| Callout | `::callout type=...` (built on `base-callout`) with `note` `abstract` `info` `todo` `tip` `success` `question` `warning` `caution` `important` `failure` `danger` `error` `bug` `example` `quote` `seealso`, static and collapsible, Lucide icons, and `> [!NOTE]` blockquote alerts |
 | Typography & layout (10) | `aside` `banner` `hatnote` `quote` `title` `small` `signature` `indent` `fold` `flatlist` |
 | Collection navigation (5) | `columns` `fields` `tabs` `theme` `navbox` |
 | Meta-templates (10) | `::element` `::style` `::text` `::inline` `::if` `::each` `::rows` `::problem` `::guard` `::variants` |

@@ -43,12 +43,9 @@ pub(crate) fn call_diagnostic(
     why: impl Into<String>,
     content: Option<String>,
 ) -> crate::syntax::ast::Fragment {
-    use crate::syntax::ast::{BlockKind, Fragment, Node};
+    use crate::syntax::ast::{Fragment, Node};
     let header = match ctx.arena.get(ctx.id).map(|node| node.get()) {
-        Some(Node::UnexpandedBlock {
-            kind: BlockKind::Call(header),
-            ..
-        }) => Some(header),
+        Some(Node::UnexpandedBlock { kind, .. }) => kind.call_header(),
         _ => None,
     };
     let name = header.map(|header| header.name.clone());

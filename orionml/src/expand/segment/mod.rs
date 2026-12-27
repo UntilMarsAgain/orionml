@@ -9,7 +9,9 @@
 //! - Markdown block constructs (headings, fenced code, blockquotes, lists,
 //!   horizontal rules and pipe tables) are classified here, recursively
 //!   parsing container contents while preserving the current lexical scope
-//!   and placeholder-recognition mode.
+//!   and placeholder-recognition mode. A blockquote whose first line is an
+//!   alert marker (`> [!NOTE]`) is lowered to a structured `callout`
+//!   template invocation instead of a `BlockQuote` node.
 //!
 //! Containers are parsed synchronously into nested fragments: call blocks and
 //! paragraphs inside a blockquote or list item stay inside that container, and
@@ -29,6 +31,7 @@ use util::{
     strip_columns,
 };
 
+mod alert;
 mod footnote;
 mod list;
 mod markdown;
@@ -270,6 +273,23 @@ impl Parser<'_, '_> {
                 continue;
             }
             break;
+        }
+
+        if let Some(alert) = inner
+            .first()
+            .and_then(|(line, _)| alert::parse_alert_header(line))
+        {
+            let body = join_lines(&inner[1..]);
+            let source = self.content[self.lines[start].start..self.lines[j - 1].end()].to_string();
+            let fragment = Fragment::leaf(Node::UnexpandedBlock {
+                kind: BlockKind::Invocation {
+                    header: alert.into_call_header(),
+                    body,
+                },
+                content: source,
+                expected: ExpansionShape::Block,
+            });
+            return (fragment, j);
         }
 
         let source = join_lines(&inner);

@@ -5,7 +5,7 @@
     color: var(--orionml-dim, #5c636b);
   }
 
-::if condition-equals="{{type}}" value=inline:
+::if condition-equals="{{layout}}" value=inline:
   [then]
     ::element tag=span inline=on class="orionml-small {{?class}}":
       {{body}}

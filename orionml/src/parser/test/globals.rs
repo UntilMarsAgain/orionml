@@ -109,7 +109,7 @@ fn global_variable_definitions_are_validated() {
     parser.define_variable("version", "1.2.3").unwrap();
     assert!(parser.define_variable("version", "2.0").is_err());
     assert!(parser.define_variable("", "x").is_err());
-    for reserved in ["body", "template", "type"] {
+    for reserved in ["body", "template", "layout"] {
         assert!(
             parser.define_variable(reserved, "x").is_err(),
             "reserved name `{reserved}` must be rejected"

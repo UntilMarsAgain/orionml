@@ -25,7 +25,7 @@ pub use value::Value;
 
 /// Names provided by every template scope itself; parameter keys may not
 /// reuse them.
-const RESERVED_NAMES: [&str; 3] = ["body", "template", "type"];
+const RESERVED_NAMES: [&str; 3] = ["body", "template", "layout"];
 
 /// A lexical scope frame, linked to its parent scope.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,7 +46,7 @@ impl Scope {
     /// Creates a root scope with global variables.
     ///
     /// Parameter names must be unique and may not use the reserved names
-    /// `body`, `template`, or `type`. Globals are visible to every child
+    /// `body`, `template`, or `layout`. Globals are visible to every child
     /// scope through the parent chain.
     pub fn root_with_params(params: Vec<(String, Value)>) -> Result<Arc<Self>, String> {
         validate_params(&params)?;
@@ -62,7 +62,7 @@ impl Scope {
     /// Creates a template-call scope with a parent link.
     ///
     /// Parameter names must be unique within the frame and may not use the
-    /// reserved names `body`, `template`, or `type` (which are always
+    /// reserved names `body`, `template`, or `layout` (which are always
     /// provided by the frame itself).
     pub fn new(
         template: impl Into<String>,
@@ -83,7 +83,7 @@ impl Scope {
 
     /// Creates a child data scope (used by meta-template loops) that adds
     /// parameters on top of `parent` without shadowing the reserved template
-    /// metadata names `body`, `template` or `type` when they are absent here.
+    /// metadata names `body`, `template` or `layout` when they are absent here.
     pub fn child(params: Vec<(String, Value)>, parent: Arc<Scope>) -> Result<Arc<Self>, String> {
         validate_params(&params)?;
         Ok(Arc::new(Self {
@@ -107,7 +107,7 @@ impl Scope {
         match name {
             "body" => self.body.clone(),
             "template" => self.template.as_ref().map(|name| Value::text(name.clone())),
-            "type" => self.kind.map(|kind| {
+            "layout" => self.kind.map(|kind| {
                 Value::text(match kind {
                     ExpansionShape::Block => "block",
                     ExpansionShape::Inline => "inline",
